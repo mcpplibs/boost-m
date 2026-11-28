@@ -4,8 +4,17 @@
 // polynomials, rational functions, recurrences, minimax, expansions, AGM,
 // color maps, ...). Each case runs the documented call on a problem with a
 // known answer.
-#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <doctest/doctest.h>
+// <future> textually before the imports: the math module's global fragment
+// and the std module both define MSVC's ppltasks, and in this TU clang merges
+// _GetStaticAmbientSchedulerRef so that its call_once lambda writes a second
+// copy of the function's static: std::async (naive_monte_carlo,
+// daubechies_wavelet_transform) then reads a null scheduler and crashes on
+// windows-llvm-msvc (the shape of llvm/llvm-project#221548). Importing math
+// first does not help here; a textual definition read first does (doctest's
+// implementation, compiled into this TU before mcpplibs.mtest.doctest, used to
+// supply <mutex>, which hid the crash).
+#include <future>
 import std;
 import mcpplibs.mwrap.boost.math;
 
