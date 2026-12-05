@@ -27,7 +27,7 @@
 - `todos/` 放尚未完成的工作项，它们不是决定的记录。
 - 移动或改名用 `tools/doc-tools/move_record.py`，它同时改写仓库中对该文件的引用。
 
-共 31 篇记录（其中 0 篇已归档），1 项待办。
+共 32 篇记录（其中 0 篇已归档），1 项待办。
 
 ## 进行中
 
@@ -38,6 +38,10 @@
 ## 按主题
 
 只列出声明了 subject 的记录。
+
+### ci
+
+- [Windows 原生 MSVC（`msvc@system`）CI 适配记录](2026-12-04-windows-msvc-ci-adaptations-design.md) — landed
 
 ### docs
 
@@ -63,6 +67,10 @@
 - [上游已提供模块的库：直接使用 `boost.<lib>`，撤掉 mwrap 门面](2026-11-07-upstream-boost-modules.md) — abandoned
 
 ## 按日期
+
+### 2026-12
+
+- [Windows 原生 MSVC（`msvc@system`）CI 适配记录](2026-12-04-windows-msvc-ci-adaptations-design.md) — landed
 
 ### 2026-11
 

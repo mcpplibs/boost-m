@@ -452,6 +452,30 @@ it when it is processed before poly_collection.
 """
 names = ["boost::mpl::item_by_order_impl"]
 
+[[type_erasure.guard]]
+if = "defined(BOOST_TYPE_ERASURE_SFINAE_FRIENDLY_CONSTRUCTORS)"
+reason = """
+Declared only under BOOST_TYPE_ERASURE_SFINAE_FRIENDLY_CONSTRUCTORS in
+boost/type_erasure/any.hpp, which patches/type_erasure.patch disables on native
+MSVC to avoid an IFC serializer ICE (C1001, msc1.cpp:1678) on the mutual CRTP
+cycle any -> any_constructor_control<any_constructor_impl> -> compute_bases<any>.
+"""
+names = [
+    "boost::type_erasure::any_constructor_control",
+    "boost::type_erasure::any_constructor_impl",
+    "boost::type_erasure::detail::empty",
+    "boost::type_erasure::detail::has_constructor",
+    "boost::type_erasure::detail::has_copy_constructor",
+    "boost::type_erasure::detail::has_move_constructor",
+    "boost::type_erasure::detail::has_mutable_copy_constructor",
+    "boost::type_erasure::detail::is_any_arg",
+    "boost::type_erasure::detail::is_binding_arg",
+    "boost::type_erasure::detail::is_static_binding_arg",
+    "boost::type_erasure::detail::safe_concept_of",
+    "boost::type_erasure::detail::safe_placeholder_of",
+    "boost::type_erasure::detail::safe_placeholder_t",
+]
+
 [functional.deps]
 # boost::overloaded_function takes its targets as boost::function
 # (overloaded_function_detail::base's constructor parameter). The classes that
@@ -465,6 +489,12 @@ add = ["function"]
 # Boost.Utility owns; the include sits in the library's own detail/ headers,
 # which the include edges do not read. Upstream's CMake links Boost::utility.
 add = ["utility"]
+
+[property_tree.deps]
+# boost::property_tree::basic_ptree stores children in a Boost.MultiIndex
+# container whose bidir_node_iterator relies on ADL finding
+# boost::multi_index::detail::operator== (exported by boost.multi_index).
+add = ["multi_index"]
 
 [version.deps]
 # Hand-written module (src/version.cppm): the thin entry re-exports the macro
@@ -495,6 +525,21 @@ the accumulator implementations apply the numeric operators unqualified.
 accumulators::impl::X is spelled upstream only for impl's own accumulator
 templates, which are exported directly; none goes through the directive.
 '''
+
+# --------------------------------------------------------------------------
+# algorithm
+
+[[algorithm.guard]]
+if = "!defined(BOOST_NO_CXX11)"
+reason = '''
+boost/algorithm/string/classification.hpp declares is_blank only under
+!defined(BOOST_NO_CXX11) (which Boost.Config defines on MSVC via
+BOOST_NO_COMPLETE_VALUE_INITIALIZATION -> BOOST_NO_CXX03 -> BOOST_NO_CXX11).
+'''
+names = [
+    "boost::is_blank",
+    "boost::algorithm::is_blank",
+]
 
 # --------------------------------------------------------------------------
 # asio
@@ -682,11 +727,12 @@ lines = [
 [[bloom.guard]]
 if = "defined(BOOST_BLOOM_SSE2)"
 reason = '''
-M9 platform guard: m128ix2 is the SSE2 branch of fast_multiblock32
-(detail/sse2.hpp, __SSE2__); absent on arm64 (NEON branch).
+M9 platform guard: m128ix2 and mm_testc_si128 are the SSE2 branch of
+fast_multiblock32 (detail/sse2.hpp, __SSE2__); absent on arm64 (NEON branch).
 '''
 names = [
     "boost::bloom::detail::m128ix2",
+    "boost::bloom::detail::mm_testc_si128",
 ]
 
 # --------------------------------------------------------------------------
@@ -857,6 +903,60 @@ names = [
 ]
 
 # --------------------------------------------------------------------------
+# concept_check
+
+[[concept_check.guard]]
+if = "!defined(BOOST_MSVC)"
+reason = '''
+Under BOOST_MSVC, boost/concept/assert.hpp includes boost/concept/detail/msvc.hpp
+instead of general.hpp, which defines BOOST_CONCEPT_CHECK_MSVC_DWA2006429_HPP
+(sharing the include guard of boost/concept_check/general.hpp), so these
+general-branch symbols are not declared.
+'''
+names = [
+    "boost::concept_check_",
+    "boost::concept_check_failed",
+    "boost::constraint_check",
+    "boost::constraint_check_failed",
+    "boost::concept_checking::has_constraints",
+    "boost::concept_checking::has_constraints_",
+    "boost::concept_checking::instantiate",
+    "boost::concept_checking::no",
+    "boost::concept_checking::wrap_constraints",
+    "boost::concept_checking::yes",
+    "boost::concepts::constraint",
+]
+
+[[concept_check.guard]]
+if = "!defined(BOOST_MSVC)"
+reason = '''
+Under BOOST_MSVC, boost/concept/assert.hpp includes boost/concept/detail/msvc.hpp
+which declares check, require and require_ instead of requirement and requirement_.
+'''
+names = [
+    "boost::concepts::requirement",
+    "boost::concepts::requirement_",
+]
+else = [
+    "using boost::concepts::check;",
+    "using boost::concepts::require;",
+    "using boost::concepts::require_;",
+]
+
+[[concept_check.guard]]
+if = "!defined(BOOST_MSVC)"
+reason = '''
+Under BOOST_MSVC, boost/concept/detail/msvc.hpp declares
+boost::concepts::detail::constraint instead of instantiate.
+'''
+names = [
+    "boost::concepts::detail::instantiate",
+]
+else = [
+    "using boost::concepts::detail::constraint;",
+]
+
+# --------------------------------------------------------------------------
 # container
 
 [[container.guard]]
@@ -879,6 +979,22 @@ names = [
     "::SleepEx",
     "boost::container_winapi::BOOL_",
     "boost::container_winapi::DWORD_",
+]
+
+# --------------------------------------------------------------------------
+# convert
+
+[[convert.guard]]
+if = "defined(BOOST_PARAMETER_CAN_USE_MP11) && !BOOST_WORKAROUND(BOOST_MSVC, >= 1910)"
+reason = '''
+boost/parameter/aux_/tag.hpp declares tag_if_lvalue_reference, tag_if_otherwise
+and tag_if_scalar only in its MP11 branch, which upstream disables on
+MSVC >= 1910 (falling back to the perfect-forwarding MPL branch).
+'''
+names = [
+    "boost::parameter::aux::tag_if_lvalue_reference",
+    "boost::parameter::aux::tag_if_otherwise",
+    "boost::parameter::aux::tag_if_scalar",
 ]
 
 # --------------------------------------------------------------------------
@@ -1171,6 +1287,23 @@ names = [
 ]
 
 # --------------------------------------------------------------------------
+# hana
+
+[[hana.guard]]
+if = "defined(BOOST_HANA_CONFIG_CLANG) || defined(BOOST_HANA_CONFIG_GCC)"
+reason = '''
+boost/hana/experimental/type_name.hpp #errors outside BOOST_HANA_CONFIG_CLANG
+and BOOST_HANA_CONFIG_GCC (no MSVC support); src/hana.cppm guards its include
+under the same condition.
+'''
+names = [
+    "boost::hana::experimental::type_name",
+    "boost::hana::experimental::detail::cstring",
+    "boost::hana::experimental::detail::type_name_impl1",
+    "boost::hana::experimental::detail::type_name_impl2",
+]
+
+# --------------------------------------------------------------------------
 # hof
 
 [[hof.guard]]
@@ -1459,6 +1592,9 @@ names = [
     "boost::interprocess::winapi::win32_find_data_w",
     "boost::interprocess::winapi::winapi_traits",
     "boost::interprocess::winapi::write_file",
+    "boost::interprocess::winapi::hkey_local_machine",
+    "boost::interprocess::winapi::invalid_handle_value",
+    "boost::interprocess::winapi::key_query_value",
 ]
 
 [[interprocess.guard]]
@@ -1593,6 +1729,23 @@ lines = [
 
 # --------------------------------------------------------------------------
 # math
+
+[[math.guard]]
+if = "!defined(BOOST_MSVC)"
+reason = '''
+Under BOOST_MSVC, patches/math.patch moves lanczos_smoothing.hpp and
+finite_difference.hpp detail helpers to boost::math::differentiation::diff_detail
+to avoid C2872 ambiguity with inline namespace autodiff_v1::detail.
+'''
+names = [
+    "boost::math::differentiation::detail::acceleration_filter",
+    "boost::math::differentiation::detail::boundary_velocity_filter",
+    "boost::math::differentiation::detail::discrete_legendre",
+    "boost::math::differentiation::detail::fd_tag",
+    "boost::math::differentiation::detail::finite_difference_derivative",
+    "boost::math::differentiation::detail::interior_velocity_filter",
+    "boost::math::differentiation::detail::make_xph_representable",
+]
 
 [[math.guard]]
 if = "LDBL_MANT_DIG == 64 && LDBL_MAX_EXP == 16384"
@@ -2620,6 +2773,83 @@ names = [
 ]
 
 # --------------------------------------------------------------------------
+# type_traits
+
+[[type_traits.guard]]
+if = "!defined(BOOST_IS_NOTHROW_MOVE_ASSIGN)"
+reason = '''
+boost/type_traits/is_nothrow_move_assignable.hpp takes the
+BOOST_IS_NOTHROW_MOVE_ASSIGN intrinsic branch on MSVC and does not declare
+this helper.
+'''
+names = [
+    "boost::detail::false_or_cpp11_noexcept_move_assignable",
+]
+
+[[type_traits.guard]]
+if = "!defined(BOOST_IS_NOTHROW_MOVE_CONSTRUCT)"
+reason = '''
+boost/type_traits/is_nothrow_move_constructible.hpp takes the
+BOOST_IS_NOTHROW_MOVE_CONSTRUCT intrinsic branch on MSVC and does not declare
+this helper.
+'''
+names = [
+    "boost::detail::false_or_cpp11_noexcept_move_constructible",
+]
+
+[[type_traits.guard]]
+if = "!defined(BOOST_MSVC) && !defined(BOOST_MPL_CFG_NO_ADL_BARRIER_NAMESPACE)"
+reason = '''
+boost/type_traits/integral_constant.hpp declares bool_, integral_c and
+integral_c_tag directly in boost::mpl under BOOST_MSVC or
+BOOST_MPL_CFG_NO_ADL_BARRIER_NAMESPACE (no ::mpl_ barrier namespace).
+'''
+names = [
+    "::mpl_::bool_",
+    "::mpl_::integral_c",
+    "::mpl_::integral_c_tag",
+]
+else = [
+    "using boost::mpl::bool_;",
+    "using boost::mpl::integral_c;",
+    "using boost::mpl::integral_c_tag;",
+]
+
+[[type_traits.guard]]
+if = "(defined(__GNUC__) || defined(__clang__)) && !defined(BOOST_TT_DISABLE_INTRINSICS)"
+reason = '''
+boost/type_traits/type_with_alignment.hpp declares a2 and a4 only in the
+GCC/Clang __attribute__((aligned)) branch; the MSVC branch starts at a8.
+'''
+names = [
+    "boost::tt_align_ns::a2",
+    "boost::tt_align_ns::a4",
+]
+
+[[type_traits.guard]]
+if = "!defined(BOOST_MSVC)"
+reason = '''
+boost/type_traits/integral_promotion.hpp declares sized_type_for_promotion
+only under !defined(BOOST_MSVC).
+'''
+names = [
+    "boost::type_traits::detail::sized_type_for_promotion",
+]
+
+# --------------------------------------------------------------------------
+# units
+
+[[units.guard]]
+if = "!defined(BOOST_UNITS_NO_PASCAL)"
+reason = '''
+boost/units/systems/si/pressure.hpp defines BOOST_UNITS_NO_PASCAL under
+BOOST_MSVC and omits boost::units::si::pascal.
+'''
+names = [
+    "boost::units::si::pascal",
+]
+
+# --------------------------------------------------------------------------
 # url
 
 [[url.guard]]
@@ -2658,6 +2888,21 @@ names = [  # any :: segment
     "to_chars_simd_char_constants",
     "to_chars_simd_constants",
     "to_chars_simd_core",
+]
+
+[[uuid.guard]]
+if = "defined(__SIZEOF_INT128__)"
+reason = '''
+boost/uuid/detail/endian.hpp declares load_*_u128 and store_*_u128 only under
+defined(__SIZEOF_INT128__); native MSVC does not provide __uint128_t.
+'''
+names = [
+    "boost::uuids::detail::load_big_u128",
+    "boost::uuids::detail::load_little_u128",
+    "boost::uuids::detail::load_native_u128",
+    "boost::uuids::detail::store_big_u128",
+    "boost::uuids::detail::store_little_u128",
+    "boost::uuids::detail::store_native_u128",
 ]
 
 # --------------------------------------------------------------------------
@@ -2699,6 +2944,48 @@ M3 hand-guard: as above (template_arity_impl).
 '''
 names = [
     "boost::mpl::aux::template_arity_impl",
+]
+
+[[variant.guard]]
+if = "!defined(BOOST_MPL_CFG_NO_ADL_BARRIER_NAMESPACE)"
+reason = '''
+boost/mpl/aux_/adl_barrier.hpp defines BOOST_MPL_CFG_NO_ADL_BARRIER_NAMESPACE
+under BOOST_MSVC and declares these symbols directly in boost::mpl rather than
+::mpl_.
+'''
+names = [
+    "::mpl_::_",
+    "::mpl_::_1",
+    "::mpl_::_2",
+    "::mpl_::_3",
+    "::mpl_::_4",
+    "::mpl_::_5",
+    "::mpl_::_6",
+    "::mpl_::arg",
+    "::mpl_::false_",
+    "::mpl_::int_",
+    "::mpl_::long_",
+    "::mpl_::na",
+    "::mpl_::size_t",
+    "::mpl_::true_",
+    "::mpl_::void_",
+]
+else = [
+    "using boost::mpl::_;",
+    "using boost::mpl::_1;",
+    "using boost::mpl::_2;",
+    "using boost::mpl::_3;",
+    "using boost::mpl::_4;",
+    "using boost::mpl::_5;",
+    "using boost::mpl::_6;",
+    "using boost::mpl::arg;",
+    "using boost::mpl::false_;",
+    "using boost::mpl::int_;",
+    "using boost::mpl::long_;",
+    "using boost::mpl::na;",
+    "using boost::mpl::size_t;",
+    "using boost::mpl::true_;",
+    "using boost::mpl::void_;",
 ]
 
 # --------------------------------------------------------------------------
