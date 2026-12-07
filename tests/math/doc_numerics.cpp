@@ -291,6 +291,10 @@ TEST_CASE("doc: random_search") {
     bm::optimization::random_search_parameters<std::vector<double>> p;
     bounds(p);
     p.max_function_calls = 20000;
+    // Upstream random_search checks/stores lowest_cost outside its mutex before
+    // locking to assign best_vector, so a preempted worker can overwrite
+    // best_vector with a stale higher-cost trial; pin to one thread.
+    p.threads = 1;
     std::mt19937_64 gen(1);
     auto x = bm::optimization::random_search(sphere, p, gen);
     CHECK(sphere(x) < 0.1);

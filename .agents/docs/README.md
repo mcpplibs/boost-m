@@ -27,7 +27,7 @@
 - `todos/` 放尚未完成的工作项，它们不是决定的记录。
 - 移动或改名用 `tools/doc-tools/move_record.py`，它同时改写仓库中对该文件的引用。
 
-共 32 篇记录（其中 0 篇已归档），1 项待办。
+共 33 篇记录（其中 0 篇已归档），1 项待办。
 
 ## 进行中
 
@@ -41,6 +41,7 @@
 
 ### ci
 
+- [Linux ARM64 LLVM（`llvm@23.1.3`）CI 腿接入与 `random_search` 竞态修复记录](2026-12-07-linux-arm64-llvm-ci-design.md) — landed
 - [Windows 原生 MSVC（`msvc@system`）CI 适配记录](2026-12-04-windows-msvc-ci-adaptations-design.md) — landed
 
 ### docs
@@ -70,6 +71,7 @@
 
 ### 2026-12
 
+- [Linux ARM64 LLVM（`llvm@23.1.3`）CI 腿接入与 `random_search` 竞态修复记录](2026-12-07-linux-arm64-llvm-ci-design.md) — landed
 - [Windows 原生 MSVC（`msvc@system`）CI 适配记录](2026-12-04-windows-msvc-ci-adaptations-design.md) — landed
 
 ### 2026-11
