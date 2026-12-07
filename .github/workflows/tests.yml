@@ -1,7 +1,7 @@
 # Boost 1.92.0 as C++23 named modules (mcpplibs.mwrap.boost) — build/test matrix.
 #
 # Ported from the pre-mwrap wrapper's CI (boost-module b1.92.0wdev tests.yml).
-# The six host configurations and their pinned toolchains are the ones that
+# The seven host configurations and their pinned toolchains are the ones that
 # CI validates; keep the set if a leg is added or dropped:
 #
 #   windows-latest    x86_64  msvc@system   (cl.exe, MSVC 14.52 + SDK 10.0.26100.0)
@@ -10,6 +10,7 @@
 #   ubuntu-24.04-arm  arm64   gcc@16.1.0
 #   ubuntu-24.04      x86_64  llvm@23.1.3
 #   macos-latest      arm64   llvm@23.1.3
+#   macos-latest      arm64   Homebrew gcc  (path:/private/tmp/macos-gcc)
 #
 # Every host is built twice, once per feature group, because a single clang
 # aggregate closure of the whole package can exhaust the source-location space:
@@ -32,7 +33,7 @@
 #
 # The examples, the template smoke test and the release-page check run in the
 # `examples` job, which `needs: [test]`: they start only after both groups have
-# passed on all six hosts.
+# passed on all seven hosts.
 #
 # mcpp comes from the repository's own pin: xlings installs `mcpp 2026.11.27.1`
 # (only that entry of `.xlings.json`; its `llvm` pin is the generator's), and
@@ -107,6 +108,7 @@ jobs:
           - { name: linux-gcc,         os: ubuntu-24.04-arm,  arch: arm64,  toolchain: "gcc@16.1.0",  install: "gcc 16.1.0" }
           - { name: linux-llvm,        os: ubuntu-24.04,      arch: x86_64, toolchain: "llvm@23.1.3", install: "llvm 23.1.3" }
           - { name: macos-llvm,        os: macos-latest,      arch: arm64,  toolchain: "llvm@23.1.3", install: "llvm 23.1.3" }
+          - { name: macos-gcc,         os: macos-latest,      arch: arm64,  toolchain: "path:/private/tmp/macos-gcc", install: "" }
         group: [A, B]
     steps:
       - uses: actions/checkout@v7
@@ -163,6 +165,30 @@ jobs:
           xlings install -y "mcpp@$MCPP_VERSION"
           mcpp --version | grep -Fq "$MCPP_VERSION"
 
+      - name: Set up Homebrew GCC (macOS)
+        if: matrix.target.name == 'macos-gcc'
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install gcc
+          prefix="$(brew --prefix gcc)"
+          gxx="$(find "$prefix/bin" -maxdepth 1 -name 'g++-[0-9]*' -print | awk -F- '{print $NF "\t" $0}' | sort -n | tail -n1 | cut -f2-)"
+          ver="${gxx##*-}"
+          gcc_bin="$prefix/bin/gcc-$ver"
+          test -x "$gcc_bin" && test -x "$gxx"
+          tree="/private/tmp/macos-gcc"
+          rm -rf "$tree"
+          mkdir -p "$tree/bin"
+          ln -sf "$gcc_bin" "$tree/bin/gcc"
+          ln -sf "$gxx"     "$tree/bin/g++"
+          for tool in ar ranlib nm strip; do
+            tool_path="$(command -v "$tool" || true)"
+            if [ -n "$tool_path" ]; then
+              ln -sf "$tool_path" "$tree/bin/$tool"
+            fi
+          done
+          "$tree/bin/g++" --version
+
       - name: Install toolchain (${{ matrix.target.toolchain }})
         shell: bash
         run: |
@@ -170,7 +196,9 @@ jobs:
           if [ -n "${{ matrix.target.install }}" ]; then
             mcpp toolchain install ${{ matrix.target.install }}
           fi
-          mcpp toolchain default "${{ matrix.target.toolchain }}"
+          if [[ "${{ matrix.target.toolchain }}" != path:* ]]; then
+            mcpp toolchain default "${{ matrix.target.toolchain }}"
+          fi
           mcpp toolchain list
 
       # Guard the grouping invariant: every library feature in mcpp.toml is in
@@ -323,6 +351,11 @@ jobs:
             arch: arm64
             toolchain: llvm@23.1.3
             install: "llvm 23.1.3"
+          - name: macos-gcc
+            os: macos-latest
+            arch: arm64
+            toolchain: path:/private/tmp/macos-gcc
+            install: ""
     steps:
       - uses: actions/checkout@v7
 
@@ -372,6 +405,30 @@ jobs:
           xlings install -y "mcpp@$MCPP_VERSION"
           mcpp --version | grep -Fq "$MCPP_VERSION"
 
+      - name: Set up Homebrew GCC (macOS)
+        if: matrix.name == 'macos-gcc'
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install gcc
+          prefix="$(brew --prefix gcc)"
+          gxx="$(find "$prefix/bin" -maxdepth 1 -name 'g++-[0-9]*' -print | awk -F- '{print $NF "\t" $0}' | sort -n | tail -n1 | cut -f2-)"
+          ver="${gxx##*-}"
+          gcc_bin="$prefix/bin/gcc-$ver"
+          test -x "$gcc_bin" && test -x "$gxx"
+          tree="/private/tmp/macos-gcc"
+          rm -rf "$tree"
+          mkdir -p "$tree/bin"
+          ln -sf "$gcc_bin" "$tree/bin/gcc"
+          ln -sf "$gxx"     "$tree/bin/g++"
+          for tool in ar ranlib nm strip; do
+            tool_path="$(command -v "$tool" || true)"
+            if [ -n "$tool_path" ]; then
+              ln -sf "$tool_path" "$tree/bin/$tool"
+            fi
+          done
+          "$tree/bin/g++" --version
+
       - name: Install toolchain (${{ matrix.toolchain }})
         shell: bash
         run: |
@@ -379,7 +436,9 @@ jobs:
           if [ -n "${{ matrix.install }}" ]; then
             mcpp toolchain install ${{ matrix.install }}
           fi
-          mcpp toolchain default "${{ matrix.toolchain }}"
+          if [[ "${{ matrix.toolchain }}" != path:* ]]; then
+            mcpp toolchain default "${{ matrix.toolchain }}"
+          fi
           mcpp toolchain list
 
       # examples/basic consumes the root package as a path dependency with an
@@ -410,6 +469,10 @@ jobs:
           test -n "$tag"
           if [ "${{ matrix.toolchain }}" = "msvc@system" ] && [ "$tag" = "mwrap-1.92.0" ]; then
             echo "::notice title=git-dep example skipped::published tag $tag predates native MSVC support"
+            exit 0
+          fi
+          if [ "${{ matrix.name }}" = "macos-gcc" ] && [ "$tag" = "mwrap-1.92.0" ]; then
+            echo "::notice title=git-dep example skipped::published tag $tag predates macOS GCC support"
             exit 0
           fi
           set +e

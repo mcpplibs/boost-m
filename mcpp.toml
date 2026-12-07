@@ -702,9 +702,10 @@ ldflags = ["-pthread"]
 
 # LLVM 22.1.8's lld-macho can emit a duplicate zero-unwind entry when a
 # zero-length __TEXT,__text input precedes a throwing function; libunwind then
-# reports end-of-stack during phase one. Use Apple's linker on macOS
-# (llvm/llvm-project#216154).
-[target.macos.build]
+# reports end-of-stack during phase one. Use Apple's linker for LLVM on macOS
+# (llvm/llvm-project#216154); GCC on macOS already uses Apple's ld and rejects
+# path arguments to -fuse-ld=.
+[target.'cfg(all(macos, compiler = "llvm"))'.build]
 ldflags = ["-fuse-ld=/usr/bin/ld"]
 
 # Notices a consumer bundle carries. The three sources are different licences
