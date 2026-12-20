@@ -199,20 +199,16 @@ another library's `implies` closure.
 | Group | Default | Alternative | Dependency |
 |---|---|---|---|
 | `asio.backend` | `backend-asio-none` | `backend-asio-openssl`, `backend-asio-wolfssl` | `compat.openssl` 3.5.9 or `compat.wolfssl` 5.9.4 with `asio` |
-| `regex.backend` | `backend-regex-none` | `backend-regex-icu` | ICU 78.3 via `xim:icu` (Linux) when selected |
+| `regex.backend` | `backend-regex-none` | `backend-regex-icu` | `compat.icu` 78.3 when selected |
 
 The default Asio backend has no TLS dependency. Explicitly select OpenSSL or
 wolfSSL to enable TLS. Both TLS backends export `boost::asio::ssl` from the
 Asio module. The ICU backend additionally exports `boost::u32regex`, `make_u32regex`, Unicode
-matching, searching, replacement and iterators from the Regex module. ICU
-currently requires a Linux target compatible with the shared `xim:icu` payload.
-With Linux GCC, select the toolchain's shared C++ runtime in the root project
-to share libstdc++ with ICU and avoid duplicate runtime symbols.
+matching, searching, replacement and iterators from the Regex module. The
+`compat.icu` package builds ICU statically with the consumer toolchain and embeds
+its Unicode data.
 
 ```toml
-[build]
-cxx_runtime = "toolchain-coupled"
-
 [dependencies]
 mcpplibs.mwrap.boost = { version = "1.92.0", features = ["asio", "regex", "backend-asio-wolfssl", "backend-regex-icu"] }
 ```

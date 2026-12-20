@@ -30,6 +30,7 @@ REFUSALS = {
         "asio.backend": "conflict", "regex.backend": "conflict"}),
 }
 TLS_PACKAGES = {"compat.openssl", "compat.wolfssl"}
+BACKEND_PACKAGES = TLS_PACKAGES | {"compat.icu"}
 
 
 def why(directory, toolchain, *args, exit_code=0):
@@ -54,7 +55,9 @@ def check_selection(report, expected):
     packages = {p["package"]["canonical"].split("@")[0]: p for p in data["packages"]}
     tls = expected[0][0]
     selected = {"compat." + tls} if tls in ("openssl", "wolfssl") else set()
-    assert packages.keys() & TLS_PACKAGES == selected, packages.keys()
+    if expected[1][0] == "icu":
+        selected.add("compat.icu")
+    assert packages.keys() & BACKEND_PACKAGES == selected, packages.keys()
     if tls == "wolfssl":
         assert "asio" in packages["compat.wolfssl"]["features"]["active"]
     active = set(packages[PACKAGE]["features"]["active"])
@@ -84,20 +87,20 @@ def run_case(case, toolchain):
     subprocess.run(["mcpp", "run", "--toolchain", toolchain], cwd=directory, check=True)
     lock_path = directory / "mcpp.lock"
     lock = tomllib.loads(lock_path.read_text(encoding="utf-8")) if lock_path.exists() else {}
-    assert set(lock.get("package", {})) & TLS_PACKAGES == selected, lock
+    assert set(lock.get("package", {})) & BACKEND_PACKAGES == selected, lock
     if sys.platform == "linux":
-        # The selected feature must also agree with the ELF's ICU dependencies,
-        # including after root arbitration removed an ICU request.
+        # ICU is built statically with embedded data for every selected backend.
         launch = json.loads(subprocess.check_output(
             ["mcpp", "run", "--toolchain", toolchain, "--print-launch"],
             cwd=directory, encoding="utf-8"))["data"]
         needed = subprocess.check_output(["readelf", "-d", launch["program"]], text=True)
         has_icu = any("(NEEDED)" in line and "[libicu" in line for line in needed.splitlines())
-        assert has_icu == (expected[1][0] == "icu"), needed
-        # TLS providers are static archives. Check for symbols from every
-        # provider that the resolver excluded, including the no-TLS default.
+        assert not has_icu, needed
+        # Check static backend symbols, including after root arbitration.
         symbols = subprocess.check_output(
             ["nm", "--defined-only", launch["program"]], text=True)
+        assert any(line.endswith(" icudt78_dat") for line in symbols.splitlines()) == (
+            "compat.icu" in selected), selected
         for package, symbol in (("compat.openssl", "OpenSSL_version"),
                                 ("compat.wolfssl", "wolfSSL_lib_version")):
             if package not in selected:

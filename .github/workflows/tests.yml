@@ -404,7 +404,7 @@ jobs:
         working-directory: examples
         run: mcpp run -p profiles --toolchain "${{ matrix.toolchain }}"
 
-      # The ICU payload is Linux-only. Run the entire backend/diamond matrix
+      # Run the entire backend/diamond matrix, including the static ICU build,
       # on the Linux x86_64 GCC leg. All legs exercise Asio default and
       # OpenSSL, plus default Regex.
       - name: Test Asio and Regex backend selection

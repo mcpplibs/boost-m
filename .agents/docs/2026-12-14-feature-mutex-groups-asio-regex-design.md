@@ -206,3 +206,22 @@ ICU 载荷并与动态 C++ runtime 策略对齐。
   两个成员仍使用原有宏、专属源文件及逐 TU 编译选项。
 - 删除 `generated/meta/profiles.lst` 及 `build.mcpp` 中的手工互斥检查，由 mcpp
   在解析阶段处理门控、冲突与根仲裁。构建程序保留 x86_64 架构限制。
+
+## 7. 2026-12-20 公开索引后端接入
+
+- [mcpp-index#1078](https://github.com/mcpplibs/mcpp-index/pull/1078) 已合入静态
+  `compat.icu@78.3`，在包内构建 ICU common、i18n 及内嵌数据，并提供静态 ABI 宏。
+  `backend-regex-icu` 改为通过 `[feature-deps.backend-regex-icu]` 引入该包。
+  删除 `build.mcpp` 的 Linux 限制及 ICU 路径、链接、运行时搜索路径注入；
+  ICU 消费者示例恢复默认 C++ runtime 策略。
+- [mcpp-index#1084](https://github.com/mcpplibs/mcpp-index/pull/1084) 已合入
+  `compat.wolfssl@5.9.4` 的 `asio` feature。现有 Asio 适配及 feature 依赖可直接使用公开索引，
+  保留 §4.1 的头文件路径补丁，等待按特性暴露 include dirs 的支持。
+- CI 消费者矩阵检查 `compat.icu` 的依赖图与锁文件，Linux 上检查 ICU 内嵌数据静态符号
+  及 ELF 动态依赖，覆盖默认无 ICU、显式启用及根仲裁。
+- Linux x86_64、mcpp 2026.12.18.1、GCC 16.1.0，刷新至公开索引 `54908d5c` 后，
+  十个消费者场景及 Log 互斥组解析检查全部通过。wolfSSL 5.9.4 loopback TLS 握手与
+  数据传输成功，ELF 包含 `wolfSSL_accept`、`wolfSSL_connect`，无 OpenSSL 动态依赖。
+  Regex ICU 示例正确匹配并替换“世界”，ELF 包含 `icudt78_dat` 和 `u_charType_78`，
+  无 ICU 动态依赖及 C++ runtime 符号重叠告警。菱形根仲裁两种结果均通过图、锁和运行验证。
+  `gen_features.py --check`、`gen_exports.py --check` 和可达导出检查通过。

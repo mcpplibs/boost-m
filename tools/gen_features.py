@@ -343,11 +343,9 @@ MUTEX_GROUP_FEATURES = [
     },
     {
         "feature": "backend-regex-icu",
-        "description": "Enable Boost.Regex ICU Unicode support (u32regex via xim:icu on Linux)",
+        "description": "Enable Boost.Regex ICU Unicode support (u32regex via compat.icu)",
         "defines": ["BOOST_HAS_ICU"],
-        "target_feature_xlings": {
-            'cfg(os = "linux")': {"xim:icu": "78.3"},
-        },
+        "feature_deps": {"compat.icu": "78.3"},
     },
 ]
 
