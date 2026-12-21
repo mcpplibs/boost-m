@@ -354,6 +354,13 @@ jobs:
           mcpp --version | grep -F "$MCPP_VERSION"
           echo "MCPP_VENDORED_XLINGS=$XLINGS_EXECUTABLE" >> "$GITHUB_ENV"
 
+      # setup-xlings updates the xlings index; mcpp has its own cached
+      # package index. Refresh it so same-version recipe updates (such as
+      # compat.wolfssl's asio feature) are available even on a cache hit.
+      - name: Refresh mcpp package index
+        shell: bash
+        run: mcpp index update mcpplibs
+
       - name: Install toolchain (${{ matrix.toolchain }})
         shell: bash
         run: |

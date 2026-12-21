@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import platform
 from pathlib import Path
 import subprocess
 import sys
@@ -116,6 +117,14 @@ def check_log_group(toolchain):
         ("backend-log-avx2", None, None, "gate", 2),
         ("log,backend-log-avx2,backend-log-ssse3", None, None, "conflict", 2),
     ):
+        if active is not None and platform.machine().lower() not in ("x86_64", "amd64"):
+            # The resolver accepts these features, but build.mcpp rejects
+            # the SIMD profiles on non-x86_64 targets. Verify that refusal.
+            report = why(ROOT, toolchain, "--features", features, exit_code=2)
+            assert any(d["code"] == "prepare.failed" and
+                       "only valid on arch 'x86_64'" in d["message"]
+                       for d in report["diagnostics"]), report
+            continue
         report = why(ROOT, toolchain, "--features", features, exit_code=code)
         group = next(g for g in report["data"]["groups"]
                      if g["package"] == PACKAGE and g["group"] == "log.dump")
