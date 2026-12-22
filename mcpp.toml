@@ -689,7 +689,7 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   description = "Enable Boost.Regex ICU Unicode support (u32regex via compat.icu)"
   defines = ["BOOST_HAS_ICU"]
 [feature-deps.backend-asio-openssl]
-  compat.openssl = "3.5.9"
+  compat.openssl = "3.5.10"
 [feature-deps.backend-asio-wolfssl]
   compat.wolfssl = { version = "5.9.4", features = ["asio"] }
 [feature-deps.backend-regex-icu]

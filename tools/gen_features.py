@@ -329,7 +329,7 @@ MUTEX_GROUP_FEATURES = [
         "feature": "backend-asio-openssl",
         "description": "Use OpenSSL (compat.openssl) as the Boost.Asio SSL/TLS backend",
         "defines": ["BOOST_MWRAP_ASIO_SSL_OPENSSL"],
-        "feature_deps": {"compat.openssl": "3.5.9"},
+        "feature_deps": {"compat.openssl": "3.5.10"},
     },
     {
         "feature": "backend-asio-wolfssl",

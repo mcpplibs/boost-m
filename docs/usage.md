@@ -198,7 +198,7 @@ another library's `implies` closure.
 
 | Group | Default | Alternative | Dependency |
 |---|---|---|---|
-| `asio.backend` | `backend-asio-none` | `backend-asio-openssl`, `backend-asio-wolfssl` | `compat.openssl` 3.5.9 or `compat.wolfssl` 5.9.4 with `asio` |
+| `asio.backend` | `backend-asio-none` | `backend-asio-openssl`, `backend-asio-wolfssl` | `compat.openssl` 3.5.10 or `compat.wolfssl` 5.9.4 with `asio` |
 | `regex.backend` | `backend-regex-none` | `backend-regex-icu` | `compat.icu` 78.3 when selected |
 
 The default Asio backend has no TLS dependency. Explicitly select OpenSSL or

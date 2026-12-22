@@ -149,7 +149,7 @@ mcpplibs.mwrap.boost = { version = "1.92.0", features = ["log"], backend = "log-
 
 | 互斥组 | 默认成员 | 可选成员 | 依赖 |
 |---|---|---|---|
-| `asio.backend` | `backend-asio-none` | `backend-asio-openssl`、`backend-asio-wolfssl` | `compat.openssl` 3.5.9 或启用 `asio` 特征的 `compat.wolfssl` 5.9.4 |
+| `asio.backend` | `backend-asio-none` | `backend-asio-openssl`、`backend-asio-wolfssl` | `compat.openssl` 3.5.10 或启用 `asio` 特征的 `compat.wolfssl` 5.9.4 |
 | `regex.backend` | `backend-regex-none` | `backend-regex-icu` | 选择 ICU 时引入 `compat.icu` 78.3 |
 
 Asio 默认无 TLS 依赖，显式选择 OpenSSL 或 wolfSSL 后才启用 TLS。两个 TLS 后端都通过 Asio 模块导出 `boost::asio::ssl`。ICU 后端额外通过 Regex 模块导出 `boost::u32regex`、`make_u32regex`、Unicode 匹配、搜索、替换和迭代器。`compat.icu` 使用消费者工具链静态构建 ICU，并内嵌 Unicode 数据。
