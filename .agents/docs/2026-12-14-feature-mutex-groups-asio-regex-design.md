@@ -225,3 +225,49 @@ ICU 载荷并与动态 C++ runtime 策略对齐。
   Regex ICU 示例正确匹配并替换“世界”，ELF 包含 `icudt78_dat` 和 `u_charType_78`，
   无 ICU 动态依赖及 C++ runtime 符号重叠告警。菱形根仲裁两种结果均通过图、锁和运行验证。
   `gen_features.py --check`、`gen_exports.py --check` 和可达导出检查通过。
+
+## 8. 2026-12-20 至 2026-12-22 CI 集成、跨平台适配与评审修复
+
+- **`089bf176`（2026-12-20）**：CI 接入 `openxlings/setup-xlings@v1` 并固定
+  `xlings 2026.12.20.2`（覆盖 [`.github/actions/setup-generator/action.yml`](../../.github/actions/setup-generator/action.yml)
+  与 [`.github/workflows/tests.yml`](../../.github/workflows/tests.yml)），清理旧
+  `XLINGS_VERSION` 环境变量并在 [`.gitignore`](../../.gitignore) 忽略自动生成的
+  `/xlings.toml` 与 `/xlings.lock`。
+- **`061f348b`（2026-12-21）**：
+  - [`.github/workflows/tests.yml`](../../.github/workflows/tests.yml) 增加
+    `mcpp index update mcpplibs`，确保缓存命中时仍刷新同版本索引配方更新（如
+    `compat.wolfssl` 的 `asio` feature）。
+  - [`tools/ci/test_mutex_groups.py`](../../tools/ci/test_mutex_groups.py) 适配非
+    `x86_64`（ARM64）目标上的 `log.dump` 检查：验证 `build.mcpp` 拒绝
+    `backend-log-avx2` / `backend-log-ssse3`（`prepare.failed` /
+    `only valid on arch 'x86_64'`）。
+  - [`patches/asio.patch`](../../patches/asio.patch)（作用于
+    [`upstream/boost/boost/asio/ssl/impl/context.ipp`](../../upstream/boost/boost/asio/ssl/impl/context.ipp)）
+    新增原生 MSVC 模块适配：使用外链接 `inline` 辅助函数 `context_error_library` /
+    `context_error_reason` 直接按公开掩码解析 OpenSSL 3 错误码，绕过原生 MSVC 无法从
+    GMF 反序列化 OpenSSL 3 `static inline` 访问器的问题。
+- **`d8ea23ea`（2026-12-22）**：`backend-asio-openssl` 依赖由 `compat.openssl 3.5.9`
+  升级至 `3.5.10`（同步更新 [`tools/gen_features.py`](../../tools/gen_features.py)、
+  [`mcpp.toml`](../../mcpp.toml)、[`docs/usage.md`](../../docs/usage.md)、
+  [`docs/usage.zh.md`](../../docs/usage.zh.md)），由消费者工具链构建 OpenSSL。
+- **`ea7a7489`（2026-12-22）**：响应 PR #19 评审意见 `6455702780`（两条 P2）：
+  - [`tools/export_policy.toml`](../../tools/export_policy.toml) 为 `regex` ICU 条件导出
+    补全 8 个匹配结果与迭代器别名（`u16match`、`u32match`、
+    `utf{8,16,32}regex_iterator`、`utf{8,16,32}regex_token_iterator`）；为 `asio`
+    SSL/TLS 条件导出补全 `boost::asio::error::ssl_category` 与
+    `boost::asio::ssl::error::stream_category`。
+  - 重新生成 [`generated/exports/regex.inc`](../../generated/exports/regex.inc) 与
+    [`generated/exports/asio.inc`](../../generated/exports/asio.inc)，并在
+    [`examples/mutex-groups/regex-icu/src/main.cpp`](../../examples/mutex-groups/regex-icu/src/main.cpp)、
+    [`examples/mutex-groups/asio-openssl/src/main.cpp`](../../examples/mutex-groups/asio-openssl/src/main.cpp)、
+    [`examples/mutex-groups/asio-wolfssl/src/main.cpp`](../../examples/mutex-groups/asio-wolfssl/src/main.cpp)
+    中增加编译与运行断言。
+  - Linux x86_64、`mcpp 2026.12.18.1`、`gcc@16.1.0` 上 `tools` 单元测试（115/115）、
+    生成脚本检查及 5 个相关消费者示例全部通过。
+- **2026-12-22 CI 失败排查与修复**：`ea7a7489` 推送后 18 项 CI 全部通过，仅
+  `windows-msvc-x86_64 (group B)` 的 `test/included/doc/example11` 失败，原因为
+  [`upstream/boost/boost/test/impl/compiler_log_formatter.ipp`](../../upstream/boost/boost/test/impl/compiler_log_formatter.ipp)
+  在 `elapsed == 0` 时省略 `; testing time: ...`，而 `ex_harness::normalize` 未剥离该
+  可选后缀。修复 [`tools/port_tests/libs/test.py`](../../tools/port_tests/libs/test.py)
+  与受影响的 22 个 `tests/test/included/doc/*.cpp`，统一剥离
+  `; testing time: (?:[0-9.]+ ?[mun]?s|<t>)`。
