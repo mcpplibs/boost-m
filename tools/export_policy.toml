@@ -557,12 +557,20 @@ reason = "The optional ICU backend declares these names outside the baseline AST
 lines = [
     "using boost::icu_regex_traits;",
     "using boost::u32regex;",
+    "using boost::u32match;",
+    "using boost::u16match;",
     "using boost::make_u32regex;",
     "using boost::u32regex_match;",
     "using boost::u32regex_search;",
     "using boost::u32regex_replace;",
     "using boost::u32regex_iterator;",
+    "using boost::utf8regex_iterator;",
+    "using boost::utf16regex_iterator;",
+    "using boost::utf32regex_iterator;",
     "using boost::u32regex_token_iterator;",
+    "using boost::utf8regex_token_iterator;",
+    "using boost::utf16regex_token_iterator;",
+    "using boost::utf32regex_token_iterator;",
     "using boost::make_u32regex_iterator;",
     "using boost::make_u32regex_token_iterator;",
 ]
@@ -600,6 +608,7 @@ lines = [
     "using boost::asio::ssl::error::unexpected_result;",
     "using boost::asio::ssl::error::make_error_code;",
     "using boost::asio::ssl::error::get_stream_category;",
+    "using boost::asio::ssl::error::stream_category;",
 ]
 
 [[asio.extra]]
@@ -609,6 +618,7 @@ reason = "The optional SSL/TLS backend declares these names outside the baseline
 lines = [
     "using boost::asio::error::ssl_errors;",
     "using boost::asio::error::get_ssl_category;",
+    "using boost::asio::error::ssl_category;",
 ]
 
 [[asio.extra]]

@@ -1129,6 +1129,7 @@ export namespace boost { namespace asio { namespace error {
   // The optional SSL/TLS backend declares these names outside the baseline AST bundle.
   using boost::asio::error::ssl_errors;
   using boost::asio::error::get_ssl_category;
+  using boost::asio::error::ssl_category;
 #endif
   using boost::asio::error::addrinfo_category;
   using boost::asio::error::addrinfo_errors;
@@ -1558,6 +1559,7 @@ export namespace boost { namespace asio { namespace ssl { namespace error {
   using boost::asio::ssl::error::unexpected_result;
   using boost::asio::ssl::error::make_error_code;
   using boost::asio::ssl::error::get_stream_category;
+  using boost::asio::ssl::error::stream_category;
 #endif
 }}}}
 

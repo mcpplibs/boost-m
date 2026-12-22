@@ -6,12 +6,20 @@ export namespace boost {
   // The optional ICU backend declares these names outside the baseline AST bundle.
   using boost::icu_regex_traits;
   using boost::u32regex;
+  using boost::u32match;
+  using boost::u16match;
   using boost::make_u32regex;
   using boost::u32regex_match;
   using boost::u32regex_search;
   using boost::u32regex_replace;
   using boost::u32regex_iterator;
+  using boost::utf8regex_iterator;
+  using boost::utf16regex_iterator;
+  using boost::utf32regex_iterator;
   using boost::u32regex_token_iterator;
+  using boost::utf8regex_token_iterator;
+  using boost::utf16regex_token_iterator;
+  using boost::utf32regex_token_iterator;
   using boost::make_u32regex_iterator;
   using boost::make_u32regex_token_iterator;
 #endif

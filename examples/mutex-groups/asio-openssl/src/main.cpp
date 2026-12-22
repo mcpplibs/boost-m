@@ -12,6 +12,8 @@ int main() {
     asio::ssl::context ctx(asio::ssl::context::tls_client);
     ctx.set_verify_mode(asio::ssl::verify_peer);
     ctx.set_verify_callback(asio::ssl::host_name_verification("localhost"));
+    assert(&asio::error::ssl_category == &asio::error::get_ssl_category());
+    assert(&asio::ssl::error::stream_category == &asio::ssl::error::get_stream_category());
 
     asio::io_context io;
     bool ran = false;

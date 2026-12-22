@@ -19,6 +19,8 @@ int main() {
 
     // Use the upstream wolfSSL test certificate and key for a loopback
     // handshake. The embedded certificate is only a local test fixture.
+    assert(&asio::error::ssl_category == &asio::error::get_ssl_category());
+    assert(&asio::ssl::error::stream_category == &asio::ssl::error::get_stream_category());
     asio::ssl::context server_ctx(asio::ssl::context::tls_server);
     server_ctx.use_certificate(asio::buffer(server_cert_der_2048), asio::ssl::context::asn1);
     server_ctx.use_private_key(asio::buffer(server_key_der_2048), asio::ssl::context::asn1);
