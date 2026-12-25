@@ -22,28 +22,6 @@ ROOT = Path(__file__).resolve().parent.parent
 DEPS = ROOT / "upstream" / "boost"
 BOOST_ROOT = DEPS / "boost"  # aggregated include root (all lib headers)
 TOOLS = ROOT / "tools"
-# Shared download/cache directory for developer tooling dependencies (e.g. the
-# pinned MinGW sysroot). Set MCPPLIBS_BOOST_M_DEV_DEPS_DIR so multiple git
-# worktrees can reuse one copy; future dev-dependency scripts should reuse
-# dev_deps_dir() rather than hardcoding tools/_deps/.
-DEV_DEPS_DIR_ENV = "MCPPLIBS_BOOST_M_DEV_DEPS_DIR"
-DEFAULT_DEV_DEPS_DIR = TOOLS / "_deps"
-
-
-def dev_deps_dir(*parts, env=None):
-    """Return the shared dev-dependency directory (or a subpath under it).
-
-    Honors ``MCPPLIBS_BOOST_M_DEV_DEPS_DIR`` when set to a non-empty value,
-    expanding ``~`` and resolving to an absolute path; otherwise falls back
-    to ``tools/_deps/``. Future dev-dependency scripts should reuse this
-    helper so all downloaded tooling shares one overrideable root.
-    """
-    source = os.environ if env is None else env
-    raw = source.get(DEV_DEPS_DIR_ENV, "").strip()
-    base = Path(raw).expanduser().resolve() if raw else DEFAULT_DEV_DEPS_DIR
-    return base.joinpath(*parts) if parts else base
-
-
 LIBS_JSON = ROOT / "generated" / "meta" / "libs.json"
 CURATED_DIR = TOOLS / "curated"
 GEN_DIR = ROOT / "generated" / "exports"
@@ -417,57 +395,31 @@ def _looks_like_sysroot(p):
     return (p / GEN_TARGET / "include" / "windows.h").is_file()
 
 
-def resolve_sysroot_marker_candidates(base, raw_root):
-    """Return candidate paths for a marker file's ``root`` entry.
-
-    New markers store paths relative to ``base`` (portable across worktrees and
-    moved shared directories). Legacy markers under ``tools/_deps/`` stored
-    paths relative to the repository ``ROOT`` (e.g. ``tools/_deps/mingw64``),
-    so ``ROOT / raw`` is checked only when ``base`` is ``DEFAULT_DEV_DEPS_DIR``
-    to avoid leaking a worktree's own ``tools/_deps`` when another directory is
-    configured via ``MCPPLIBS_BOOST_M_DEV_DEPS_DIR``.
-    """
-    raw = Path(raw_root)
-    if raw.is_absolute():
-        return [raw]
-    candidates = [base / raw]
-    if base.resolve() == DEFAULT_DEV_DEPS_DIR.resolve():
-        candidates.append(ROOT / raw)
-    return candidates
-
-
-def _bundled_sysroot(base=None, *, env=None):
-    """Locate the sysroot bootstrapped by tools/fetch_mingw_sysroot.py under
-    ``dev_deps_dir()`` (marker first, then a bounded scan)."""
-    base = dev_deps_dir(env=env) if base is None else Path(base)
-    if not base.is_dir():
-        return None
+def _bundled_sysroot():
+    """Locate the tools/_deps sysroot bootstrapped by
+    tools/fetch_mingw_sysroot.py (marker first, then a bounded scan)."""
+    base = TOOLS / "_deps"
     marker = base / "mingw-sysroot.json"
     if marker.is_file():
         try:
             data = json.loads(marker.read_text(encoding="utf-8"))
-            raw_root = data["root"]
-            if isinstance(raw_root, str) and raw_root:
-                for candidate in resolve_sysroot_marker_candidates(base, raw_root):
-                    if _looks_like_sysroot(candidate):
-                        return candidate.resolve()
+            root = ROOT / data["root"]
+            if _looks_like_sysroot(root):
+                return root
         except (OSError, ValueError, TypeError, KeyError):
             # An invalid marker falls back to a directory scan.
             pass
-    if _looks_like_sysroot(base):
-        return base.resolve()
     for depth in (1, 2, 3):
         for p in sorted(base.glob("/".join(["*"] * depth))):
             if p.is_dir() and _looks_like_sysroot(p):
-                return p.resolve()
+                return p
     return None
 
 
 # Sysroot resolution:
 #   1. BOOST_MODULE_GEN_SYSROOT wins when set;
-#   2. otherwise locate the sysroot under dev_deps_dir()
-#      (MCPPLIBS_BOOST_M_DEV_DEPS_DIR, falling back to tools/_deps/) for the
-#      DEFAULT mingw triple (a cross/non-mingw target must not inherit it);
+#   2. otherwise the bundled tools/_deps sysroot is used for the DEFAULT
+#      mingw triple (a cross/non-mingw target must not inherit it);
 #   3. otherwise no --sysroot is passed.
 _ENV_SYSROOT = os.environ.get("BOOST_MODULE_GEN_SYSROOT", "")
 if _ENV_SYSROOT:

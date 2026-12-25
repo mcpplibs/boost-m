@@ -31,17 +31,13 @@ executable is on PATH); otherwise it falls back to the .zip. To opt in:
 
     uv run --with py7zr tools/fetch_mingw_sysroot.py
 
-The sysroot lands under `MCPPLIBS_BOOST_M_DEV_DEPS_DIR` when that environment
-variable is set, or `tools/_deps/` (gitignored) otherwise, and is picked up
+The sysroot lands under `tools/_deps/` (gitignored) and is picked up
 automatically by `tools/boost_common.py` when `BOOST_MODULE_GEN_SYSROOT`
-is unset. Point `MCPPLIBS_BOOST_M_DEV_DEPS_DIR` at a shared directory so
-multiple git worktrees can reuse one download; future dev-dependency scripts
-can reuse the same variable via `boost_common.dev_deps_dir()`.
+is unset.
 
-The downloaded archive is kept in `<deps-dir>/_archives/` (with metadata in
-`<deps-dir>/mingw-sysroot.json`) and is verified against the pinned SHA-256
-before it is reused. CI caches `tools/_deps/_archives/` between runner
-invocations; use `--force` to replace a valid local archive.
+The downloaded archive is kept in `tools/_deps/_archives/` and is verified
+against the pinned SHA-256 before it is reused. CI caches that directory
+between runner invocations; use `--force` to replace a valid local archive.
 """
 
 import argparse
@@ -56,17 +52,11 @@ import threading
 import urllib.request
 from pathlib import Path
 
-import boost_common as bc
-
-ROOT = bc.ROOT
-DEV_DEPS_DIR_ENV = bc.DEV_DEPS_DIR_ENV
+ROOT = Path(__file__).resolve().parent.parent
+DEPS_DIR = ROOT / "tools" / "_deps"
+ARCHIVE_DIR = DEPS_DIR / "_archives"
+MARKER = DEPS_DIR / "mingw-sysroot.json"
 TARGET = "x86_64-w64-mingw32"
-
-
-def deps_dir(env=None):
-    """Resolve the dev-dependency directory dynamically."""
-    return bc.dev_deps_dir(env=env)
-
 
 # Pinned release: https://github.com/brechtsanders/winlibs_mingw
 # tag 16.1.0posix-14.0.0-ucrt-r4
@@ -323,11 +313,10 @@ def _download(url, dest, label, jobs):
     _single_stream(url, dest, label, total)
 
 
-def fetch_archive(fmt, force, jobs, base=None):
+def fetch_archive(fmt, force, jobs):
     filename, sha = ARCHIVES[fmt]
     url = _BASE + filename
-    archive_dir = (deps_dir() if base is None else Path(base)) / "_archives"
-    dest = archive_dir / filename
+    dest = ARCHIVE_DIR / filename
     if dest.is_file() and not force:
         if _sha256_of(dest, "verify " + filename) == sha:
             print(f"  cached {filename} (sha256 ok)")
@@ -364,15 +353,13 @@ def find_sysroot(base=None):
     WinLibs unpacks to <base>/mingw64/ with the target tree directly under it.
     Scans a couple of levels defensively.
     """
-    base = deps_dir() if base is None else Path(base)
-    if not base.is_dir():
-        return None
+    base = base or DEPS_DIR
     if _is_sysroot(base):
-        return base.resolve()
+        return base
     for depth in (1, 2, 3):
         for p in sorted(base.glob("/".join(["*"] * depth))):
             if p.is_dir() and _is_sysroot(p):
-                return p.resolve()
+                return p
     return None
 
 
@@ -418,42 +405,31 @@ def probe(root, target=TARGET, quiet=False):
     return True
 
 
-def write_marker(root, fmt, sha, base=None):
-    base = (deps_dir() if base is None else Path(base)).resolve()
-    resolved_root = Path(root).resolve()
+def write_marker(root, fmt, sha):
     marker = {
         "version": VERSION,
         "target": TARGET,
-        "root": resolved_root.relative_to(base).as_posix()
-        if resolved_root.is_relative_to(base)
-        else str(resolved_root),
+        "root": str(root.relative_to(ROOT)) if root.is_relative_to(ROOT) else str(root),
         "archive": fmt,
         "sha256": sha,
     }
-    base.mkdir(parents=True, exist_ok=True)
-    (base / "mingw-sysroot.json").write_text(
+    MARKER.write_text(
         json.dumps(marker, indent=1, sort_keys=True) + "\n", encoding="utf-8"
     )
 
 
-def current_root(base=None):
+def current_root():
     """Existing sysroot root: marker first, then a filesystem scan."""
-    base = deps_dir() if base is None else Path(base)
-    if not base.is_dir():
-        return None
-    marker = base / "mingw-sysroot.json"
-    if marker.is_file():
+    if MARKER.is_file():
         try:
-            data = json.loads(marker.read_text(encoding="utf-8"))
-            raw_root = data["root"]
-            if isinstance(raw_root, str) and raw_root:
-                for candidate in bc.resolve_sysroot_marker_candidates(base, raw_root):
-                    if _is_sysroot(candidate):
-                        return candidate.resolve()
+            data = json.loads(MARKER.read_text(encoding="utf-8"))
+            root = ROOT / data["root"]
+            if _is_sysroot(root):
+                return root
         except (OSError, ValueError, TypeError, KeyError):
             # An invalid marker falls back to discovery.
             pass
-    return find_sysroot(base)
+    return find_sysroot()
 
 
 # ---------------------------------------------------------------------------
@@ -500,25 +476,23 @@ def main():
     )
     args = ap.parse_args()
 
-    base = deps_dir()
-
     if args.print_path:
-        root = current_root(base)
+        root = current_root()
         if root is None:
-            print(f"fetch_mingw_sysroot: no sysroot under {base}", file=sys.stderr)
+            print(f"fetch_mingw_sysroot: no sysroot under {DEPS_DIR}", file=sys.stderr)
             return 1
         print(root)
         return 0
 
     if args.check:
-        root = current_root(base)
+        root = current_root()
         if root is None:
-            print(f"fetch_mingw_sysroot: no sysroot under {base}", file=sys.stderr)
+            print(f"fetch_mingw_sysroot: no sysroot under {DEPS_DIR}", file=sys.stderr)
             return 1
         print(f"sysroot: {root}")
         return 0 if (args.no_probe or probe(root)) else 1
 
-    root = current_root(base)
+    root = current_root()
     if root is not None:
         print(f"sysroot already present: {root}")
         return 0 if (args.no_probe or probe(root)) else 1
@@ -526,18 +500,18 @@ def main():
     fmt = pick_format(args.archive)
     _filename, sha = ARCHIVES[fmt]
     print(f"fetching {VERSION} ({fmt})")
-    archive = fetch_archive(fmt, args.force, max(1, args.jobs), base=base)
+    archive = fetch_archive(fmt, args.force, max(1, args.jobs))
 
-    print(f"  extracting into {base}")
-    extract(archive, base, fmt)
+    print(f"  extracting into {DEPS_DIR}")
+    extract(archive, DEPS_DIR, fmt)
 
-    root = find_sysroot(base)
+    root = find_sysroot()
     if root is None:
         raise SystemExit(
             "fetch_mingw_sysroot: extracted but no sysroot root found under "
-            f"{base} (looked for {TARGET}/include/windows.h)"
+            f"{DEPS_DIR} (looked for {TARGET}/include/windows.h)"
         )
-    write_marker(root, fmt, sha, base=base)
+    write_marker(root, fmt, sha)
     print(f"sysroot: {root}")
 
     if not args.no_probe and not probe(root):

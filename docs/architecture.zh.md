@@ -212,10 +212,8 @@ clang++ -std=c++23 --target=x86_64-w64-mingw32 --sysroot=<pinned MinGW> \
   特化；其报告要结合已提交的代码树审阅，不能当成“不属于公共 API”。
 
 生成需要 `xlings.toml` 中固定的 clang++ 和固定版本的 MinGW sysroot
-（`tools/fetch_mingw_sysroot.py`）；设置 `MCPPLIBS_BOOST_M_DEV_DEPS_DIR`
-可让多个 worktree 共享开发依赖下载目录（默认为 `tools/_deps/`）。当 xlings 的
-LLVM 包安装了宿主配置文件时设置 `CLANG_NO_DEFAULT_CONFIG=1`。消费者两者都不需要：
-他们使用已提交的产物。
+（`tools/fetch_mingw_sysroot.py`）；当 xlings 的 LLVM 包安装了宿主配置文件时设置
+`CLANG_NO_DEFAULT_CONFIG=1`。消费者两者都不需要：他们使用已提交的产物。
 
 ## 6. Feature
 

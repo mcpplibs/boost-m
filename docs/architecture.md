@@ -245,11 +245,9 @@ generator change, not as an unexplained API change.
   report is reviewed with the committed tree, not treated as "not public API".
 
 Generation needs the clang++ pinned in `xlings.toml` and the pinned MinGW
-sysroot (`tools/fetch_mingw_sysroot.py`); set `MCPPLIBS_BOOST_M_DEV_DEPS_DIR`
-to share downloaded dev dependencies across worktrees (defaults to
-`tools/_deps/`). Set `CLANG_NO_DEFAULT_CONFIG=1` when the xlings LLVM package
-installs a host config file. Consumers need neither: they use the committed
-output.
+sysroot (`tools/fetch_mingw_sysroot.py`); set `CLANG_NO_DEFAULT_CONFIG=1` when
+the xlings LLVM package installs a host config file. Consumers need neither:
+they use the committed output.
 
 ## 6. Features
 
