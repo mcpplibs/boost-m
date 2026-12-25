@@ -298,6 +298,8 @@ jobs:
         with:
           name: coverage-listing-${{ matrix.group }}
           path: .tmp/listing-*.ndjson
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 7
 
       - name: Prune mcpp build cache to 1 GiB
