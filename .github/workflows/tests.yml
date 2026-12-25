@@ -147,7 +147,7 @@ jobs:
           XLINGS_EXECUTABLE: ${{ steps.xlings.outputs.path }}
         run: |
           set -euo pipefail
-          grep -Eq "^mcpp = ['\"]${MCPP_VERSION}['\"]$" xlings.toml
+          grep -Fxq -e "mcpp = \"$MCPP_VERSION\"" -e "mcpp = '$MCPP_VERSION'" xlings.toml
           mcpp --version | grep -F "$MCPP_VERSION"
           echo "MCPP_VENDORED_XLINGS=$XLINGS_EXECUTABLE" >> "$GITHUB_ENV"
 
@@ -378,7 +378,7 @@ jobs:
           XLINGS_EXECUTABLE: ${{ steps.xlings.outputs.path }}
         run: |
           set -euo pipefail
-          grep -Eq "^mcpp = ['\"]${MCPP_VERSION}['\"]$" xlings.toml
+          grep -Fxq -e "mcpp = \"$MCPP_VERSION\"" -e "mcpp = '$MCPP_VERSION'" xlings.toml
           mcpp --version | grep -F "$MCPP_VERSION"
           echo "MCPP_VENDORED_XLINGS=$XLINGS_EXECUTABLE" >> "$GITHUB_ENV"
 
