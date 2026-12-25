@@ -156,8 +156,8 @@ jobs:
           echo "MCPP_VENDORED_XLINGS=$XLINGS_EXECUTABLE" >> "$GITHUB_ENV"
 
       # setup-xlings updates the xlings index; mcpp has its own cached
-      # package index. Refresh it so newer package versions are available even
-      # on a fresh registry.
+      # package index. Refresh it so newer package versions (such as
+      # mcpplibs.mtest.doctest) are available even on a fresh registry or cache hit.
       - name: Refresh mcpp package index
         shell: bash
         run: mcpp index update mcpplibs
@@ -236,6 +236,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p .tmp/test-reports
+          PY="$(command -v python3 || command -v python)"
           dep="mcpplibs.mwrap.boost"
           features="$dep/${BOOST_GROUP_A//,/,$dep/}"
           for member in boost-m-tests-dll boost-m-tests-test-utf; do
@@ -246,7 +248,10 @@ jobs:
               continue
             fi
             mcpp test -p "$member" --toolchain "${{ matrix.target.toolchain }}" \
-              --features "$features"
+              --features "$features" --message-format json \
+              | "$PY" tools/ci/test_report.py \
+                  --title "${{ matrix.target.name }}-${{ matrix.target.arch }} ($member)" \
+                  --save ".tmp/test-reports/${member}.ndjson"
           done
           # tests/dll's coverage cases, as its programs list them (verified
           # together with both root shards in `coverage-verify`).
@@ -266,11 +271,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p .tmp/test-reports
           PY="$(command -v python3 || command -v python)"
           "$PY" tools/ci/shard_tests.py run \
             --shard "${{ matrix.group == 'A' && '1/2' || '2/2' }}" \
             --toolchain "${{ matrix.target.toolchain }}" \
-            --features "$BOOST_GROUP_B"
+            --features "$BOOST_GROUP_B" \
+            --message-format json \
+            | "$PY" tools/ci/test_report.py \
+                --title "${{ matrix.target.name }}-${{ matrix.target.arch }} (shard ${{ matrix.group == 'A' && '1/2' || '2/2' }})" \
+                --save ".tmp/test-reports/root-shard-${{ matrix.group == 'A' && '1' || '2' }}.ndjson"
 
       # The cases each coverage.toml entry names, as this shard's built
       # programs list them (tools/ci/test_coverage.py). Both shards are merged
@@ -301,6 +311,15 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
+
+      - name: Upload test reports (NDJSON)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ matrix.target.name }}-${{ matrix.target.arch }}-group-${{ matrix.group }}
+          path: .tmp/test-reports
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Prune mcpp build cache to 1 GiB
         if: ${{ !cancelled() }}
