@@ -421,11 +421,14 @@ jobs:
           toolset: ${{ env.MSVC_TOOLSET }}
           sdk: ${{ env.WINDOWS_SDK }}
 
+      # Keep the linux-gcc x86_64 path list aligned with `test` so the
+      # `mcpp-cache-v2-...` fallback matches its cache version without restoring
+      # pruned GCC project BMIs.
       - name: Cache mcpp build cache
         uses: actions/cache@v6
         with:
           path: |
-            ~/.mcpp/build-cache
+            ${{ matrix.name == 'linux-gcc' && matrix.arch == 'x86_64' && '~/.mcpp/build-cache/v1/std' || '~/.mcpp/build-cache' }}
             ~/.mcpp/xpkgs
           key: mcpp-examples-cache-v2-${{ matrix.os }}-${{ matrix.name }}-${{ matrix.arch }}-${{ matrix.toolchain }}${{ matrix.toolchain == 'msvc@system' && format('-{0}-{1}', env.MSVC_TOOLSET, env.WINDOWS_SDK) || '' }}-v${{ env.MCPP_VERSION }}-${{ hashFiles('mcpp.toml', 'mcpp.lock', 'build.mcpp', 'src/**', 'patches/**', 'examples/**/mcpp.toml', 'templates/**') }}
           restore-keys: |
