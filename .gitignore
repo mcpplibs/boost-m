@@ -6,6 +6,8 @@ compile_commands.json
 
 # xlings project environment
 .xlings/
+# Generated per platform by xlings; only exact pins in xlings.toml are tracked.
+/xlings.lock
 
 # Compiled Object files
 *.slo
