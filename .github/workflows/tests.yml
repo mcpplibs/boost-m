@@ -126,11 +126,14 @@ jobs:
       # Retain the mcpp build cache and extracted package sources, capped to
       # 1 GiB before saving. `~/.mcpp/registry` is excluded because toolchains
       # install fresh in a few seconds while unpacked LLVM payloads exceed 1 GB.
+      # On GCC x86_64, restoring a pruned unit cache can pair Geometry with
+      # different Graph and Multiprecision BMIs (CRC mismatch). Cache only the
+      # standard library and package sources across runs on this target.
       - name: Cache mcpp build cache
         uses: actions/cache@v6
         with:
           path: |
-            ~/.mcpp/build-cache
+            ${{ matrix.target.name == 'linux-gcc' && matrix.target.arch == 'x86_64' && '~/.mcpp/build-cache/v1/std' || '~/.mcpp/build-cache' }}
             ~/.mcpp/xpkgs
           key: mcpp-cache-v2-${{ matrix.target.os }}-${{ matrix.target.name }}-${{ matrix.target.arch }}-${{ matrix.target.toolchain }}${{ matrix.target.toolchain == 'msvc@system' && format('-{0}-{1}', env.MSVC_TOOLSET, env.WINDOWS_SDK) || '' }}-v${{ env.MCPP_VERSION }}-${{ hashFiles('mcpp.toml', 'mcpp.lock', 'build.mcpp', 'src/**', 'patches/**', 'generated/exports/**') }}
           restore-keys: |
