@@ -12,8 +12,9 @@ include = [
 
 [format.rules]
 # The manifest generator matches ##@include directives verbatim.
-comment-style = "preserve"
-indent-width = 4
+comment-style                   = "preserve"
+indent-width                    = 4
+key-value-equals-sign-alignment = true
 
 [schema]
 enabled = false

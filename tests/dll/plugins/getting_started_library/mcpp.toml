@@ -1,7 +1,7 @@
 # A plugin of the dll tests: getting_started_library.cpp of the Boost.DLL examples, unchanged
 # except for its include of the shared plugin API (tests/dll/common/).
 [package]
-name = "getting_started_library"
+name    = "getting_started_library"
 version = "0.0.0"
 
 [dependencies]

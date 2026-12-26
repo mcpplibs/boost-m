@@ -6,7 +6,7 @@ description = "Build Boost.Regex without external Unicode backend (default)"
 
 [features.backend-regex-icu]
 description = "Enable Boost.Regex ICU Unicode support (u32regex via compat.icu)"
-defines = ["BOOST_HAS_ICU"]
+defines     = ["BOOST_HAS_ICU"]
 
 [feature-deps.backend-regex-icu]
 compat.icu = "78.3"

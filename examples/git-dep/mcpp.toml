@@ -15,10 +15,10 @@
 #   version         — the mapped version constants (import ...boost.version;)
 #   type-traits     — pulled implicitly by optional; listed to show the spelling
 [package]
-name = "boost-example-git-dep"
-version = "0.1.0"
+name        = "boost-example-git-dep"
+version     = "0.1.0"
 description = "Example consumer: git dep, default-features = false, explicit features"
-license = "Apache-2.0"
+license     = "Apache-2.0"
 
 [dependencies]
 mcpplibs.mwrap.boost = { git = "https://github.com/mcpplibs/boost-m", tag = "mwrap-1.92.0", default-features = false, features = ["optional", "json", "version", "type-traits"] }

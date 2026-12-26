@@ -27,15 +27,15 @@
 # .agents/docs/ (history of the pre-mwrap wrapper).
 
 [package]
-namespace = "mcpplibs.mwrap"
-name = "boost"
-version = "1.92.0"
-mcpp = ">=2026.12.18.1"
+namespace   = "mcpplibs.mwrap"
+name        = "boost"
+version     = "1.92.0"
+mcpp        = ">=2026.12.18.1"
 description = "Boost 1.92.0 C++23 named module wrapper — import mcpplibs.mwrap.boost.optional; API spelling unchanged"
-license = "Apache-2.0"
-authors = ["mcpp-community"]
-repo = "https://github.com/mcpplibs/boost-m"
-platforms = ["linux", "macos", "windows"]
+license     = "Apache-2.0"
+authors     = ["mcpp-community"]
+repo        = "https://github.com/mcpplibs/boost-m"
+platforms   = ["linux", "macos", "windows"]
 
 [package.metadata.mwrap]
 upstream-version = "1.92.0"
@@ -272,7 +272,7 @@ sources = [
     "src/version.cppm",
     "src/macros.cppm",
 ]
-include_dirs = [
+include_dirs         = [
     "port/include",
     "upstream/boost",
     # Library TUs that include private headers next to themselves (upstream
@@ -298,12 +298,12 @@ private_include_dirs = [
 #                         winsock1 first
 #   SECURITY_WIN32        log's windows TUs include <security.h> (upstream
 #                         CMakeLists.txt:324 defines it for those TUs only)
-defines = ["BOOST_ALL_NO_LIB", "_MT", "WIN32_LEAN_AND_MEAN", "SECURITY_WIN32", "BOOST_FILESYSTEM_VERSION=3", "BOOST_THREAD_VERSION=2"]
+defines              = ["BOOST_ALL_NO_LIB", "_MT", "WIN32_LEAN_AND_MEAN", "SECURITY_WIN32", "BOOST_FILESYSTEM_VERSION=3", "BOOST_THREAD_VERSION=2"]
 # Vendored headers emit warning noise by design; keep it out of consumer logs.
-cxxflags = ["-w"]
+cxxflags             = ["-w"]
 # thread's win32 TUs need BOOST_THREAD_BUILD_LIB; per-glob so it stays on the
 # library TU and never reaches a consumer (see docs/architecture.md §ABI).
-flags = [{ glob = "upstream/boost/libs/thread/src/**", defines = ["BOOST_THREAD_BUILD_LIB"] }]
+flags                = [{ glob = "upstream/boost/libs/thread/src/**", defines = ["BOOST_THREAD_BUILD_LIB"] }]
 
 # poly_collection's detail headers specialize std::is_void; clang+MSVC STL
 # hard-errors on that for plain #include consumers too.
@@ -323,9 +323,9 @@ cxxflags = ["-Wno-invalid-specialization"]
 # <ostream>, <istream>, and <type_traits> instead (ABI-identical with
 # mcpplibs.mtest.doctest, package-private so consumers never see it).
 [target.'cfg(compiler = "msvc")'.build]
-defines = ["DOCTEST_CONFIG_USE_STD_HEADERS"]
+defines  = ["DOCTEST_CONFIG_USE_STD_HEADERS"]
 cxxflags = ["/Zc:__cplusplus", "/bigobj"]
-ldflags = ["ws2_32.lib", "ntdll.lib", "shell32.lib", "advapi32.lib", "secur32.lib", "user32.lib", "synchronization.lib"]
+ldflags  = ["ws2_32.lib", "ntdll.lib", "shell32.lib", "advapi32.lib", "secur32.lib", "user32.lib", "synchronization.lib"]
 
 # Per-OS TU exclusion: the feature sources glob both platform directories and
 # the target table removes the other one (same symbol names in log's
@@ -361,27 +361,27 @@ ldflags = ["-fuse-ld=/usr/bin/ld"]
 # so each lands in its own directory instead of overwriting another.
 [[runtime.deploy]]
 from = "LICENSE"
-to = "licenses/boost/wrapper"
+to   = "licenses/boost/wrapper"
 
 [[runtime.deploy]]
 from = "NOTICE"
-to = "licenses/boost/wrapper"
+to   = "licenses/boost/wrapper"
 
 [[runtime.deploy]]
 from = "upstream/boost/README.md"
-to = "licenses/boost/upstream/boost"
+to   = "licenses/boost/upstream/boost"
 
 [[runtime.deploy]]
 from = "upstream/boost/LICENSE_1_0.txt"
-to = "licenses/boost/upstream/boost"
+to   = "licenses/boost/upstream/boost"
 
 [[runtime.deploy]]
 from = "upstream/boost-module/LICENSE"
-to = "licenses/boost/upstream/boost-module"
+to   = "licenses/boost/upstream/boost-module"
 
 [[runtime.deploy]]
 from = "upstream/boost-module/README.md"
-to = "licenses/boost/upstream/boost-module"
+to   = "licenses/boost/upstream/boost-module"
 
 # The interface root is committed and feature-independent; build.mcpp writes the
 # active closure partition into MCPP_OUT_DIR, so the package root stays read-only
@@ -395,7 +395,7 @@ kind = "lib"
 # Test-only: `mcpp test` resolves it, `mcpp build` and consumers never see it.
 # The test programs under tests/<lib>/ are doctest programs, one per file.
 [dev-dependencies]
-compat.doctest = "2.4.12"
+compat.doctest         = "2.4.12"
 mcpplibs.mtest.doctest = "0.11.7"
 
 # tests/dll/ (shared-library plugins) and tests/test/utf/ (the compiled
@@ -789,11 +789,11 @@ description = "Build Boost.Asio without SSL/TLS support (default)"
 
 [features.backend-asio-openssl]
 description = "Use OpenSSL (compat.openssl) as the Boost.Asio SSL/TLS backend"
-defines = ["BOOST_MWRAP_ASIO_SSL_OPENSSL"]
+defines     = ["BOOST_MWRAP_ASIO_SSL_OPENSSL"]
 
 [features.backend-asio-wolfssl]
 description = "Use wolfSSL (compat.wolfssl) as the Boost.Asio SSL/TLS backend"
-defines = ["BOOST_MWRAP_ASIO_SSL_WOLFSSL", "BOOST_ASIO_USE_WOLFSSL"]
+defines     = ["BOOST_MWRAP_ASIO_SSL_WOLFSSL", "BOOST_ASIO_USE_WOLFSSL"]
 
 [feature-deps.backend-asio-openssl]
 compat.openssl = "3.5.10"
@@ -824,12 +824,12 @@ default = "backend-asio-none"
 # SSSE3 TU + macro.
 defines = ["BOOST_LOG_USE_SSSE3", "BOOST_LOG_USE_AVX2"]
 sources = ["upstream/boost/libs/log/src/dump_ssse3.cpp", "upstream/boost/libs/log/src/dump_avx2.cpp"]
-flags = [{ glob = "upstream/boost/libs/log/src/dump_ssse3.cpp", cxxflags = ["-mssse3"] }, { glob = "upstream/boost/libs/log/src/dump_avx2.cpp", cxxflags = ["-mavx2"] }]
+flags   = [{ glob = "upstream/boost/libs/log/src/dump_ssse3.cpp", cxxflags = ["-mssse3"] }, { glob = "upstream/boost/libs/log/src/dump_avx2.cpp", cxxflags = ["-mavx2"] }]
 
 [features.backend-log-ssse3]
 defines = ["BOOST_LOG_USE_SSSE3"]
 sources = ["upstream/boost/libs/log/src/dump_ssse3.cpp"]
-flags = [{ glob = "upstream/boost/libs/log/src/dump_ssse3.cpp", cxxflags = ["-mssse3"] }]
+flags   = [{ glob = "upstream/boost/libs/log/src/dump_ssse3.cpp", cxxflags = ["-mssse3"] }]
 
 [feature-mutex-groups.log.dump]
 members = ["backend-log-avx2", "backend-log-ssse3"]
@@ -843,7 +843,7 @@ description = "Build Boost.Regex without external Unicode backend (default)"
 
 [features.backend-regex-icu]
 description = "Enable Boost.Regex ICU Unicode support (u32regex via compat.icu)"
-defines = ["BOOST_HAS_ICU"]
+defines     = ["BOOST_HAS_ICU"]
 
 [feature-deps.backend-regex-icu]
 compat.icu = "78.3"

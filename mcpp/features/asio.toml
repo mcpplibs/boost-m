@@ -6,11 +6,11 @@ description = "Build Boost.Asio without SSL/TLS support (default)"
 
 [features.backend-asio-openssl]
 description = "Use OpenSSL (compat.openssl) as the Boost.Asio SSL/TLS backend"
-defines = ["BOOST_MWRAP_ASIO_SSL_OPENSSL"]
+defines     = ["BOOST_MWRAP_ASIO_SSL_OPENSSL"]
 
 [features.backend-asio-wolfssl]
 description = "Use wolfSSL (compat.wolfssl) as the Boost.Asio SSL/TLS backend"
-defines = ["BOOST_MWRAP_ASIO_SSL_WOLFSSL", "BOOST_ASIO_USE_WOLFSSL"]
+defines     = ["BOOST_MWRAP_ASIO_SSL_WOLFSSL", "BOOST_ASIO_USE_WOLFSSL"]
 
 [feature-deps.backend-asio-openssl]
 compat.openssl = "3.5.10"

@@ -9,10 +9,10 @@
 # the rest of their closure, comes in through `implies`) and `macros` for the
 # version constants it prints.
 [package]
-name = "boost-example"
-version = "0.1.0"
+name        = "boost-example"
+version     = "0.1.0"
 description = "Example consumer: import mcpplibs.mwrap.boost; (filesystem + json + regex)"
-license = "Apache-2.0"
+license     = "Apache-2.0"
 
 [dependencies]
 mcpplibs.mwrap.boost = { path = "../..", features = ["filesystem", "json", "regex", "macros"] }
