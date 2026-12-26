@@ -121,6 +121,9 @@ add = [
     "boost::iterators::operator++",
 ]
 
+# --------------------------------------------------------------------------
+# algorithm
+
 [algorithm]
 # gcc 16.1.0 rejects the boost::regex v5 abi-tag surface inside a module
 # interface ("mismatching abi tags for get_catalog_name_inst") although the same
@@ -168,6 +171,21 @@ gmf = [
     "boost/algorithm/string/trim_all.hpp",
 ]
 
+[[algorithm.guard]]
+if = "!defined(BOOST_NO_CXX11)"
+reason = '''
+boost/algorithm/string/classification.hpp declares is_blank only under
+!defined(BOOST_NO_CXX11) (which Boost.Config defines on MSVC via
+BOOST_NO_COMPLETE_VALUE_INITIALIZATION -> BOOST_NO_CXX03 -> BOOST_NO_CXX11).
+'''
+names = [
+    "boost::is_blank",
+    "boost::algorithm::is_blank",
+]
+
+# --------------------------------------------------------------------------
+# container
+
 [[container.extra]]
 namespace = ""
 reason = '''
@@ -190,6 +208,31 @@ lines = [
     "using ::operator delete;",
     "#endif",
 ]
+
+[[container.guard]]
+if = "defined(_WIN32)"
+reason = '''
+M11 platform guard: win_critical_section is the non-pthread branch of
+container/detail/thread_mutex.hpp; POSIX uses pthread_mutex.
+'''
+names = [
+    "boost::container::dtl::win_critical_section",
+]
+
+[[container.guard]]
+if = "defined(_WIN32)"
+reason = '''
+M11 platform guard: container_winapi DWORD_/BOOL_/SleepEx are declared only
+in the _WIN32 branch of container/detail/mutex.hpp.
+'''
+names = [
+    "::SleepEx",
+    "boost::container_winapi::BOOL_",
+    "boost::container_winapi::DWORD_",
+]
+
+# --------------------------------------------------------------------------
+# convert
 
 [convert]
 # The converter headers are not self-contained (they use uint8_t without
@@ -215,6 +258,19 @@ gmf = [
 # the Boost.Math BMI; the edge is kept because the module graph re-exports
 # what exported bodies reach (design record 2026-09-08, pass 2).
 
+[[convert.guard]]
+if = "defined(BOOST_PARAMETER_CAN_USE_MP11) && !BOOST_WORKAROUND(BOOST_MSVC, >= 1910)"
+reason = '''
+boost/parameter/aux_/tag.hpp declares tag_if_lvalue_reference, tag_if_otherwise
+and tag_if_scalar only in its MP11 branch, which upstream disables on
+MSVC >= 1910 (falling back to the perfect-forwarding MPL branch).
+'''
+names = [
+    "boost::parameter::aux::tag_if_lvalue_reference",
+    "boost::parameter::aux::tag_if_otherwise",
+    "boost::parameter::aux::tag_if_scalar",
+]
+
 [heap]
 # Boost.Parameter names heap's named-parameter API is built on
 # (boost/heap/policies.hpp). convert's GMF reaches boost/parameter first in
@@ -227,10 +283,48 @@ add = [
     "boost::parameter::aux::name_tag_base",
 ]
 
+# --------------------------------------------------------------------------
+# graph
+
 [graph]
 # Same as [heap]: boost::parameter::is_argument_pack backs the named-parameter
 # overloads of the graph algorithms (boost/graph/named_function_params.hpp).
 add = ["boost::parameter::is_argument_pack"]
+
+[[graph.guard]]
+if = "defined(BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING)"
+reason = '''
+M11 platform guard: proto/detail/template_arity.hpp declares template_arity
+only under BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING (gcc
+extended-template matching).
+'''
+names = [
+    "boost::proto::detail::template_arity",
+]
+
+[[graph.guard]]
+if = "defined(BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING)"
+reason = '''
+M11 platform guard: proto/detail/template_arity.hpp declares
+template_arity_helper only under
+BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING (gcc extended-template
+matching).
+'''
+names = [
+    "boost::proto::detail::template_arity_helper",
+]
+
+[[graph.guard]]
+if = "defined(BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING)"
+reason = '''
+M11 platform guard: proto/detail/template_arity.hpp declares
+template_arity_impl2 only under
+BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING (gcc extended-template
+matching).
+'''
+names = [
+    "boost::proto::detail::template_arity_impl2",
+]
 
 [geometry]
 # The computed set minus geometries/adapted/boost_fusion.hpp. That header
@@ -330,6 +424,9 @@ gmf = [
     "boost/geometry/views/enumerate_view.hpp",
 ]
 
+# --------------------------------------------------------------------------
+# cobalt
+
 [cobalt]
 # boost/cobalt.hpp includes boost/cobalt/main.hpp, which defines the program's
 # main (as a friend of main_promise) to run the user's co_main. In a module's
@@ -377,6 +474,127 @@ facade-includes = [
     "boost/asio/detail/socket_select_interrupter.hpp",
 ]
 
+[[cobalt.extra]]
+namespace = "boost::cobalt::this_coro"
+reason = '''
+boost/cobalt/this_coro.hpp brings asio's awaitable tags into
+cobalt::this_coro with `using namespace asio::this_coro;` (the examples and
+the documentation write cobalt::this_coro::executor). A using-directive is not
+an entity the generator collects, so the names it makes visible are
+re-declared in the module.
+'''
+lines = [
+    "using boost::asio::this_coro::cancellation_state;",
+    "using boost::asio::this_coro::cancellation_state_t;",
+    "using boost::asio::this_coro::executor;",
+    "using boost::asio::this_coro::executor_t;",
+    "using boost::asio::this_coro::reset_cancellation_state;",
+    "using boost::asio::this_coro::throw_if_cancelled;",
+]
+
+[[cobalt.skip-directive]]
+namespace = "boost::cobalt::this_coro"
+reason = '''
+`using namespace asio::this_coro;` is a public spelling
+(cobalt::this_coro::executor). The [[cobalt.extra]] for this namespace
+re-declares the names, following the documented outline of
+boost/cobalt/this_coro.hpp; the generator does not follow the directive
+itself.
+'''
+
+[[cobalt.guard]]
+if = "defined(IPPROTO_SCTP)"
+reason = '''
+boost/cobalt/io/endpoint.hpp declares the SCTP protocol constants only where
+the platform defines IPPROTO_SCTP (MinGW does, MSVC's SDK does not).
+'''
+names = [
+    "boost::cobalt::io::sctp",
+    "boost::cobalt::io::sctp_v4",
+    "boost::cobalt::io::sctp_v6",
+]
+
+[[cobalt.guard]]
+if = "defined(BOOST_ASIO_HAS_FILE)"
+reason = '''
+Asio's file support (basic_file and friends) is declared only where
+BOOST_ASIO_HAS_FILE (IOCP / io_uring); the MinGW snapshot has it.
+'''
+names = [  # any :: segment
+    "basic_file",
+    "basic_random_access_file",
+    "basic_stream_file",
+    "file_base",
+]
+
+[[cobalt.guard]]
+if = "defined(_WIN32)"
+reason = '''
+Asio's Windows backend (IOCP, winsock, select reactor, Windows handles),
+reached through cobalt's GMF; POSIX builds the epoll/kqueue backends
+instead.
+'''
+names = [  # any :: segment
+    "apc_function",
+    "null_reactor",
+    "select_reactor",
+    "null_signal_blocker",
+    "socket_select_interrupter",
+    "win_event",
+    "win_fd_set_adapter",
+    "win_global",
+    "win_global_impl",
+    "win_iocp_file_service",
+    "win_iocp_handle_read_op",
+    "win_iocp_handle_service",
+    "win_iocp_handle_write_op",
+    "win_iocp_io_context",
+    "win_iocp_null_buffers_op",
+    "win_iocp_operation",
+    "win_iocp_overlapped_ptr",
+    "win_iocp_serial_port_service",
+    "win_iocp_socket_accept_op",
+    "win_iocp_socket_connect_op",
+    "win_iocp_socket_connect_op_base",
+    "win_iocp_socket_move_accept_op",
+    "win_iocp_socket_recv_op",
+    "win_iocp_socket_recvfrom_op",
+    "win_iocp_socket_recvmsg_op",
+    "win_iocp_socket_send_op",
+    "win_iocp_socket_service",
+    "win_iocp_socket_service_base",
+    "win_iocp_thread_info",
+    "win_iocp_wait_op",
+    "win_mutex",
+    "win_static_mutex",
+    "win_thread",
+    "win_thread_base",
+    "win_thread_function",
+    "winsock_init",
+    "winsock_init_base",
+    "win_iocp_overlapped_op",
+    "win_object_handle_service",
+    "basic_object_handle",
+    "basic_overlapped_handle",
+    "basic_random_access_handle",
+    "basic_stream_handle",
+    "object_handle",
+    "overlapped_handle",
+    "overlapped_ptr",
+    "random_access_handle",
+    "stream_handle",
+    "complete_iocp_accept",
+    "complete_iocp_connect",
+    "complete_iocp_recv",
+    "complete_iocp_recvfrom",
+    "complete_iocp_recvmsg",
+    "complete_iocp_send",
+    "msghdr",
+]
+
+# --------------------------------------------------------------------------
+# nowide
+
 [nowide]
 # cstdio/stackstring/convert are reached only via Windows-flavored transitive
 # includes in the MinGW snapshot; the facade includes the cross-platform
@@ -385,6 +603,56 @@ facade-includes = [
     "boost/nowide/convert.hpp",
     "boost/nowide/cstdio.hpp",
     "boost/nowide/stackstring.hpp",
+]
+
+[[nowide.guard]]
+if = "defined(_WIN32)"
+reason = '''
+M11 platform guard: console_input_buffer is the windows console machinery
+(detail/console_buffer.hpp); POSIX nowide uses std:: streams directly.
+'''
+names = [
+    "boost::nowide::detail::console_input_buffer",
+]
+
+[[nowide.guard]]
+if = "defined(_WIN32)"
+reason = '''
+M11 platform guard: console_output_buffer is the windows console machinery
+(detail/console_buffer.hpp); POSIX nowide uses std:: streams directly.
+'''
+names = [
+    "boost::nowide::detail::console_output_buffer",
+]
+
+[[nowide.guard]]
+if = "defined(_WIN32)"
+reason = '''
+M11 platform guard: detail::stat is the BOOST_WINDOWS branch of stat.hpp;
+POSIX exposes ::stat via a using-declaration instead.
+'''
+names = [
+    "boost::nowide::detail::stat",
+]
+
+[[nowide.guard]]
+if = "defined(_WIN32)"
+reason = '''
+M11 platform guard: winconsole_istream is the windows console stream branch
+of iostream.hpp; POSIX takes std:: streams directly.
+'''
+names = [
+    "boost::nowide::detail::winconsole_istream",
+]
+
+[[nowide.guard]]
+if = "defined(_WIN32)"
+reason = '''
+M11 platform guard: winconsole_ostream is the windows console stream branch
+of iostream.hpp; POSIX takes std:: streams directly.
+'''
+names = [
+    "boost::nowide::detail::winconsole_ostream",
 ]
 
 [parser]
@@ -415,6 +683,9 @@ Declared only via boost/utility/string_ref.hpp, which is left out of the
 module GMF (gcc 16.1 buffer_fill enum mismatch); consumers include the header.
 """
 
+# --------------------------------------------------------------------------
+# multiprecision
+
 [[multiprecision.drop]]
 names = [
     "boost::multiprecision::detail::unmentionable",
@@ -424,6 +695,113 @@ reason = """
 Detail placeholder (a member-pointer typedef used to disable overloads); gcc
 treats it as having no external linkage and refuses the export.
 """
+
+[[multiprecision.skip-directive]]
+namespace = "boost::serialization::cpp_int_detail"
+reason = '''
+boost/multiprecision/cpp_int/serialize.hpp opens `namespace cpp_int_detail {
+using namespace boost::multiprecision; using namespace
+boost::multiprecision::backends; }` so its do_serialize helpers can name
+cpp_int_backend and number unqualified. The public entry point is the
+boost::serialization::serialize overload (exported), found by
+Boost.Serialization; upstream spells cpp_int_detail::X only for the helpers
+declared there (do_serialize, is_binary_archive, exported directly). Following
+the directive would re-spell all of multiprecision under
+boost::serialization::cpp_int_detail (355 names before #1).
+'''
+
+[[multiprecision.guard]]
+if = "defined(BOOST_HAS_INT128)"
+reason = '''
+M12 platform guard: detail/standalone_config.hpp defines int128_type only
+under BOOST_HAS_INT128 (off under the clang-msvc flavor).
+'''
+names = [
+    "boost::multiprecision::int128_type",
+]
+
+[[multiprecision.guard]]
+if = "defined(BOOST_HAS_INT128)"
+reason = '''
+M12 platform guard: as above (uint128_type).
+'''
+names = [
+    "boost::multiprecision::uint128_type",
+]
+
+[[multiprecision.guard]]
+if = "defined(BOOST_HAS_INT128)"
+reason = '''
+M12 platform guard: divide_subtract is the synthetic-double_limb_type
+division branch of cpp_int/misc.hpp (BOOST_HAS_INT128 only).
+'''
+names = [
+    "boost::multiprecision::backends::divide_subtract",
+]
+
+[[multiprecision.guard]]
+if = "defined(BOOST_HAS_INT128)"
+reason = '''
+M12 platform guard: as above (divide_unsigned_helper).
+'''
+names = [
+    "boost::multiprecision::backends::divide_unsigned_helper",
+]
+
+[[multiprecision.guard]]
+if = "defined(BOOST_MP_HAS_IMMINTRIN_H)"
+reason = '''
+M11 platform guard: cpp_int/intel_intrinsics.hpp declares addcarry_limb only
+under BOOST_MP_HAS_IMMINTRIN_H (the adc intrinsics dispatch — clang on macOS
+arm64 unsets the macro because __builtin_ia32_addcarryx_u64 is a gcc-only
+builtin and BOOST_GCC is not defined).
+'''
+names = [
+    "boost::multiprecision::detail::addcarry_limb",
+]
+
+[[multiprecision.guard]]
+if = "defined(BOOST_MP_HAS_IMMINTRIN_H)"
+reason = '''
+M11 platform guard: cpp_int/intel_intrinsics.hpp declares subborrow_limb
+only under BOOST_MP_HAS_IMMINTRIN_H (see addcarry_limb guard for rationale).
+'''
+names = [
+    "boost::multiprecision::detail::subborrow_limb",
+]
+
+[[multiprecision.guard]]
+if = "defined(BOOST_HAS_INT128)"
+reason = '''
+M12 platform guard: serialize.hpp's `using namespace
+boost::multiprecision(::backends)` exposes the divide_subtract entity into
+cpp_int_detail — present only under BOOST_HAS_INT128.
+'''
+names = [
+    "boost::serialization::cpp_int_detail::divide_subtract",
+]
+
+[[multiprecision.guard]]
+if = "defined(BOOST_HAS_INT128)"
+reason = '''
+M12 platform guard: serialize.hpp's `using namespace
+boost::multiprecision(::backends)` exposes the int128_type entity into
+cpp_int_detail — present only under BOOST_HAS_INT128.
+'''
+names = [
+    "boost::serialization::cpp_int_detail::int128_type",
+]
+
+[[multiprecision.guard]]
+if = "defined(BOOST_HAS_INT128)"
+reason = '''
+M12 platform guard: serialize.hpp's `using namespace
+boost::multiprecision(::backends)` exposes the uint128_type entity into
+cpp_int_detail — present only under BOOST_HAS_INT128.
+'''
+names = [
+    "boost::serialization::cpp_int_detail::uint128_type",
+]
 
 [[winapi.drop]]
 names = [
@@ -479,6 +857,9 @@ names = [
     "boost::type_erasure::detail::safe_placeholder_t",
 ]
 
+# --------------------------------------------------------------------------
+# functional
+
 [functional.deps]
 # boost::overloaded_function takes its targets as boost::function
 # (overloaded_function_detail::base's constructor parameter). The classes that
@@ -487,11 +868,105 @@ names = [
 # see it; upstream's CMake links Boost::function.
 add = ["function"]
 
+[[functional.guard]]
+if = "defined(__GNUC__)"
+reason = '''
+M9 platform guard: gcc-preprocessed mpl vector headers only.
+'''
+names = [
+    "boost::mpl::v_at_impl",
+    "boost::mpl::v_item",
+    "boost::mpl::v_mask",
+]
+
+# --------------------------------------------------------------------------
+# variant
+
 [variant.deps]
 # boost/variant/detail/initializer.hpp uses boost::call_traits, which
 # Boost.Utility owns; the include sits in the library's own detail/ headers,
 # which the include edges do not read. Upstream's CMake links Boost::utility.
 add = ["utility"]
+
+[[variant.guard]]
+if = "defined(__GNUC__)"
+reason = '''
+M3 hand-guard: gcc-preprocessed mpl headers only
+(BOOST_MPL_CFG_COMPILER_DIR=gcc).
+'''
+names = [
+    "boost::mpl::aux::arity_helper",
+    "boost::mpl::aux::arity_tag",
+]
+
+[[variant.guard]]
+if = "defined(__GNUC__)"
+reason = '''
+M3 hand-guard: as above (max_arity).
+'''
+names = [
+    "boost::mpl::aux::max_arity",
+]
+
+[[variant.guard]]
+if = "defined(__GNUC__)"
+reason = '''
+M3 hand-guard: as above (nested_type_wknd).
+'''
+names = [
+    "boost::mpl::aux::nested_type_wknd",
+]
+
+[[variant.guard]]
+if = "defined(__GNUC__)"
+reason = '''
+M3 hand-guard: as above (template_arity_impl).
+'''
+names = [
+    "boost::mpl::aux::template_arity_impl",
+]
+
+[[variant.guard]]
+if = "!defined(BOOST_MPL_CFG_NO_ADL_BARRIER_NAMESPACE)"
+reason = '''
+boost/mpl/aux_/adl_barrier.hpp defines BOOST_MPL_CFG_NO_ADL_BARRIER_NAMESPACE
+under BOOST_MSVC and declares these symbols directly in boost::mpl rather than
+::mpl_.
+'''
+names = [
+    "::mpl_::_",
+    "::mpl_::_1",
+    "::mpl_::_2",
+    "::mpl_::_3",
+    "::mpl_::_4",
+    "::mpl_::_5",
+    "::mpl_::_6",
+    "::mpl_::arg",
+    "::mpl_::false_",
+    "::mpl_::int_",
+    "::mpl_::long_",
+    "::mpl_::na",
+    "::mpl_::size_t",
+    "::mpl_::true_",
+    "::mpl_::void_",
+]
+else = [
+    "using boost::mpl::_;",
+    "using boost::mpl::_1;",
+    "using boost::mpl::_2;",
+    "using boost::mpl::_3;",
+    "using boost::mpl::_4;",
+    "using boost::mpl::_5;",
+    "using boost::mpl::_6;",
+    "using boost::mpl::arg;",
+    "using boost::mpl::false_;",
+    "using boost::mpl::int_;",
+    "using boost::mpl::long_;",
+    "using boost::mpl::na;",
+    "using boost::mpl::size_t;",
+    "using boost::mpl::true_;",
+    "using boost::mpl::void_;",
+]
 
 [property_tree.deps]
 # boost::property_tree::basic_ptree stores children in a Boost.MultiIndex
@@ -528,21 +1003,6 @@ the accumulator implementations apply the numeric operators unqualified.
 accumulators::impl::X is spelled upstream only for impl's own accumulator
 templates, which are exported directly; none goes through the directive.
 '''
-
-# --------------------------------------------------------------------------
-# algorithm
-
-[[algorithm.guard]]
-if = "!defined(BOOST_NO_CXX11)"
-reason = '''
-boost/algorithm/string/classification.hpp declares is_blank only under
-!defined(BOOST_NO_CXX11) (which Boost.Config defines on MSVC via
-BOOST_NO_COMPLETE_VALUE_INITIALIZATION -> BOOST_NO_CXX03 -> BOOST_NO_CXX11).
-'''
-names = [
-    "boost::is_blank",
-    "boost::algorithm::is_blank",
-]
 
 # --------------------------------------------------------------------------
 # regex
@@ -836,127 +1296,6 @@ names = [
 ]
 
 # --------------------------------------------------------------------------
-# cobalt
-
-[[cobalt.extra]]
-namespace = "boost::cobalt::this_coro"
-reason = '''
-boost/cobalt/this_coro.hpp brings asio's awaitable tags into
-cobalt::this_coro with `using namespace asio::this_coro;` (the examples and
-the documentation write cobalt::this_coro::executor). A using-directive is not
-an entity the generator collects, so the names it makes visible are
-re-declared in the module.
-'''
-lines = [
-    "using boost::asio::this_coro::cancellation_state;",
-    "using boost::asio::this_coro::cancellation_state_t;",
-    "using boost::asio::this_coro::executor;",
-    "using boost::asio::this_coro::executor_t;",
-    "using boost::asio::this_coro::reset_cancellation_state;",
-    "using boost::asio::this_coro::throw_if_cancelled;",
-]
-
-[[cobalt.skip-directive]]
-namespace = "boost::cobalt::this_coro"
-reason = '''
-`using namespace asio::this_coro;` is a public spelling
-(cobalt::this_coro::executor). The [[cobalt.extra]] for this namespace
-re-declares the names, following the documented outline of
-boost/cobalt/this_coro.hpp; the generator does not follow the directive
-itself.
-'''
-
-[[cobalt.guard]]
-if = "defined(IPPROTO_SCTP)"
-reason = '''
-boost/cobalt/io/endpoint.hpp declares the SCTP protocol constants only where
-the platform defines IPPROTO_SCTP (MinGW does, MSVC's SDK does not).
-'''
-names = [
-    "boost::cobalt::io::sctp",
-    "boost::cobalt::io::sctp_v4",
-    "boost::cobalt::io::sctp_v6",
-]
-
-[[cobalt.guard]]
-if = "defined(BOOST_ASIO_HAS_FILE)"
-reason = '''
-Asio's file support (basic_file and friends) is declared only where
-BOOST_ASIO_HAS_FILE (IOCP / io_uring); the MinGW snapshot has it.
-'''
-names = [  # any :: segment
-    "basic_file",
-    "basic_random_access_file",
-    "basic_stream_file",
-    "file_base",
-]
-
-[[cobalt.guard]]
-if = "defined(_WIN32)"
-reason = '''
-Asio's Windows backend (IOCP, winsock, select reactor, Windows handles),
-reached through cobalt's GMF; POSIX builds the epoll/kqueue backends
-instead.
-'''
-names = [  # any :: segment
-    "apc_function",
-    "null_reactor",
-    "select_reactor",
-    "null_signal_blocker",
-    "socket_select_interrupter",
-    "win_event",
-    "win_fd_set_adapter",
-    "win_global",
-    "win_global_impl",
-    "win_iocp_file_service",
-    "win_iocp_handle_read_op",
-    "win_iocp_handle_service",
-    "win_iocp_handle_write_op",
-    "win_iocp_io_context",
-    "win_iocp_null_buffers_op",
-    "win_iocp_operation",
-    "win_iocp_overlapped_ptr",
-    "win_iocp_serial_port_service",
-    "win_iocp_socket_accept_op",
-    "win_iocp_socket_connect_op",
-    "win_iocp_socket_connect_op_base",
-    "win_iocp_socket_move_accept_op",
-    "win_iocp_socket_recv_op",
-    "win_iocp_socket_recvfrom_op",
-    "win_iocp_socket_recvmsg_op",
-    "win_iocp_socket_send_op",
-    "win_iocp_socket_service",
-    "win_iocp_socket_service_base",
-    "win_iocp_thread_info",
-    "win_iocp_wait_op",
-    "win_mutex",
-    "win_static_mutex",
-    "win_thread",
-    "win_thread_base",
-    "win_thread_function",
-    "winsock_init",
-    "winsock_init_base",
-    "win_iocp_overlapped_op",
-    "win_object_handle_service",
-    "basic_object_handle",
-    "basic_overlapped_handle",
-    "basic_random_access_handle",
-    "basic_stream_handle",
-    "object_handle",
-    "overlapped_handle",
-    "overlapped_ptr",
-    "random_access_handle",
-    "stream_handle",
-    "complete_iocp_accept",
-    "complete_iocp_connect",
-    "complete_iocp_recv",
-    "complete_iocp_recvfrom",
-    "complete_iocp_recvmsg",
-    "complete_iocp_send",
-    "msghdr",
-]
-
-# --------------------------------------------------------------------------
 # config
 
 [[config.guard]]
@@ -1031,47 +1370,6 @@ names = [
 ]
 else = [
     "using boost::concepts::detail::constraint;",
-]
-
-# --------------------------------------------------------------------------
-# container
-
-[[container.guard]]
-if = "defined(_WIN32)"
-reason = '''
-M11 platform guard: win_critical_section is the non-pthread branch of
-container/detail/thread_mutex.hpp; POSIX uses pthread_mutex.
-'''
-names = [
-    "boost::container::dtl::win_critical_section",
-]
-
-[[container.guard]]
-if = "defined(_WIN32)"
-reason = '''
-M11 platform guard: container_winapi DWORD_/BOOL_/SleepEx are declared only
-in the _WIN32 branch of container/detail/mutex.hpp.
-'''
-names = [
-    "::SleepEx",
-    "boost::container_winapi::BOOL_",
-    "boost::container_winapi::DWORD_",
-]
-
-# --------------------------------------------------------------------------
-# convert
-
-[[convert.guard]]
-if = "defined(BOOST_PARAMETER_CAN_USE_MP11) && !BOOST_WORKAROUND(BOOST_MSVC, >= 1910)"
-reason = '''
-boost/parameter/aux_/tag.hpp declares tag_if_lvalue_reference, tag_if_otherwise
-and tag_if_scalar only in its MP11 branch, which upstream disables on
-MSVC >= 1910 (falling back to the perfect-forwarding MPL branch).
-'''
-names = [
-    "boost::parameter::aux::tag_if_lvalue_reference",
-    "boost::parameter::aux::tag_if_otherwise",
-    "boost::parameter::aux::tag_if_scalar",
 ]
 
 # --------------------------------------------------------------------------
@@ -1309,58 +1607,6 @@ lines = [
     "using ::std::filesystem::temp_directory_path;",
     "using ::std::filesystem::weakly_canonical;",
     "#endif",
-]
-
-# --------------------------------------------------------------------------
-# functional
-
-[[functional.guard]]
-if = "defined(__GNUC__)"
-reason = '''
-M9 platform guard: gcc-preprocessed mpl vector headers only.
-'''
-names = [
-    "boost::mpl::v_at_impl",
-    "boost::mpl::v_item",
-    "boost::mpl::v_mask",
-]
-
-# --------------------------------------------------------------------------
-# graph
-
-[[graph.guard]]
-if = "defined(BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING)"
-reason = '''
-M11 platform guard: proto/detail/template_arity.hpp declares template_arity
-only under BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING (gcc
-extended-template matching).
-'''
-names = [
-    "boost::proto::detail::template_arity",
-]
-
-[[graph.guard]]
-if = "defined(BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING)"
-reason = '''
-M11 platform guard: proto/detail/template_arity.hpp declares
-template_arity_helper only under
-BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING (gcc extended-template
-matching).
-'''
-names = [
-    "boost::proto::detail::template_arity_helper",
-]
-
-[[graph.guard]]
-if = "defined(BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING)"
-reason = '''
-M11 platform guard: proto/detail/template_arity.hpp declares
-template_arity_impl2 only under
-BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING (gcc extended-template
-matching).
-'''
-names = [
-    "boost::proto::detail::template_arity_impl2",
 ]
 
 # --------------------------------------------------------------------------
@@ -1882,169 +2128,6 @@ only outside gcc.
 names = [
     "boost::mp11::detail::mpmf_unwrap",
     "boost::mp11::detail::mpmf_wrap",
-]
-
-# --------------------------------------------------------------------------
-# multiprecision
-
-[[multiprecision.skip-directive]]
-namespace = "boost::serialization::cpp_int_detail"
-reason = '''
-boost/multiprecision/cpp_int/serialize.hpp opens `namespace cpp_int_detail {
-using namespace boost::multiprecision; using namespace
-boost::multiprecision::backends; }` so its do_serialize helpers can name
-cpp_int_backend and number unqualified. The public entry point is the
-boost::serialization::serialize overload (exported), found by
-Boost.Serialization; upstream spells cpp_int_detail::X only for the helpers
-declared there (do_serialize, is_binary_archive, exported directly). Following
-the directive would re-spell all of multiprecision under
-boost::serialization::cpp_int_detail (355 names before #1).
-'''
-
-[[multiprecision.guard]]
-if = "defined(BOOST_HAS_INT128)"
-reason = '''
-M12 platform guard: detail/standalone_config.hpp defines int128_type only
-under BOOST_HAS_INT128 (off under the clang-msvc flavor).
-'''
-names = [
-    "boost::multiprecision::int128_type",
-]
-
-[[multiprecision.guard]]
-if = "defined(BOOST_HAS_INT128)"
-reason = '''
-M12 platform guard: as above (uint128_type).
-'''
-names = [
-    "boost::multiprecision::uint128_type",
-]
-
-[[multiprecision.guard]]
-if = "defined(BOOST_HAS_INT128)"
-reason = '''
-M12 platform guard: divide_subtract is the synthetic-double_limb_type
-division branch of cpp_int/misc.hpp (BOOST_HAS_INT128 only).
-'''
-names = [
-    "boost::multiprecision::backends::divide_subtract",
-]
-
-[[multiprecision.guard]]
-if = "defined(BOOST_HAS_INT128)"
-reason = '''
-M12 platform guard: as above (divide_unsigned_helper).
-'''
-names = [
-    "boost::multiprecision::backends::divide_unsigned_helper",
-]
-
-[[multiprecision.guard]]
-if = "defined(BOOST_MP_HAS_IMMINTRIN_H)"
-reason = '''
-M11 platform guard: cpp_int/intel_intrinsics.hpp declares addcarry_limb only
-under BOOST_MP_HAS_IMMINTRIN_H (the adc intrinsics dispatch — clang on macOS
-arm64 unsets the macro because __builtin_ia32_addcarryx_u64 is a gcc-only
-builtin and BOOST_GCC is not defined).
-'''
-names = [
-    "boost::multiprecision::detail::addcarry_limb",
-]
-
-[[multiprecision.guard]]
-if = "defined(BOOST_MP_HAS_IMMINTRIN_H)"
-reason = '''
-M11 platform guard: cpp_int/intel_intrinsics.hpp declares subborrow_limb
-only under BOOST_MP_HAS_IMMINTRIN_H (see addcarry_limb guard for rationale).
-'''
-names = [
-    "boost::multiprecision::detail::subborrow_limb",
-]
-
-[[multiprecision.guard]]
-if = "defined(BOOST_HAS_INT128)"
-reason = '''
-M12 platform guard: serialize.hpp's `using namespace
-boost::multiprecision(::backends)` exposes the divide_subtract entity into
-cpp_int_detail — present only under BOOST_HAS_INT128.
-'''
-names = [
-    "boost::serialization::cpp_int_detail::divide_subtract",
-]
-
-[[multiprecision.guard]]
-if = "defined(BOOST_HAS_INT128)"
-reason = '''
-M12 platform guard: serialize.hpp's `using namespace
-boost::multiprecision(::backends)` exposes the int128_type entity into
-cpp_int_detail — present only under BOOST_HAS_INT128.
-'''
-names = [
-    "boost::serialization::cpp_int_detail::int128_type",
-]
-
-[[multiprecision.guard]]
-if = "defined(BOOST_HAS_INT128)"
-reason = '''
-M12 platform guard: serialize.hpp's `using namespace
-boost::multiprecision(::backends)` exposes the uint128_type entity into
-cpp_int_detail — present only under BOOST_HAS_INT128.
-'''
-names = [
-    "boost::serialization::cpp_int_detail::uint128_type",
-]
-
-# --------------------------------------------------------------------------
-# nowide
-
-[[nowide.guard]]
-if = "defined(_WIN32)"
-reason = '''
-M11 platform guard: console_input_buffer is the windows console machinery
-(detail/console_buffer.hpp); POSIX nowide uses std:: streams directly.
-'''
-names = [
-    "boost::nowide::detail::console_input_buffer",
-]
-
-[[nowide.guard]]
-if = "defined(_WIN32)"
-reason = '''
-M11 platform guard: console_output_buffer is the windows console machinery
-(detail/console_buffer.hpp); POSIX nowide uses std:: streams directly.
-'''
-names = [
-    "boost::nowide::detail::console_output_buffer",
-]
-
-[[nowide.guard]]
-if = "defined(_WIN32)"
-reason = '''
-M11 platform guard: detail::stat is the BOOST_WINDOWS branch of stat.hpp;
-POSIX exposes ::stat via a using-declaration instead.
-'''
-names = [
-    "boost::nowide::detail::stat",
-]
-
-[[nowide.guard]]
-if = "defined(_WIN32)"
-reason = '''
-M11 platform guard: winconsole_istream is the windows console stream branch
-of iostream.hpp; POSIX takes std:: streams directly.
-'''
-names = [
-    "boost::nowide::detail::winconsole_istream",
-]
-
-[[nowide.guard]]
-if = "defined(_WIN32)"
-reason = '''
-M11 platform guard: winconsole_ostream is the windows console stream branch
-of iostream.hpp; POSIX takes std:: streams directly.
-'''
-names = [
-    "boost::nowide::detail::winconsole_ostream",
 ]
 
 # --------------------------------------------------------------------------
@@ -2983,89 +3066,6 @@ names = [
 ]
 
 # --------------------------------------------------------------------------
-# variant
-
-[[variant.guard]]
-if = "defined(__GNUC__)"
-reason = '''
-M3 hand-guard: gcc-preprocessed mpl headers only
-(BOOST_MPL_CFG_COMPILER_DIR=gcc).
-'''
-names = [
-    "boost::mpl::aux::arity_helper",
-    "boost::mpl::aux::arity_tag",
-]
-
-[[variant.guard]]
-if = "defined(__GNUC__)"
-reason = '''
-M3 hand-guard: as above (max_arity).
-'''
-names = [
-    "boost::mpl::aux::max_arity",
-]
-
-[[variant.guard]]
-if = "defined(__GNUC__)"
-reason = '''
-M3 hand-guard: as above (nested_type_wknd).
-'''
-names = [
-    "boost::mpl::aux::nested_type_wknd",
-]
-
-[[variant.guard]]
-if = "defined(__GNUC__)"
-reason = '''
-M3 hand-guard: as above (template_arity_impl).
-'''
-names = [
-    "boost::mpl::aux::template_arity_impl",
-]
-
-[[variant.guard]]
-if = "!defined(BOOST_MPL_CFG_NO_ADL_BARRIER_NAMESPACE)"
-reason = '''
-boost/mpl/aux_/adl_barrier.hpp defines BOOST_MPL_CFG_NO_ADL_BARRIER_NAMESPACE
-under BOOST_MSVC and declares these symbols directly in boost::mpl rather than
-::mpl_.
-'''
-names = [
-    "::mpl_::_",
-    "::mpl_::_1",
-    "::mpl_::_2",
-    "::mpl_::_3",
-    "::mpl_::_4",
-    "::mpl_::_5",
-    "::mpl_::_6",
-    "::mpl_::arg",
-    "::mpl_::false_",
-    "::mpl_::int_",
-    "::mpl_::long_",
-    "::mpl_::na",
-    "::mpl_::size_t",
-    "::mpl_::true_",
-    "::mpl_::void_",
-]
-else = [
-    "using boost::mpl::_;",
-    "using boost::mpl::_1;",
-    "using boost::mpl::_2;",
-    "using boost::mpl::_3;",
-    "using boost::mpl::_4;",
-    "using boost::mpl::_5;",
-    "using boost::mpl::_6;",
-    "using boost::mpl::arg;",
-    "using boost::mpl::false_;",
-    "using boost::mpl::int_;",
-    "using boost::mpl::long_;",
-    "using boost::mpl::na;",
-    "using boost::mpl::size_t;",
-    "using boost::mpl::true_;",
-    "using boost::mpl::void_;",
-]
-
-# --------------------------------------------------------------------------
 # names modules no longer reach (tools/ci/check_reachable.py)
 
 [[unreachable]]
@@ -3077,12 +3077,22 @@ this module listed the primary template again. Nothing in this library's
 documentation, examples or tests in the 1.92.0 release spells it; a program
 that does includes the <boost/mpl/...> header.
 '''
+
 [unreachable.names]
 "boost::mpl::advance" = ["functional", "iterator", "numeric"]
 "boost::mpl::always" = ["serialization"]
 "boost::mpl::aux::template_arity" = [
-    "accumulators", "bimap", "contract", "functional", "iterator", "numeric",
-    "poly_collection", "serialization", "statechart", "type_erasure", "units",
+    "accumulators",
+    "bimap",
+    "contract",
+    "functional",
+    "iterator",
+    "numeric",
+    "poly_collection",
+    "serialization",
+    "statechart",
+    "type_erasure",
+    "units",
 ]
 "boost::mpl::aux::type_wrapper" = ["functional"]
 "boost::mpl::contains_impl" = ["poly_collection"]
@@ -3091,9 +3101,18 @@ that does includes the <boost/mpl/...> header.
 "boost::mpl::identity" = ["graph"]
 "boost::mpl::insert" = ["accumulators"]
 "boost::mpl::lambda" = [
-    "accumulators", "bimap", "contract", "functional", "heap", "iterator",
-    "numeric", "poly_collection", "serialization", "statechart",
-    "type_erasure", "units",
+    "accumulators",
+    "bimap",
+    "contract",
+    "functional",
+    "heap",
+    "iterator",
+    "numeric",
+    "poly_collection",
+    "serialization",
+    "statechart",
+    "type_erasure",
+    "units",
 ]
 "boost::mpl::less_impl" = ["units"]
 "boost::mpl::next" = ["functional", "iterator", "numeric", "poly_collection"]
@@ -3113,6 +3132,7 @@ specialization; now the first module whose signatures mention keyword (convert)
 has it, and flyweight, the first for the others, drops it. A program that
 spells it includes the <boost/parameter/...> header.
 '''
+
 [unreachable.names]
 "boost::parameter::keyword" = ["accumulators", "graph"]
 "boost::parameter::optional" = ["heap", "lockfree"]
@@ -3127,6 +3147,7 @@ for it and does not re-publish it; the generator before #1 listed it here
 through a specialization. Hana's own example includes <boost/fusion/...> for
 the type, and so does a program that imports the module.
 '''
+
 [unreachable.names]
 "boost::fusion::deque" = ["hana"]
 
@@ -3138,6 +3159,7 @@ boost/interprocess/detail/transform_iterator.hpp names by using-declaration.
 The generator before #1 exported the target instead of the name the
 declaration publishes, boost::interprocess::X, which the module now has.
 '''
+
 [unreachable.names]
 "boost::container::make_transform_iterator" = ["interprocess"]
 "boost::container::transform_iterator" = ["interprocess"]
@@ -3149,6 +3171,7 @@ the module does not include it: the definition would reach every importer. A
 program written with co_main includes the header itself, before the import
 (docs/usage.md §6, tests/cobalt/co_main.cpp).
 '''
+
 [unreachable.names]
 "boost::cobalt::main" = ["cobalt"]
 "boost::cobalt::detail::main_promise" = ["cobalt"]
@@ -3162,6 +3185,7 @@ Fusion adaptation and the boost::tuple adaptation match the same types. A
 program that adapts Fusion sequences includes the header itself, before the
 import (docs/usage.md §6, tests/geometry/examples_core_geometries_6.cpp).
 '''
+
 [unreachable.names]
 "boost::geometry::fusion_adapt_detail::all_same" = ["geometry"]
 "boost::geometry::fusion_adapt_detail::is_coordinate_size" = ["geometry"]

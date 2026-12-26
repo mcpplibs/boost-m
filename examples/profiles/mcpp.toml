@@ -13,10 +13,10 @@
 # docs/usage.md "Build-time feature profiles" and
 # .agents/docs/2026-09-21-feature-macro-profiles.md.
 [package]
-name        = "boost-example-profiles-usage"
-version     = "0.1.0"
+name = "boost-example-profiles-usage"
+version = "0.1.0"
 description = "Example consumer: profile feature backend-log-avx2 (backend = sugar)"
-license     = "Apache-2.0"
+license = "Apache-2.0"
 
 [dependencies]
 mcpplibs.mwrap.boost = { path = "../..", features = ["log"], backend = "log-avx2" }

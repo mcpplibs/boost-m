@@ -7,10 +7,10 @@
 # root, with the feature set of the root `mcpp build`, so the package's objects
 # are reused rather than compiled again.
 [package]
-name        = "boost-m-tests-test-utf"
-version     = "0.0.0"
+name = "boost-m-tests-test-utf"
+version = "0.0.0"
 description = "Tests of the compiled Boost.Test framework (unit-test-framework feature)"
-license     = "Apache-2.0"
+license = "Apache-2.0"
 
 [dependencies]
 mcpplibs.mwrap.boost = { path = "../../..", features = ["unit-test-framework"] }

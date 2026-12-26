@@ -1,8 +1,8 @@
 [package]
-name        = "diamond-lib-b"
-version     = "0.1.0"
+name = "diamond-lib-b"
+version = "0.1.0"
 description = "Middle library requesting asio(wolfssl) + regex(icu)"
-license     = "Apache-2.0"
+license = "Apache-2.0"
 
 [lib]
 path = "src/lib_b.cppm"

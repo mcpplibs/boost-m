@@ -10,9 +10,9 @@ dependencies = []
 [tool.uv]
 package = false
 
+[tool.ruff]
+
 [dependency-groups]
 dev = [
     "ruff>=0.17.8",
 ]
-
-[tool.ruff]

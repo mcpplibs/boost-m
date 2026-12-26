@@ -24,15 +24,15 @@
 # .agents/docs/ (history of the pre-mwrap wrapper).
 
 [package]
-namespace   = "mcpplibs.mwrap"
-name        = "boost"
-version     = "1.92.0"
-mcpp        = ">=2026.12.18.1"
+namespace = "mcpplibs.mwrap"
+name = "boost"
+version = "1.92.0"
+mcpp = ">=2026.12.18.1"
 description = "Boost 1.92.0 C++23 named module wrapper — import mcpplibs.mwrap.boost.optional; API spelling unchanged"
-license     = "Apache-2.0"
-authors     = ["mcpp-community"]
-repo        = "https://github.com/mcpplibs/boost-m"
-platforms   = ["linux", "macos", "windows"]
+license = "Apache-2.0"
+authors = ["mcpp-community"]
+repo = "https://github.com/mcpplibs/boost-m"
+platforms = ["linux", "macos", "windows"]
 
 [package.metadata.mwrap]
 upstream-version = "1.92.0"
@@ -66,8 +66,7 @@ private_include_dirs = [
 #                         winsock1 first
 #   SECURITY_WIN32        log's windows TUs include <security.h> (upstream
 #                         CMakeLists.txt:324 defines it for those TUs only)
-defines  = ["BOOST_ALL_NO_LIB", "_MT", "WIN32_LEAN_AND_MEAN", "SECURITY_WIN32",
-            "BOOST_FILESYSTEM_VERSION=3", "BOOST_THREAD_VERSION=2"]
+defines = ["BOOST_ALL_NO_LIB", "_MT", "WIN32_LEAN_AND_MEAN", "SECURITY_WIN32", "BOOST_FILESYSTEM_VERSION=3", "BOOST_THREAD_VERSION=2"]
 # Vendored headers emit warning noise by design; keep it out of consumer logs.
 cxxflags = ["-w"]
 # thread's win32 TUs need BOOST_THREAD_BUILD_LIB; per-glob so it stays on the

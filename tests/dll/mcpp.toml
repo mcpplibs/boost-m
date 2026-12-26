@@ -6,10 +6,10 @@
 # root, with the feature set of the root `mcpp build`, so the package's objects
 # are reused rather than compiled again.
 [package]
-name        = "boost-m-tests-dll"
-version     = "0.0.0"
+name = "boost-m-tests-dll"
+version = "0.0.0"
 description = "Tests of mcpplibs.mwrap.boost.dll with plugin shared libraries"
-license     = "Apache-2.0"
+license = "Apache-2.0"
 
 [dependencies]
 # Shared: the program and every plugin reach the package, and only an ELF
