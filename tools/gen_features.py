@@ -77,46 +77,15 @@ _INCLUDE_RE = re.compile(r'^##@include "([^"]+)"$')
 # include-only libs (log, test — C1) are re-inserted at their former T2 slots
 # so the generated feature block stays diff-stable.
 sys.path.insert(0, str(ROOT / "tools"))
-try:
-    import boost_common as bc
+import boost_common as bc
 
-    _T2_REINSERT = {"iostreams": "log", "serialization": "test"}
-    LIBS = []
-    for _lib in bc.TARGET_LIBS:
-        LIBS.append(_lib)
-        if _lib in _T2_REINSERT:
-            LIBS.append(_T2_REINSERT[_lib])
-    COMPILED_INCLUDE_ONLY = list(bc.LIBS_COMPILED_INCLUDE_ONLY)
-except Exception:  # noqa: BLE001 -- keep the standalone fallback if loading boost_common fails.
-    LIBS = [
-        "optional",
-        "variant",
-        "variant2",
-        "any",
-        "core",
-        "container_hash",
-        "mp11",
-        "static_string",
-        "scope",
-        "type_traits",
-        "algorithm",
-        "iterator",
-        "range",
-        "io",
-        "rational",
-        "endian",
-        "tuple",
-        "system",
-        "filesystem",
-        "regex",
-        "thread",
-        "chrono",
-        "program_options",
-        "stacktrace",
-        "json",
-        "url",
-    ]
-    COMPILED_INCLUDE_ONLY = []
+_T2_REINSERT = {"iostreams": "log", "serialization": "test"}
+LIBS = []
+for _lib in bc.TARGET_LIBS:
+    LIBS.append(_lib)
+    if _lib in _T2_REINSERT:
+        LIBS.append(_T2_REINSERT[_lib])
+COMPILED_INCLUDE_ONLY = list(bc.LIBS_COMPILED_INCLUDE_ONLY)
 
 MODULE_PREFIX = "mcpplibs.mwrap.boost"
 
