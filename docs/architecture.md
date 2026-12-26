@@ -20,8 +20,8 @@ new namespace, and does not link a second Boost implementation.
 ```text
 boost-m/
 ├── mcpp.toml                    generated root manifest (assembled from mcpp/ by tools/gen_features.py)
-├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/, manifest_check module
-├── build.mcpp                   manifest drift checker + root-closure partition generator
+├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/
+├── build.mcpp                   root-closure partition generator
 ├── upstream/boost/              pinned official Boost tree (pruned) + SOURCE.md
 ├── upstream/boost-module/       retained pre-mwrap wrapper licence/README/history
 ├── patches/                     vendored adaptations of upstream/boost (apply_patches.py)
@@ -100,10 +100,8 @@ root stays read-only. The file is written only when its content changes, so an
 unchanged feature set does not rebuild the module.
 
 mcpp resolves the gated backend mutex groups and rejects conflicting requests.
-`build.mcpp` imports `boost_m.manifest_check` (`mcpp/manifest_check`) to verify
-that root `mcpp.toml` matches `mcpp/mcpp.toml.in` and its included fragments
-byte for byte, and validates the x86_64 architecture requirement of the two Log
-dump backends before the module graph is scanned.
+`build.mcpp` validates the x86_64 architecture requirement of the two Log dump
+backends before the module graph is scanned.
 
 Known aggregate limits are reported, not hidden: under GCC the closure leaves out
 `mcpplibs.mwrap.boost.sort` (BMI ICE when an aggregate re-exports it) and warns;

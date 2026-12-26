@@ -19,8 +19,8 @@
 ```text
 boost-m/
 ├── mcpp.toml                    generated root manifest (assembled from mcpp/ by tools/gen_features.py)
-├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/, manifest_check module
-├── build.mcpp                   manifest drift checker + root-closure partition generator
+├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/
+├── build.mcpp                   root-closure partition generator
 ├── upstream/boost/              pinned official Boost tree (pruned) + SOURCE.md
 ├── upstream/boost-module/       retained pre-mwrap wrapper licence/README/history
 ├── patches/                     vendored adaptations of upstream/boost (apply_patches.py)
@@ -90,10 +90,8 @@ export import :closure;
 闭包，包根目录也保持只读。只有内容变化时才会写入该文件，所以 feature 集合没变
 就不会重建模块。
 
-mcpp 在解析阶段处理门控后端互斥组并拒绝冲突请求。`build.mcpp` 导入
-`boost_m.manifest_check`（位于 `mcpp/manifest_check`），校验根目录 `mcpp.toml`
-与 `mcpp/mcpp.toml.in` 及其包含片段是否逐字节一致，并在扫描模块图之前校验两个
-Log dump 后端的 x86_64 架构限制。
+mcpp 在解析阶段处理门控后端互斥组并拒绝冲突请求。`build.mcpp` 在扫描模块图之前
+校验两个 Log dump 后端的 x86_64 架构限制。
 
 已知的聚合限制会如实报告而非隐藏：在 GCC 下闭包会排除
 `mcpplibs.mwrap.boost.sort`（聚合重新导出它时触发 BMI ICE）并给出警告；用

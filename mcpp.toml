@@ -18,9 +18,9 @@
 # cannot export macros; `mcpplibs.mwrap.boost.macros` maps the object-like
 # constants and <mwrap/boost/macros.hpp> is the include entry for the rest.
 #
-# Root ./mcpp.toml is assembled from mcpp/mcpp.toml.in, mcpp/generated/*.toml,
-# and mcpp/features/*.toml by tools/gen_features.py, and verified for drift by
-# build.mcpp. `mcpp build` compiles only the sources of the active features;
+# tools/gen_features.py assembles ./mcpp.toml from mcpp/mcpp.toml.in,
+# mcpp/generated/*.toml and mcpp/features/*.toml. CI verifies it with --check.
+# `mcpp build` compiles only the sources of the active features;
 # `mcpp test` also compiles the base list.
 #
 # See docs/architecture.md (design), docs/usage.md (consumer guide),
@@ -40,9 +40,6 @@ platforms   = ["linux", "macos", "windows"]
 [package.metadata.mwrap]
 upstream-version = "1.92.0"
 wrapper-revision = 0
-
-[build-dependencies]
-boost-m-manifest-check = { path = "mcpp/manifest_check" }
 
 [build]
 # --- from mcpp/generated/sources.toml ---
