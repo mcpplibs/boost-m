@@ -19,8 +19,9 @@ new namespace, and does not link a second Boost implementation.
 
 ```text
 boost-m/
-├── mcpp.toml                    package identity, features, targets (generated blocks)
-├── build.mcpp                   root-closure partition generator
+├── mcpp.toml                    generated root manifest (assembled from mcpp/ by tools/gen_features.py)
+├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/, manifest_check module
+├── build.mcpp                   manifest drift checker + root-closure partition generator
 ├── upstream/boost/              pinned official Boost tree (pruned) + SOURCE.md
 ├── upstream/boost-module/       retained pre-mwrap wrapper licence/README/history
 ├── patches/                     vendored adaptations of upstream/boost (apply_patches.py)
@@ -99,8 +100,10 @@ root stays read-only. The file is written only when its content changes, so an
 unchanged feature set does not rebuild the module.
 
 mcpp resolves the gated backend mutex groups and rejects conflicting requests.
-`build.mcpp` validates the x86_64 architecture requirement of the two Log dump
-backends before the module graph is scanned.
+`build.mcpp` imports `boost_m.manifest_check` (`mcpp/manifest_check`) to verify
+that root `mcpp.toml` matches `mcpp/mcpp.toml.in` and its included fragments
+byte for byte, and validates the x86_64 architecture requirement of the two Log
+dump backends before the module graph is scanned.
 
 Known aggregate limits are reported, not hidden: under GCC the closure leaves out
 `mcpplibs.mwrap.boost.sort` (BMI ICE when an aggregate re-exports it) and warns;
@@ -116,7 +119,7 @@ source of truth; the generated files are reproducible from them byte for byte.
 python3 tools/import_boost.py --tarball boost_1_92_0.tar.gz   # repopulates upstream/boost/
 python3 tools/apply_patches.py             # vendored adaptations (patches/*.patch)
 python3 tools/gen_exports.py               # generated/exports/*, api-surface.json, skipped.txt
-python3 tools/gen_features.py              # mcpp.toml blocks + generated/meta/*.lst
+python3 tools/gen_features.py              # mcpp/generated/*.toml, ./mcpp.toml, generated/meta/*.lst
 python3 tools/gen_exports.py --check       # byte-compare, writes nothing
 python3 tools/gen_features.py --check
 python3 tools/gen_audit.py                 # linkage audit (AST, target/gen/audit)
@@ -233,13 +236,16 @@ generator change, not as an unexplained API change.
   (forward/reverse idempotent, `patch -p1` fallback without Git); see
   [patches/README.md](../patches/README.md). It never touches generated files or
   facades.
-- `gen_features.py` splices two marked blocks in `mcpp.toml` and writes
-  `generated/meta/{libs.json,features.lst,modules.lst}`. It is
-  byte- and mtime-idempotent. Feature names are kebab-case; `implies` lists
-  feature names (never internal keys), derived from each interface's
-  `export import` lines plus the generated body edges. `modules.lst` is the
-  feature → module map `build.mcpp` reads; `all-modules` expands to the 118 module
-  entries.
+- `gen_features.py` generates `mcpp/generated/{sources,features}.toml` and
+  `generated/meta/{features.lst,modules.lst}`, then expands
+  `##@include "<path>"` directives in `mcpp/mcpp.toml.in` (incorporating
+  `mcpp/generated/*.toml` and the hand-maintained `mcpp/features/*.toml`
+  backend/mutex-group definitions) to write `./mcpp.toml` as a fully generated
+  file. It is byte- and mtime-idempotent and validates the rendered manifest
+  with `tomllib`. Feature names are kebab-case; `implies` lists feature names
+  (never internal keys), derived from each interface's `export import` lines
+  plus the generated body edges. `modules.lst` is the feature → module map
+  `build.mcpp` reads; `all-modules` expands to the 118 module entries.
 - `gen_audit.py` reports internal-linkage functions, anonymous-namespace
   entities and explicit specializations per library from the same AST; its
   report is reviewed with the committed tree, not treated as "not public API".

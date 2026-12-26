@@ -18,8 +18,9 @@
 
 ```text
 boost-m/
-├── mcpp.toml                    package identity, features, targets (generated blocks)
-├── build.mcpp                   root-closure partition generator
+├── mcpp.toml                    generated root manifest (assembled from mcpp/ by tools/gen_features.py)
+├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/, manifest_check module
+├── build.mcpp                   manifest drift checker + root-closure partition generator
 ├── upstream/boost/              pinned official Boost tree (pruned) + SOURCE.md
 ├── upstream/boost-module/       retained pre-mwrap wrapper licence/README/history
 ├── patches/                     vendored adaptations of upstream/boost (apply_patches.py)
@@ -89,8 +90,10 @@ export import :closure;
 闭包，包根目录也保持只读。只有内容变化时才会写入该文件，所以 feature 集合没变
 就不会重建模块。
 
-mcpp 在解析阶段处理门控后端互斥组并拒绝冲突请求。`build.mcpp` 在扫描模块图之前
-校验两个 Log dump 后端的 x86_64 架构限制。
+mcpp 在解析阶段处理门控后端互斥组并拒绝冲突请求。`build.mcpp` 导入
+`boost_m.manifest_check`（位于 `mcpp/manifest_check`），校验根目录 `mcpp.toml`
+与 `mcpp/mcpp.toml.in` 及其包含片段是否逐字节一致，并在扫描模块图之前校验两个
+Log dump 后端的 x86_64 架构限制。
 
 已知的聚合限制会如实报告而非隐藏：在 GCC 下闭包会排除
 `mcpplibs.mwrap.boost.sort`（聚合重新导出它时触发 BMI ICE）并给出警告；用
@@ -105,7 +108,7 @@ clang 构建整个闭包则可能触及 source-location 限制。
 python3 tools/import_boost.py --tarball boost_1_92_0.tar.gz   # repopulates upstream/boost/
 python3 tools/apply_patches.py             # vendored adaptations (patches/*.patch)
 python3 tools/gen_exports.py               # generated/exports/*, api-surface.json, skipped.txt
-python3 tools/gen_features.py              # mcpp.toml blocks + generated/meta/*.lst
+python3 tools/gen_features.py              # mcpp/generated/*.toml, ./mcpp.toml, generated/meta/*.lst
 python3 tools/gen_exports.py --check       # byte-compare, writes nothing
 python3 tools/gen_features.py --check
 python3 tools/gen_audit.py                 # linkage audit (AST, target/gen/audit)
@@ -202,12 +205,14 @@ clang++ -std=c++23 --target=x86_64-w64-mingw32 --sysroot=<pinned MinGW> \
 - `apply_patches.py` 只把 `patches/*.patch` 重放到 `upstream/boost/`（正向/反向
   幂等，没有 Git 时回退到 `patch -p1`），见 [patches/README.md](../patches/README.md)；
   它从不触碰生成文件或门面。
-- `gen_features.py` 拼接 `mcpp.toml` 中两个带标记的块，并写出
-  `generated/meta/{libs.json,features.lst,modules.lst}`。它在字节和
-  mtime 上都是幂等的。feature 名使用 kebab-case；`implies` 列出的是 feature
-  名（绝不是内部键），由各接口的 `export import` 行加上生成的函数体边推导而来。
-  `modules.lst` 是 `build.mcpp` 读取的 feature → 模块映射；`all-modules` 展开为
-  118 个模块条目。
+- `gen_features.py` 生成 `mcpp/generated/{sources,features}.toml` 与
+  `generated/meta/{features.lst,modules.lst}`，再展开 `mcpp/mcpp.toml.in` 中的
+  `##@include "<path>"` 指令（合并 `mcpp/generated/*.toml` 与手写维护的
+  `mcpp/features/*.toml` 后端及互斥组定义），完整写出 `./mcpp.toml`。它在字节和
+  mtime 上都是幂等的，并通过 `tomllib` 校验最终清单合法性。feature 名使用
+  kebab-case；`implies` 列出的是 feature 名（绝不是内部键），由各接口的
+  `export import` 行加上生成的函数体边推导而来。`modules.lst` 是 `build.mcpp`
+  读取的 feature → 模块映射；`all-modules` 展开为 118 个模块条目。
 - `gen_audit.py` 从同一份 AST 报告每个库的内部链接函数、匿名命名空间实体和显式
   特化；其报告要结合已提交的代码树审阅，不能当成“不属于公共 API”。
 
