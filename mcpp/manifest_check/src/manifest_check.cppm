@@ -17,14 +17,14 @@ struct RenderResult {
     std::string content;
     std::string error;
     std::vector<std::string> watched_files;
-    std::vector<std::string> watched_dirs;
+    std::vector<std::string> watched_globs;
 };
 
 struct DriftResult {
     bool ok = false;
     std::string error;
     std::vector<std::string> watched_files;
-    std::vector<std::string> watched_dirs;
+    std::vector<std::string> watched_globs;
 };
 
 } // namespace boost_m::manifest_check
@@ -72,6 +72,51 @@ inline std::vector<std::string_view> split_lines_lf(std::string_view norm)
         pos = nl + 1;
     }
     return lines;
+}
+
+inline bool is_ascii(std::string_view s)
+{
+    for (char c : s) {
+        if (static_cast<unsigned char>(c) >= 0x80) return false;
+    }
+    return true;
+}
+
+inline bool path_filename_to_ascii(const fs::path& filename, std::string& out)
+{
+    const auto& native = filename.native();
+    out.clear();
+    out.reserve(native.size());
+    for (const auto ch : native) {
+        using Unsigned = std::make_unsigned_t<fs::path::value_type>;
+        const auto code = static_cast<Unsigned>(ch);
+        if (code >= 0x80) return false;
+        out.push_back(static_cast<char>(code));
+    }
+    return true;
+}
+
+// Convert a validated single-segment include pattern (`*` / `?` in filename)
+// into a glob pattern for `mcpp::rerun_if_changed_glob` (which supports `*`
+// and `**`, not `?`). Consecutive `*`/`?` collapse to a single `*` so `??`
+// never becomes recursive `**`.
+inline std::string to_watch_glob(std::string_view pattern)
+{
+    std::string out;
+    out.reserve(pattern.size());
+    bool prev_star = false;
+    for (char c : pattern) {
+        if (c == '*' || c == '?') {
+            if (!prev_star) {
+                out.push_back('*');
+                prev_star = true;
+            }
+        } else {
+            out.push_back(c);
+            prev_star = false;
+        }
+    }
+    return out;
 }
 
 inline bool wildcard_match(std::string_view pattern, std::string_view text)
@@ -128,6 +173,10 @@ inline bool validate_include_pattern(std::string_view pattern,
 {
     if (pattern.empty()) {
         error = "empty include pattern";
+        return false;
+    }
+    if (!is_ascii(pattern)) {
+        error = "include pattern must be ASCII-only: " + std::string(pattern);
         return false;
     }
     if (pattern.find('\\') != std::string_view::npos) {
@@ -234,7 +283,7 @@ inline RenderResult render_manifest(const std::filesystem::path& root)
             matched.push_back(pattern);
         } else {
             const fs::path target_dir = dir_rel.empty() ? root : (root / fs::path(dir_rel));
-            res.watched_dirs.push_back(dir_rel.empty() ? std::string(".") : dir_rel);
+            res.watched_globs.push_back(detail::to_watch_glob(pattern));
             std::error_code ec;
             if (!fs::is_directory(target_dir, ec)) {
                 res.error = "include directory not found: " +
@@ -248,7 +297,12 @@ inline RenderResult render_manifest(const std::filesystem::path& root)
                 }
                 std::error_code file_ec;
                 if (!entry.is_regular_file(file_ec)) continue;
-                const std::string fname = entry.path().filename().string();
+                std::string fname;
+                if (!detail::path_filename_to_ascii(entry.path().filename(), fname)) {
+                    res.error = "non-ASCII filename is not supported in include directory: " +
+                                (dir_rel.empty() ? std::string(".") : dir_rel);
+                    return res;
+                }
                 if (detail::wildcard_match(base, fname)) {
                     matched.push_back(dir_rel.empty() ? fname : (dir_rel + "/" + fname));
                 }
@@ -310,7 +364,7 @@ inline DriftResult check_manifest_drift(const std::filesystem::path& root)
     res.watched_files.insert(res.watched_files.end(),
                              rendered.watched_files.begin(),
                              rendered.watched_files.end());
-    res.watched_dirs = std::move(rendered.watched_dirs);
+    res.watched_globs = std::move(rendered.watched_globs);
 
     if (!rendered.ok) {
         res.error = std::move(rendered.error);

@@ -302,10 +302,11 @@ ROOT_SOURCES = ["src/boost.cppm"]
 
 
 def _wildcard_match(pattern: str, text: str) -> bool:
-    """Match `*` (zero or more chars) and `?` (any single char) only.
+    """Match `*` (zero or more ASCII chars) and `?` (any single ASCII char) only.
 
-    Explicitly avoids fnmatch's `[...]` character-class syntax so Python and
-    C++ (mcpp/manifest_check) follow the exact same matching semantics."""
+    Explicitly avoids fnmatch's `[...]` character-class syntax and operates on
+    ASCII-only paths so Python and C++ (mcpp/manifest_check) follow the exact
+    same matching semantics."""
     pi = ti = 0
     star_pi = -1
     star_ti = 0
@@ -341,6 +342,8 @@ def _validate_include_pattern(pattern: str) -> tuple[str, str]:
     """Validate an `##@include` path pattern and return (dir_rel, basename)."""
     if not pattern:
         raise ValueError("empty include pattern")
+    if not pattern.isascii():
+        raise ValueError(f"include pattern must be ASCII-only: {pattern}")
     if "\\" in pattern:
         raise ValueError(f"include pattern must use POSIX '/': {pattern}")
     if pattern.startswith("/") or pattern.endswith("/"):
@@ -373,7 +376,14 @@ def _resolve_include_matches(
     matches: set[str] = set()
     if target_dir.is_dir():
         for entry in target_dir.iterdir():
-            if entry.is_file() and _wildcard_match(base, entry.name):
+            if not entry.is_file():
+                continue
+            if not entry.name.isascii():
+                raise ValueError(
+                    "non-ASCII filename is not supported in include directory: "
+                    f"{dir_rel or '.'}"
+                )
+            if _wildcard_match(base, entry.name):
                 rel = f"{dir_rel}/{entry.name}" if dir_rel else entry.name
                 matches.add(rel)
     elif not any(
@@ -383,8 +393,14 @@ def _resolve_include_matches(
 
     for rel in overrides:
         ov_dir, ov_base = rel.rsplit("/", 1) if "/" in rel else ("", rel)
-        if ov_dir == dir_rel and _wildcard_match(base, ov_base):
-            matches.add(rel)
+        if ov_dir == dir_rel:
+            if not ov_base.isascii():
+                raise ValueError(
+                    "non-ASCII filename is not supported in include directory: "
+                    f"{dir_rel or '.'}"
+                )
+            if _wildcard_match(base, ov_base):
+                matches.add(rel)
 
     if not matches:
         raise ValueError(f"include pattern matched no files: {pattern}")
@@ -403,8 +419,9 @@ def render_manifest(
     - Expands lines matching `^##@include "([^"]+)"$` (rejects malformed
       `##@include` lines).
     - No nesting: included files containing `##@include` lines are rejected.
-    - Single-segment `*`/`?` wildcards in the filename are supported and sorted
-      in ASCII order by repo-relative POSIX path.
+    - Single-segment ASCII `*`/`?` wildcards in the filename are supported and
+      sorted in ASCII order by repo-relative POSIX path (non-ASCII patterns and
+      non-ASCII filenames in include directories are rejected).
     - Each included file is preceded by `# --- from <rel> ---`.
     - Multiple files matched by one wildcard directive are separated by one
       blank line.
@@ -446,8 +463,54 @@ def render_manifest(
     return "".join(out)
 
 
+def _expand_backend_source(src: str, root: Path, member: str) -> list[str]:
+    """Expand one `[features.<member>].sources` entry into concrete POSIX paths.
+
+    Supports literal repo-relative POSIX paths as well as `*` and `**` globs
+    (matching mcpp's source-glob grammar). Rejects negated patterns (`!`),
+    unsupported glob metacharacters (`?`, `[...]`, `{...}`), invalid path
+    segments, and globs that match no files.
+    """
+    if not isinstance(src, str) or not src:
+        raise ValueError(f"invalid source entry in [features.{member}]: {src!r}")
+    if src.startswith("!"):
+        raise ValueError(
+            f"unsupported negated source pattern in [features.{member}]: {src!r}"
+        )
+    if "\\" in src or src.startswith("/") or src.endswith("/"):
+        raise ValueError(
+            f"backend source must be a repo-relative POSIX path in "
+            f"[features.{member}]: {src!r}"
+        )
+    if any(ch in src for ch in "?[]{}"):
+        raise ValueError(
+            f"unsupported glob syntax in [features.{member}].sources: {src!r}"
+        )
+    parts = src.split("/")
+    for part in parts:
+        if part in ("", ".", ".."):
+            raise ValueError(
+                f"invalid path segment in [features.{member}].sources: {src!r}"
+            )
+        if "**" in part and part != "**":
+            raise ValueError(
+                f"unsupported '**' glob segment in [features.{member}].sources: {src!r}"
+            )
+    if "*" not in src:
+        return [src]
+    matches = sorted(
+        f.relative_to(root).as_posix() for f in root.glob(src) if f.is_file()
+    )
+    if not matches:
+        raise ValueError(
+            f"backend source glob in [features.{member}] matched no files: {src!r}"
+        )
+    return matches
+
+
 def load_backend_owned(
     features_dir: Path = MANUAL_FEATURES_DIR,
+    root: Path | None = None,
 ) -> dict[str, set[str]]:
     """Derive backend-owned exclusive source files from mcpp/features/*.toml.
 
@@ -455,9 +518,18 @@ def load_backend_owned(
     backend feature; because a `sources` entry — including a target
     `!`-exclusion — wins over a backend's re-add, base globs are expanded at
     generation time to omit any source claimed by a mutex-group member of that
-    gate library. Returns {internal_lib_key: {repo-relative POSIX path, ...}}."""
+    gate library. Backend source globs (`*`/`**`) are expanded into concrete
+    paths before subtraction. Returns {internal_lib_key: {repo-relative POSIX
+    path, ...}}."""
     if not features_dir.is_dir():
         return {}
+    if root is None:
+        if features_dir == MANUAL_FEATURES_DIR:
+            root = ROOT
+        elif features_dir.name == "features" and features_dir.parent.name == "mcpp":
+            root = features_dir.parent.parent
+        else:
+            root = ROOT
     feature_to_lib = {feature_name(lib): lib for lib in LIBS}
     all_features: dict[str, dict] = {}
     all_groups: dict[str, dict] = {}
@@ -478,7 +550,8 @@ def load_backend_owned(
                 continue
             for member in group_cfg.get("members", ()):
                 for src in all_features.get(member, {}).get("sources", ()):
-                    owned.setdefault(lib_key, set()).add(src)
+                    for concrete in _expand_backend_source(src, root, member):
+                        owned.setdefault(lib_key, set()).add(concrete)
     return owned
 
 
@@ -514,18 +587,20 @@ def validate_rendered_manifest(rendered: str) -> None:
                 )
 
 
-def _expand_globs(globs, drop=()):
+def _expand_globs(globs, drop=(), root: Path = ROOT):
     """Expand glob entries to explicit repo-relative paths, dropping `drop`.
-    Non-glob entries pass through unchanged."""
+    Non-glob entries are also checked against `drop`."""
     drop = set(drop)
     out = []
     for s in globs:
         if any(ch in s for ch in "*?["):
-            for f in sorted(ROOT.glob(s)):
-                rel = f.relative_to(ROOT).as_posix()
+            for f in sorted(root.glob(s)):
+                if not f.is_file():
+                    continue
+                rel = f.relative_to(root).as_posix()
                 if rel not in drop:
                     out.append(rel)
-        else:
+        elif s not in drop:
             out.append(s)
     return out
 
@@ -686,14 +761,30 @@ def write_if_changed(path: Path, content: str) -> bool:
 
 
 def write_committed(render_only: bool = False) -> None:
+    overrides: dict[str, str] = {}
+    sources_toml = ""
+    features_toml = ""
+    features_lst = ""
+    modules_lst = ""
     if not render_only:
         backend_owned = load_backend_owned()
         sources_toml = render_sources_toml(backend_owned=backend_owned)
         features_toml = render_features_toml(backend_owned=backend_owned)
+        features_lst = render_features_lst()
+        modules_lst = render_modules_lst()
+        overrides = {
+            "mcpp/generated/sources.toml": sources_toml,
+            "mcpp/generated/features.toml": features_toml,
+        }
+
+    rendered = render_manifest(ROOT, overrides=overrides)
+    validate_rendered_manifest(rendered)
+
+    if not render_only:
         write_if_changed(GEN_SOURCES_TOML, sources_toml)
         write_if_changed(GEN_FEATURES_TOML, features_toml)
-        write_if_changed(FEATURES_LST, render_features_lst())
-        write_if_changed(MODULES_LST, render_modules_lst())
+        write_if_changed(FEATURES_LST, features_lst)
+        write_if_changed(MODULES_LST, modules_lst)
         print(f"wrote {GEN_SOURCES_TOML}")
         print(f"wrote {GEN_FEATURES_TOML} ({len(LIBS)} features)")
         print(f"wrote {FEATURES_LST} ({len(LIBS)} libs)")
@@ -702,8 +793,6 @@ def write_committed(render_only: bool = False) -> None:
             f"({len(LIBS) - len(COMPILED_INCLUDE_ONLY)} module entries)"
         )
 
-    rendered = render_manifest(ROOT)
-    validate_rendered_manifest(rendered)
     write_if_changed(MCPP_TOML, rendered)
     print(f"wrote {MCPP_TOML}")
 
@@ -712,7 +801,11 @@ def check_committed(render_only: bool = False) -> bool:
     ok = True
     overrides: dict[str, str] = {}
     if not render_only:
-        backend_owned = load_backend_owned()
+        try:
+            backend_owned = load_backend_owned()
+        except (OSError, TypeError, ValueError, tomllib.TOMLDecodeError) as exc:
+            print(f"INVALID manifest template/fragments: {exc}")
+            return False
         expected_sources = render_sources_toml(backend_owned=backend_owned)
         expected_features = render_features_toml(backend_owned=backend_owned)
         expected_flst = render_features_lst()

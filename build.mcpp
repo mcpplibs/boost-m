@@ -54,8 +54,8 @@ int main()
         for (const auto& rel : drift.watched_files) {
             mcpp::rerun_if_changed(rel.c_str());
         }
-        for (const auto& dir : drift.watched_dirs) {
-            mcpp::rerun_if_changed(dir.c_str());
+        for (const auto& glob : drift.watched_globs) {
+            mcpp::rerun_if_changed_glob(glob.c_str());
         }
         if (!drift.ok) {
             std::cerr << "build.mcpp: " << drift.error << '\n';

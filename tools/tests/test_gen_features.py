@@ -5,6 +5,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -134,6 +135,38 @@ class ManifestRenderTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "matched no files"):
             gf.render_manifest(root2)
 
+    def test_rejects_non_ascii_patterns_and_filenames(self):
+        root = self._make_tree(
+            {
+                "mcpp/mcpp.toml.in": '##@include "mcpp/features/é.toml"\n',
+                "mcpp/features/é.toml": "[features.e]\n",
+            }
+        )
+        with self.assertRaisesRegex(ValueError, "ASCII-only"):
+            gf.render_manifest(root)
+
+        for pattern in ("mcpp/features/?.toml", "mcpp/features/*.toml"):
+            root2 = self._make_tree(
+                {
+                    "mcpp/mcpp.toml.in": f'##@include "{pattern}"\n',
+                    "mcpp/features/é.toml": "[features.e]\n",
+                    "mcpp/features/a.toml": "[features.a]\n",
+                }
+            )
+            with self.assertRaisesRegex(ValueError, "non-ASCII filename"):
+                gf.render_manifest(root2)
+
+        root3 = self._make_tree(
+            {
+                "mcpp/mcpp.toml.in": '##@include "mcpp/features/?.toml"\n',
+                "mcpp/features/a.toml": "[features.a]\n",
+                "mcpp/features/ab.toml": "[features.ab]\n",
+            }
+        )
+        rendered = gf.render_manifest(root3)
+        self.assertIn("# --- from mcpp/features/a.toml ---\n", rendered)
+        self.assertNotIn("ab.toml", rendered)
+
     def test_load_backend_owned_derives_sources_from_toml(self):
         root = self._make_tree(
             {
@@ -147,6 +180,116 @@ class ManifestRenderTest(unittest.TestCase):
         )
         owned = gf.load_backend_owned(root / "mcpp" / "features")
         self.assertEqual(owned, {"log": {"a.cpp", "b.cpp"}})
+
+    def test_load_backend_owned_expands_globs_and_excludes_from_base(self):
+        root = self._make_tree(
+            {
+                "upstream/boost/libs/log/src/dump.cpp": "",
+                "upstream/boost/libs/log/src/dump_avx2.cpp": "",
+                "upstream/boost/libs/log/src/dump_ssse3.cpp": "",
+                "upstream/boost/libs/log/src/sub/extra_simd.cpp": "",
+                "mcpp/features/log.toml": (
+                    "[features.backend-log-avx2]\n"
+                    '  sources = ["upstream/boost/libs/log/src/dump_*.cpp", "upstream/boost/libs/log/src/**/*_simd.cpp"]\n'
+                    "[feature-mutex-groups.log.dump]\n"
+                    '  members = ["backend-log-avx2"]\n'
+                ),
+            }
+        )
+        owned = gf.load_backend_owned(root / "mcpp" / "features", root=root)
+        self.assertEqual(
+            owned,
+            {
+                "log": {
+                    "upstream/boost/libs/log/src/dump_avx2.cpp",
+                    "upstream/boost/libs/log/src/dump_ssse3.cpp",
+                    "upstream/boost/libs/log/src/sub/extra_simd.cpp",
+                }
+            },
+        )
+        base = gf._expand_globs(
+            ["upstream/boost/libs/log/src/*.cpp"],
+            drop=owned["log"],
+            root=root,
+        )
+        self.assertEqual(base, ["upstream/boost/libs/log/src/dump.cpp"])
+
+    def test_load_backend_owned_rejects_unsupported_or_empty_globs(self):
+        for bad_src in (
+            "!upstream/boost/libs/log/src/dump_avx2.cpp",
+            "upstream/boost/libs/log/src/dump_?.cpp",
+            "upstream/boost/libs/log/src/dump_[a].cpp",
+            "upstream/boost/libs/log/src/dump_{a,b}.cpp",
+            "upstream/boost/libs/log/src/**foo.cpp",
+            "upstream/boost/libs/log/src/no_match_*.cpp",
+            "../outside.cpp",
+        ):
+            root = self._make_tree(
+                {
+                    "upstream/boost/libs/log/src/dump_avx2.cpp": "",
+                    "mcpp/features/log.toml": (
+                        "[features.backend-log-avx2]\n"
+                        f'  sources = ["{bad_src}"]\n'
+                        "[feature-mutex-groups.log.dump]\n"
+                        '  members = ["backend-log-avx2"]\n'
+                    ),
+                }
+            )
+            with self.assertRaises(ValueError, msg=bad_src):
+                gf.load_backend_owned(root / "mcpp" / "features", root=root)
+
+    def test_write_committed_preserves_outputs_on_validation_failure(self):
+        root = self._make_tree(
+            {
+                "mcpp/mcpp.toml.in": (
+                    "[package]\n"
+                    'name = "demo"\n'
+                    "broken = [\n"
+                    '##@include "mcpp/generated/sources.toml"\n'
+                    '##@include "mcpp/generated/features.toml"\n'
+                ),
+                "mcpp/generated/sources.toml": "SENTINEL_SOURCES\n",
+                "mcpp/generated/features.toml": "SENTINEL_FEATURES\n",
+                "generated/meta/features.lst": "SENTINEL_FLST\n",
+                "generated/meta/modules.lst": "SENTINEL_MLST\n",
+                "mcpp.toml": "SENTINEL_MCPP\n",
+            }
+        )
+        with (
+            mock.patch.multiple(
+                gf,
+                ROOT=root,
+                MANUAL_FEATURES_DIR=root / "mcpp" / "features",
+                GEN_SOURCES_TOML=root / "mcpp" / "generated" / "sources.toml",
+                GEN_FEATURES_TOML=root / "mcpp" / "generated" / "features.toml",
+                FEATURES_LST=root / "generated" / "meta" / "features.lst",
+                MODULES_LST=root / "generated" / "meta" / "modules.lst",
+                MCPP_TOML=root / "mcpp.toml",
+            ),
+            self.assertRaises(tomllib.TOMLDecodeError),
+        ):
+            gf.write_committed(render_only=False)
+
+        self.assertEqual(
+            (root / "mcpp/generated/sources.toml").read_text(encoding="utf-8"),
+            "SENTINEL_SOURCES\n",
+        )
+        self.assertEqual(
+            (root / "mcpp/generated/features.toml").read_text(encoding="utf-8"),
+            "SENTINEL_FEATURES\n",
+        )
+        self.assertEqual(
+            (root / "generated/meta/features.lst").read_text(encoding="utf-8"),
+            "SENTINEL_FLST\n",
+        )
+        self.assertEqual(
+            (root / "generated/meta/modules.lst").read_text(encoding="utf-8"),
+            "SENTINEL_MLST\n",
+        )
+        self.assertEqual(
+            (root / "mcpp.toml").read_text(encoding="utf-8"),
+            "SENTINEL_MCPP\n",
+        )
 
     def test_validate_rendered_manifest_checks_mutex_references(self):
         with self.assertRaisesRegex(ValueError, "unknown member"):
