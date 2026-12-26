@@ -44,10 +44,12 @@
  * 1) Squire, William, and George Trapp. "Using complex variables to estimate derivatives of real functions." Siam Review 40.1 (1998): 110-112.
  */
 
+#ifndef BOOST_MATH_BUILD_MODULE
 #include <complex>
+#endif
 #include <boost/math/special_functions/next.hpp>
 
-namespace boost{ namespace math{ namespace differentiation {
+BOOST_MATH_NAMESPACE_BEGIN namespace differentiation {
 
 // boost-m vendored edit: avoid MSVC C2872 ambiguity between
 // boost::math::differentiation::detail and inline namespace autodiff_v1::detail
@@ -72,13 +74,13 @@ namespace BOOST_MATH_DIFF_DETAIL_NS {
         // Handle the case x + h == x:
         if (h == 0)
         {
-            h = boost::math::nextafter(x, (numeric_limits<Real>::max)()) - x;
+            h = BOOST_MATH_NAMESPACE::nextafter(x, (numeric_limits<Real>::max)()) - x;
         }
         return h;
     }
 }
 
-template<class F, class Real>
+BOOST_MATH_EXPORT template<class F, class Real>
 Real complex_step_derivative(const F f, Real x)
 {
     // Is it really this easy? Yes.
@@ -92,7 +94,7 @@ Real complex_step_derivative(const F f, Real x)
     return f(complex<Real>(x, step)).imag()*inv_step;
 }
 
-namespace BOOST_MATH_DIFF_DETAIL_NS {
+namespace detail {
 
    template <unsigned>
    struct fd_tag {};
@@ -111,7 +113,7 @@ namespace BOOST_MATH_DIFF_DETAIL_NS {
       // Since this factor is invariant under the scaling f -> kf, then we are somewhat justified in approximating it by 1.
       // This approximation will get better as we move to higher orders of accuracy.
       Real h = 2 * sqrt(eps);
-      h = BOOST_MATH_DIFF_DETAIL_NS::make_xph_representable(x, h);
+      h = detail::make_xph_representable(x, h);
 
       Real yh = f(x + h);
       Real y0 = f(x);
@@ -139,7 +141,7 @@ namespace BOOST_MATH_DIFF_DETAIL_NS {
       // See the previous discussion to understand determination of h and the error bound.
       // Series[(f[x+h] - f[x-h])/(2*h), {h, 0, 4}]
       Real h = pow(3 * eps, static_cast<Real>(1) / static_cast<Real>(3));
-      h = BOOST_MATH_DIFF_DETAIL_NS::make_xph_representable(x, h);
+      h = detail::make_xph_representable(x, h);
 
       Real yh = f(x + h);
       Real ymh = f(x - h);
@@ -165,7 +167,7 @@ namespace BOOST_MATH_DIFF_DETAIL_NS {
       const Real eps = (numeric_limits<Real>::epsilon)();
       // Error bound ~eps^4/5
       Real h = pow(Real(11.25)*eps, static_cast<Real>(1) / static_cast<Real>(5));
-      h = BOOST_MATH_DIFF_DETAIL_NS::make_xph_representable(x, h);
+      h = detail::make_xph_representable(x, h);
       Real ymth = f(x - 2 * h);
       Real yth = f(x + 2 * h);
       Real yh = f(x + h);
@@ -198,7 +200,7 @@ namespace BOOST_MATH_DIFF_DETAIL_NS {
       // Error bound ~eps^6/7
       // Error: h^6f^(7)(x)/140 + 5|f(x)|eps/h
       Real h = pow(eps / 168, static_cast<Real>(1) / static_cast<Real>(7));
-      h = BOOST_MATH_DIFF_DETAIL_NS::make_xph_representable(x, h);
+      h = detail::make_xph_representable(x, h);
 
       Real yh = f(x + h);
       Real ymh = f(x - h);
@@ -234,7 +236,7 @@ namespace BOOST_MATH_DIFF_DETAIL_NS {
       // Series[(f[x+h]-f[x-h])*(4/5) + (1/5)*(f[x-2*h] - f[x+2*h]) + (4/105)*(f[x+3*h] - f[x-3*h]) + (1/280)*(f[x-4*h] - f[x+4*h]), {h, 0, 9}]
       // If we used Kahan summation, we could get the max error down to h^8|f^(9)(x)|/630 + |f(x)|eps/h.
       Real h = pow(Real(551.25)*eps, static_cast<Real>(1) / static_cast<Real>(9));
-      h = BOOST_MATH_DIFF_DETAIL_NS::make_xph_representable(x, h);
+      h = detail::make_xph_representable(x, h);
 
       Real yh = f(x + h);
       Real ymh = f(x - h);
@@ -267,11 +269,11 @@ namespace BOOST_MATH_DIFF_DETAIL_NS {
 
 }
 
-template<class F, class Real, size_t order=6>
+BOOST_MATH_EXPORT template<class F, class Real, size_t order=6>
 inline Real finite_difference_derivative(const F f, Real x, Real* error = nullptr)
 {
-   return BOOST_MATH_DIFF_DETAIL_NS::finite_difference_derivative(f, x, error, BOOST_MATH_DIFF_DETAIL_NS::fd_tag<order>());
+   return detail::finite_difference_derivative(f, x, error, detail::fd_tag<order>());
 }
 
-}}}  // namespaces
+} BOOST_MATH_NAMESPACE_END
 #endif
