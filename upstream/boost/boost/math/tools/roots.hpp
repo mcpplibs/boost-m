@@ -482,7 +482,7 @@ namespace detail {
       //
       // Move guess towards max until we bracket the root, updating min and max as we go:
       //
-      int e;
+      int e = 0;
       frexp(max / guess, &e);
       e = abs(e);
       T guess0 = guess;
@@ -550,7 +550,7 @@ namespace detail {
       //
       // Move guess towards min until we bracket the root, updating min and max as we go:
       //
-      int e;
+      int e = 0;
       frexp(guess / min, &e);
       e = abs(e);
       T guess0 = guess;

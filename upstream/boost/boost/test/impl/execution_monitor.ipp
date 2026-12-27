@@ -950,6 +950,10 @@ signal_handler::~signal_handler()
     // restoring the saved value keeps this correct if that guard ever relaxes.
     if( m_installed_alt_stack ) {
         sigstk = m_prev_alt_stack;
+        // On macOS, sigaltstack(2) rejects ss_size < MINSIGSTKSZ with ENOMEM
+        // even when SS_DISABLE is set; a previously disabled stack reports 0.
+        if( (sigstk.ss_flags & SS_DISABLE) && sigstk.ss_size < MINSIGSTKSZ )
+            sigstk.ss_size = MINSIGSTKSZ;
 
         if( ::sigaltstack( &sigstk, 0 ) == -1 ) {
             int error_n = errno;

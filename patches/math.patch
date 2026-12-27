@@ -276,3 +276,25 @@ diff --git a/upstream/boost/boost/math/tools/condition_numbers.hpp b/upstream/bo
              Real yh = f(x + h);
              Real y0 = f(x);
              Real diff = yh - y0;
+diff --git a/upstream/boost/boost/math/tools/roots.hpp b/upstream/boost/boost/math/tools/roots.hpp
+index 6854410f..14782cdc 100644
+--- a/upstream/boost/boost/math/tools/roots.hpp
++++ b/upstream/boost/boost/math/tools/roots.hpp
+@@ -482,7 +482,7 @@ namespace detail {
+       //
+       // Move guess towards max until we bracket the root, updating min and max as we go:
+       //
+-      int e;
++      int e = 0;
+       frexp(max / guess, &e);
+       e = abs(e);
+       T guess0 = guess;
+@@ -550,7 +550,7 @@ namespace detail {
+       //
+       // Move guess towards min until we bracket the root, updating min and max as we go:
+       //
+-      int e;
++      int e = 0;
+       frexp(guess / min, &e);
+       e = abs(e);
+       T guess0 = guess;

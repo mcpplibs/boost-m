@@ -37,7 +37,10 @@ member in 1.93.0), and `math.patch` dropped `constants.hpp` and
 `safe_numerics.patch` also names the formerly anonymous namespace around
 `legal_overload_impl` in `safe_base_operations.hpp` as `legal_overload_detail`
 (with `using legal_overload_detail::legal_overload;`) so GCC 16 does not reject
-exported operators for exposing a TU-local entity.
+exported operators for exposing a TU-local entity. `test.patch` also ensures
+`execution_monitor.ipp` passes `ss_size >= MINSIGSTKSZ` when restoring a
+disabled alternate signal stack so macOS `sigaltstack(2)` does not fail with
+`ENOMEM`.
 
 `algorithm.patch` fixes an upstream bug rather than adapting to modules:
 `boost/algorithm/cxx17/transform_inclusive_scan.hpp` reuses the include guard
@@ -94,6 +97,11 @@ that type's `exp` has a narrower range than the type (musl's 113-bit
 the last little node; its weight becomes NaN at a node of 0, which the cosine
 loop (unlike the sine one) accepts, so every estimate is NaN. The loop now
 stops at a non-finite weight; the true weight there has already underflowed.
+Similarly, `tools/roots.hpp` (`bracket_root_towards_max` /
+`bracket_root_towards_min`) passed an uninitialized `int e` to `frexp`, which
+leaves `e` untouched on musl libc when the ratio is `±inf` (such as
+`guess / 0` or `max_value / guess` in `inverse_gaussian` quantile); `e` is now
+zero-initialized.
 
 `variant.patch` works around a gcc 16.1 internal compiler error:
 `boost/variant/detail/has_result_type.hpp` declares its `no` type as a

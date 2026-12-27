@@ -118,7 +118,11 @@ def install_fixture(home, namespace, name, version):
         )
         + "}}\n"
     )
-    (index / (namespace + "." + name + ".lua")).write_text(descriptor)
+    # Overwrite the published descriptor (pkgs/mwrap/<name>.lua) instead of
+    # adding a second file beside it: on NTFS, directory order sees boost.lua
+    # before mcpplibs.mwrap.boost.lua, so the older published version wins.
+    (index / (namespace + "." + name + ".lua")).unlink(missing_ok=True)
+    (index / (name + ".lua")).write_text(descriptor)
     return package_dir
 
 
