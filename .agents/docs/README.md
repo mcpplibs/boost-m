@@ -27,10 +27,11 @@
 - `todos/` 放尚未完成的工作项，它们不是决定的记录。
 - 移动或改名用 `tools/doc-tools/move_record.py`，它同时改写仓库中对该文件的引用。
 
-共 36 篇记录（其中 0 篇已归档），1 项待办。
+共 37 篇记录（其中 0 篇已归档），1 项待办。
 
 ## 进行中
 
+- [Boost 1.93.0 上游升级全流程日志与标准化复盘](2026-12-27-boost-1.93.0-upgrade-diary-design.md) — active
 - [CI 缓存瘦身、键稳定性与根测试编译期分片设计记录](2026-12-25-ci-cache-optimization-and-test-sharding-design.md) — active
 - [门控互斥特性组（`[feature-mutex-groups.*]`）在 `asio` 与 `regex` 上的封装设计、实测与遗留问题](2026-12-14-feature-mutex-groups-asio-regex-design.md) — active
 - [PR #5 第二轮评审的 [nit] 修复：覆盖率按测试程序列出的用例核对](2026-11-21-pr5-review-nits-design.md) — active
@@ -72,6 +73,10 @@
 - [模块测试加固的发现复盘：封装层缺陷与上游 Boost 问题（对照 1.93.0.beta1）](2026-11-12-module-tests-findings-and-upstream-bugs-analysis.md) — active
 - [模块封装层测试加固：常用 34 个库的示例覆盖与自定义类型套件](2026-11-09-module-test-hardening-design.md) — landed
 
+### upgrade
+
+- [Boost 1.93.0 上游升级全流程日志与标准化复盘](2026-12-27-boost-1.93.0-upgrade-diary-design.md) — active
+
 ### upstream-modules
 
 - [上游已提供模块的库：直接使用 `boost.<lib>`，撤掉 mwrap 门面](2026-11-07-upstream-boost-modules.md) — abandoned
@@ -80,6 +85,7 @@
 
 ### 2026-12
 
+- [Boost 1.93.0 上游升级全流程日志与标准化复盘](2026-12-27-boost-1.93.0-upgrade-diary-design.md) — active
 - [CI 缓存瘦身、键稳定性与根测试编译期分片设计记录](2026-12-25-ci-cache-optimization-and-test-sharding-design.md) — active
 - [门控互斥特性组（`[feature-mutex-groups.*]`）在 `asio` 与 `regex` 上的封装设计、实测与遗留问题](2026-12-14-feature-mutex-groups-asio-regex-design.md) — active
 - [Linux ARM64 LLVM（`llvm@23.1.3`）CI 腿接入与 `random_search` 竞态修复记录](2026-12-07-linux-arm64-llvm-ci-design.md) — landed
