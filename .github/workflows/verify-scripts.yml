@@ -21,12 +21,12 @@ env:
 
 on:
   push:
-    branches: [main]
+    branches: [boost-1.92.0]
   pull_request:
-    branches: [main]
+    branches: [boost-1.92.0]
 
-# The event is part of the group: a push to main must not cancel a run
-# triggered by another event on main.
+# The event is part of the group: a push to boost-1.92.0 must not cancel a run
+# triggered by another event on boost-1.92.0.
 concurrency:
   group: generated-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true

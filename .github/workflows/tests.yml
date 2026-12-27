@@ -48,9 +48,9 @@ name: Build and Tests
 
 on:
   push:
-    branches: [main]
+    branches: [boost-1.92.0]
   pull_request:
-    branches: [main]
+    branches: [boost-1.92.0]
 
 permissions:
   contents: read

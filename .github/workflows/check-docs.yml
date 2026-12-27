@@ -12,9 +12,9 @@ name: Check Documents
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [boost-1.92.0]
   pull_request:
-    branches: [main]
+    branches: [boost-1.92.0]
 
 concurrency:
   group: docs-${{ github.ref }}

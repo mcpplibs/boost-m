@@ -3,9 +3,9 @@ name: Check TOML
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [boost-1.92.0]
   pull_request:
-    branches: [main]
+    branches: [boost-1.92.0]
 
 jobs:
   check:
