@@ -1397,7 +1397,11 @@ export namespace boost { namespace math { namespace detail {
   using boost::math::detail::float_distance_bits_type;
   using boost::math::detail::float_distance_by_bits;
   using boost::math::detail::float_distance_imp;
+#if defined(BOOST_MATH_HAS_INT128)
+  // boost/math/special_functions/next.hpp declares float_distance_uint128 only
+  // under BOOST_MATH_HAS_INT128 (absent on native MSVC).
   using boost::math::detail::float_distance_uint128;
+#endif
   using boost::math::detail::float_next_imp;
   using boost::math::detail::float_prior_imp;
   using boost::math::detail::fp_traits;
@@ -2054,6 +2058,10 @@ export namespace boost { namespace math { namespace detail { namespace prime_sie
 }}}}}
 
 export namespace boost { namespace math { namespace detail { namespace prime_sieve { namespace presieve_detail {
+#if defined(BOOST_MATH_PRIME_SIEVE_CONSTEXPR_PRESIEVE)
+  // boost/math/special_functions/detail/prime_sieve/presieve.hpp declares the
+  // constexpr pattern_0..15 tables only under BOOST_MATH_PRIME_SIEVE_CONSTEXPR_PRESIEVE
+  // (disabled when _MSC_VER or __CUDACC__ is defined).
   using boost::math::detail::prime_sieve::presieve_detail::pattern_0;
   using boost::math::detail::prime_sieve::presieve_detail::pattern_1;
   using boost::math::detail::prime_sieve::presieve_detail::pattern_10;
@@ -2071,6 +2079,7 @@ export namespace boost { namespace math { namespace detail { namespace prime_sie
   using boost::math::detail::prime_sieve::presieve_detail::pattern_8;
   using boost::math::detail::prime_sieve::presieve_detail::pattern_9;
   using boost::math::detail::prime_sieve::presieve_detail::tables;
+#endif
 }}}}}
 
 export namespace boost { namespace math { namespace detail { namespace prime_sieve { namespace small_detail {

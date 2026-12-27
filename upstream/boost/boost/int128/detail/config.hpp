@@ -331,7 +331,7 @@ BOOST_INT128_BUILTIN_CONSTEXPR std::_Signed128 builtin128_and_i(const std::_Sign
 #  define BOOST_INT128_INLINE_CONSTEXPR inline constexpr
 #  define BOOST_INT128_EXPORT export
 #else
-#  if defined(__cplusplus) && __cplusplus >= 201703L
+#  if (defined(__cplusplus) && __cplusplus >= 201703L) || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
 #    define BOOST_INT128_INLINE_CONSTEXPR inline constexpr
 #  else
 #    define BOOST_INT128_INLINE_CONSTEXPR static constexpr

@@ -883,7 +883,12 @@ export namespace boost { namespace decimal { namespace detail { namespace impl {
   using boost::decimal::detail::impl::promote_significand;
   using boost::decimal::detail::impl::storage_width_v;
   using boost::decimal::detail::impl::sub_borrow_u64;
+#if !defined(BOOST_DECIMAL_NO_CONSTEVAL_DETECTION) && defined(__GNUC__) && !defined(BOOST_DECIMAL_SUB_BORROW)
+  // boost/decimal/detail/u256.hpp declares sub_borrow_ull only in the __GNUC__
+  // fallback branch when BOOST_DECIMAL_SUB_BORROW is not defined (absent on native
+  // MSVC).
   using boost::decimal::detail::impl::sub_borrow_ull;
+#endif
   using boost::decimal::detail::impl::to_words;
   using boost::decimal::detail::impl::trailing_significand_field_width_v;
   using boost::decimal::detail::impl::u256_add_impl;

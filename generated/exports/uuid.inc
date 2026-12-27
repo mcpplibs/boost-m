@@ -49,14 +49,24 @@ export namespace boost { namespace uuids { namespace detail {
   using boost::uuids::detail::basic_name_generator;
   using boost::uuids::detail::byteswap;
   using boost::uuids::detail::chacha20_12;
+#if defined(BOOST_UUID_USE_SSE2) || defined(BOOST_UUID_USE_RISCV_V)
+  // Boost.UUID 1.93.0 includes boost/uuid/detail/type_list.hpp and declares
+  // char_code_info / order_char_codes only in the SSE2 (x86) and RISC-V V
+  // from_chars implementations; arm64 takes the scalar path.
   using boost::uuids::detail::char_code_info;
+#endif
 #if defined(BOOST_UUID_USE_SSE2)
   // The SIMD to_chars/from_chars helpers are declared only under
   // BOOST_UUID_USE_SSE2 (x86); arm64 takes the scalar path.
   using boost::uuids::detail::compare;
   using boost::uuids::detail::countr_zero_nz;
 #endif
+#if defined(BOOST_UUID_USE_SSE2) || defined(BOOST_UUID_USE_RISCV_V)
+  // Boost.UUID 1.93.0 includes boost/uuid/detail/type_list.hpp and declares
+  // char_code_info / order_char_codes only in the SSE2 (x86) and RISC-V V
+  // from_chars implementations; arm64 takes the scalar path.
   using boost::uuids::detail::elem_at;
+#endif
   using boost::uuids::detail::fc_error_to_string;
   using boost::uuids::detail::from_chars_digit_value;
   using boost::uuids::detail::from_chars_digits;
@@ -109,9 +119,19 @@ export namespace boost { namespace uuids { namespace detail {
   using boost::uuids::detail::memcpy_cx;
   using boost::uuids::detail::memcpy_rt;
   using boost::uuids::detail::numeric_cast;
+#if defined(BOOST_UUID_USE_SSE2) || defined(BOOST_UUID_USE_RISCV_V)
+  // Boost.UUID 1.93.0 includes boost/uuid/detail/type_list.hpp and declares
+  // char_code_info / order_char_codes only in the SSE2 (x86) and RISC-V V
+  // from_chars implementations; arm64 takes the scalar path.
   using boost::uuids::detail::order_char_codes;
+#endif
   using boost::uuids::detail::output_value_type;
+#if defined(BOOST_UUID_USE_SSE2) || defined(BOOST_UUID_USE_RISCV_V)
+  // Boost.UUID 1.93.0 includes boost/uuid/detail/type_list.hpp and declares
+  // char_code_info / order_char_codes only in the SSE2 (x86) and RISC-V V
+  // from_chars implementations; arm64 takes the scalar path.
   using boost::uuids::detail::push_front;
+#endif
   using boost::uuids::detail::random_device;
   using boost::uuids::detail::random_provider;
   using boost::uuids::detail::sha1;
@@ -123,8 +143,13 @@ export namespace boost { namespace uuids { namespace detail {
   using boost::uuids::detail::simd_vector256;
   using boost::uuids::detail::simd_vector512;
 #endif
+#if defined(BOOST_UUID_USE_SSE2) || defined(BOOST_UUID_USE_RISCV_V)
+  // Boost.UUID 1.93.0 includes boost/uuid/detail/type_list.hpp and declares
+  // char_code_info / order_char_codes only in the SSE2 (x86) and RISC-V V
+  // from_chars implementations; arm64 takes the scalar path.
   using boost::uuids::detail::sort;
   using boost::uuids::detail::sort_insert;
+#endif
 #if defined(__SIZEOF_INT128__)
   // boost/uuid/detail/endian.hpp declares load_*_u128 and store_*_u128 only under
   // defined(__SIZEOF_INT128__); native MSVC does not provide __uint128_t.
@@ -162,7 +187,12 @@ export namespace boost { namespace uuids { namespace detail {
   using boost::uuids::detail::to_chars_simd_constants;
   using boost::uuids::detail::to_chars_simd_core;
 #endif
+#if defined(BOOST_UUID_USE_SSE2) || defined(BOOST_UUID_USE_RISCV_V)
+  // Boost.UUID 1.93.0 includes boost/uuid/detail/type_list.hpp and declares
+  // char_code_info / order_char_codes only in the SSE2 (x86) and RISC-V V
+  // from_chars implementations; arm64 takes the scalar path.
   using boost::uuids::detail::type_list;
+#endif
   using boost::uuids::detail::uuid_from_string;
 }}}
 

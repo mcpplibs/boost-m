@@ -124,8 +124,12 @@ export namespace boost { namespace int128 { namespace detail {
   using boost::int128::detail::add_carry_word;
   using boost::int128::detail::addmod;
   using boost::int128::detail::alignment;
+#if defined(BOOST_INT128_HAS_INT128) || defined(BOOST_INT128_HAS_MSVC_INT128)
+  // boost/int128/detail/config.hpp declares builtin_i128 and builtin_u128 only
+  // when either __int128 or MSVC's std::_Signed128/_Unsigned128 is available.
   using boost::int128::detail::builtin_i128;
   using boost::int128::detail::builtin_u128;
+#endif
   using boost::int128::detail::byte_like;
   using boost::int128::detail::canonical_comparison_operand;
   using boost::int128::detail::ckd_decompose;

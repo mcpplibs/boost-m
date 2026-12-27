@@ -1,3 +1,16 @@
+diff --git a/upstream/boost/boost/archive/iterators/istream_iterator.hpp b/upstream/boost/boost/archive/iterators/istream_iterator.hpp
+index 22c3af6c..0f13c570 100644
+--- a/upstream/boost/boost/archive/iterators/istream_iterator.hpp
++++ b/upstream/boost/boost/archive/iterators/istream_iterator.hpp
+@@ -76,7 +76,7 @@ public:
+ 
+     istream_iterator() :
+         m_istream(NULL),
+-        m_current_value(NULL)
++        m_current_value()
+     {}
+ 
+     istream_iterator(const istream_iterator<Elem> & rhs) :
 diff --git a/upstream/boost/boost/archive/iterators/remove_whitespace.hpp b/upstream/boost/boost/archive/iterators/remove_whitespace.hpp
 index bb549a8..c516db8 100644
 --- a/upstream/boost/boost/archive/iterators/remove_whitespace.hpp

@@ -109,9 +109,19 @@ export namespace boost { namespace move_detail {
   using boost::move_detail::is_const;
   using boost::move_detail::is_constructible;
   using boost::move_detail::is_convertible;
+#if !(defined(_MSC_VER) && (_MSC_VER >= 1400))
+  // boost/move/detail/meta_utils.hpp declares is_convertible_const and
+  // is_convertible_declval only in the non-MSVC fallback branches; MSVC and
+  // clang-cl use the __is_convertible_to intrinsic.
   using boost::move_detail::is_convertible_const;
+#endif
   using boost::move_detail::is_convertible_cv_void;
+#if !(defined(_MSC_VER) && (_MSC_VER >= 1400))
+  // boost/move/detail/meta_utils.hpp declares is_convertible_const and
+  // is_convertible_declval only in the non-MSVC fallback branches; MSVC and
+  // clang-cl use the __is_convertible_to intrinsic.
   using boost::move_detail::is_convertible_declval;
+#endif
   using boost::move_detail::is_convertible_impl;
   using boost::move_detail::is_convertible_invalid_target;
   using boost::move_detail::is_convertible_void_filter;

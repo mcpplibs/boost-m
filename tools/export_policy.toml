@@ -1532,6 +1532,17 @@ names  = [  # any :: segment
 ]
 
 [[decimal.guard]]
+if     = "!defined(BOOST_DECIMAL_NO_CONSTEVAL_DETECTION) && defined(__GNUC__) && !defined(BOOST_DECIMAL_SUB_BORROW)"
+reason = '''
+boost/decimal/detail/u256.hpp declares sub_borrow_ull only in the __GNUC__
+fallback branch when BOOST_DECIMAL_SUB_BORROW is not defined (absent on native
+MSVC).
+'''
+names  = [
+    "boost::decimal::detail::impl::sub_borrow_ull",
+]
+
+[[decimal.guard]]
 if     = "defined(BOOST_DECIMAL_HAS_FAST_DIV128)"
 reason = '''
 The 128-bit division intrinsics are declared only where
@@ -1550,6 +1561,17 @@ names  = [  # any :: segment
 
 # --------------------------------------------------------------------------
 # int128
+
+[[int128.guard]]
+if     = "defined(BOOST_INT128_HAS_INT128) || defined(BOOST_INT128_HAS_MSVC_INT128)"
+reason = '''
+boost/int128/detail/config.hpp declares builtin_i128 and builtin_u128 only
+when either __int128 or MSVC's std::_Signed128/_Unsigned128 is available.
+'''
+names  = [
+    "boost::int128::detail::builtin_i128",
+    "boost::int128::detail::builtin_u128",
+]
 
 [[int128.guard]]
 if     = "defined(BOOST_INT128_HAS_X86_64_DIVQ)"
@@ -2215,6 +2237,58 @@ names  = [
     "boost::math::statistics::detail::means_and_covariance_parallel_impl",
 ]
 
+[[math.guard]]
+if     = "defined(BOOST_MATH_HAS_INT128)"
+reason = '''
+boost/math/special_functions/next.hpp declares float_distance_uint128 only
+under BOOST_MATH_HAS_INT128 (absent on native MSVC).
+'''
+names  = [
+    "boost::math::detail::float_distance_uint128",
+]
+
+[[math.guard]]
+if     = "defined(BOOST_MATH_PRIME_SIEVE_CONSTEXPR_PRESIEVE)"
+reason = '''
+boost/math/special_functions/detail/prime_sieve/presieve.hpp declares the
+constexpr pattern_0..15 tables only under BOOST_MATH_PRIME_SIEVE_CONSTEXPR_PRESIEVE
+(disabled when _MSC_VER or __CUDACC__ is defined).
+'''
+names  = [
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_0",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_1",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_10",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_11",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_12",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_13",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_14",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_15",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_2",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_3",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_4",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_5",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_6",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_7",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_8",
+    "boost::math::detail::prime_sieve::presieve_detail::pattern_9",
+    "boost::math::detail::prime_sieve::presieve_detail::tables",
+]
+
+# --------------------------------------------------------------------------
+# move
+
+[[move.guard]]
+if     = "!(defined(_MSC_VER) && (_MSC_VER >= 1400))"
+reason = '''
+boost/move/detail/meta_utils.hpp declares is_convertible_const and
+is_convertible_declval only in the non-MSVC fallback branches; MSVC and
+clang-cl use the __is_convertible_to intrinsic.
+'''
+names  = [
+    "boost::move_detail::is_convertible_const",
+    "boost::move_detail::is_convertible_declval",
+]
+
 # --------------------------------------------------------------------------
 # mp11
 
@@ -2276,6 +2350,17 @@ reflection / structured-bindings branches (fields_count.hpp).
 '''
 names  = [
     "boost::pfr::detail::fields_count_dispatch_impl",
+]
+
+[[pfr.guard]]
+if     = "!defined(_MSC_VER)"
+reason = '''
+boost/pfr/detail/core17.hpp excludes the structured-bindings compile-time
+self-check helpers under _MSC_VER.
+'''
+names  = [
+    "boost::pfr::detail::do_not_define_std_tuple_size_for_me",
+    "boost::pfr::detail::do_structured_bindings_work",
 ]
 
 # --------------------------------------------------------------------------
@@ -3147,6 +3232,23 @@ names  = [  # any :: segment
     "to_chars_simd_char_constants",
     "to_chars_simd_constants",
     "to_chars_simd_core",
+]
+
+[[uuid.guard]]
+if     = "defined(BOOST_UUID_USE_SSE2) || defined(BOOST_UUID_USE_RISCV_V)"
+reason = '''
+Boost.UUID 1.93.0 includes boost/uuid/detail/type_list.hpp and declares
+char_code_info / order_char_codes only in the SSE2 (x86) and RISC-V V
+from_chars implementations; arm64 takes the scalar path.
+'''
+names  = [
+    "boost::uuids::detail::char_code_info",
+    "boost::uuids::detail::elem_at",
+    "boost::uuids::detail::order_char_codes",
+    "boost::uuids::detail::push_front",
+    "boost::uuids::detail::sort",
+    "boost::uuids::detail::sort_insert",
+    "boost::uuids::detail::type_list",
 ]
 
 [[uuid.guard]]

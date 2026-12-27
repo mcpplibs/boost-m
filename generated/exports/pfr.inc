@@ -68,9 +68,17 @@ export namespace boost { namespace pfr { namespace detail {
   using boost::pfr::detail::comp_ne_detector_msvc_helper;
   using boost::pfr::detail::compute_hash;
   using boost::pfr::detail::core_name_skip;
+#if !defined(_MSC_VER)
+  // boost/pfr/detail/core17.hpp excludes the structured-bindings compile-time
+  // self-check helpers under _MSC_VER.
   using boost::pfr::detail::do_not_define_std_tuple_size_for_me;
+#endif
   using boost::pfr::detail::do_not_use_PFR_with_local_types;
+#if !defined(_MSC_VER)
+  // boost/pfr/detail/core17.hpp excludes the structured-bindings compile-time
+  // self-check helpers under _MSC_VER.
   using boost::pfr::detail::do_structured_bindings_work;
+#endif
   using boost::pfr::detail::enable_comp_base_t;
   using boost::pfr::detail::enable_eq_comp_t;
   using boost::pfr::detail::enable_ge_comp_t;

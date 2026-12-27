@@ -29,7 +29,10 @@ headers added in Boost 1.93.0 so both libraries share a single `boost::int128`
 definition without ODR collisions. `int128.patch` promotes
 `BOOST_INT128_INLINE_CONSTEXPR` to `inline constexpr` under C++17+.
 `serialization.patch` dropped `codecvt_null.{hpp,cpp}` (upstream switched to
-`BOOST_WARCHIVE_DECL`), and `math.patch` dropped `constants.hpp` and
+`BOOST_WARCHIVE_DECL`) and fixes `boost/archive/iterators/istream_iterator.hpp`
+initializing `Elem m_current_value` with `NULL` (ill-formed on musl libc where
+`NULL` is `nullptr`, now instantiated by `remove_whitespace`'s new `m_end`
+member in 1.93.0), and `math.patch` dropped `constants.hpp` and
 `lambert_w_lookup_table.ipp` (upstream switched to `BOOST_MATH_INLINE_CONSTEXPR`).
 `safe_numerics.patch` also names the formerly anonymous namespace around
 `legal_overload_impl` in `safe_base_operations.hpp` as `legal_overload_detail`
