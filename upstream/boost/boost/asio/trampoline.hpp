@@ -278,11 +278,11 @@ public:
    */
   bool running_in_this_thread() const noexcept;
 
-#if !defined(GENERATING_DOCUMENTATION)
+#if !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
 private:
   friend struct BOOST_ASIO_VERSIONED_NAME(require_fn)::impl;
   friend struct BOOST_ASIO_VERSIONED_NAME(prefer_fn)::impl;
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif // !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
 
   /// Obtain an executor with the @c blocking.possibly property.
   /**
@@ -385,13 +385,13 @@ private:
       > = 0) const
     noexcept(is_nothrow_prefer<const Executor&, Property>::value);
 
-#if !defined(GENERATING_DOCUMENTATION)
+#if !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
 private:
   friend struct BOOST_ASIO_VERSIONED_NAME(query_fn)::impl;
   friend struct boost::asio::execution::detail::blocking_t<0>;
   friend struct boost::asio::execution::detail::relationship_t<0>;
   friend struct boost::asio::execution::detail::inline_exception_handling_t<0>;
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif // !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
 
   /// Query the current value of the @c blocking property.
   /**

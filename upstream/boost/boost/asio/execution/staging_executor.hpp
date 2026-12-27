@@ -1123,12 +1123,12 @@ public:
   }
 #endif // defined(GENERATING_DOCUMENTATION)
 
-#if !defined(GENERATING_DOCUMENTATION)
+#if !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
 private:
   friend struct BOOST_ASIO_VERSIONED_NAME(query_fn)::impl;
   friend struct boost::asio::execution::detail::blocking_t<0>;
   friend struct boost::asio::execution::detail::relationship_t<0>;
-#endif // !defined(GENERATING_DOCUMENTATION)
+#endif // !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
 
   /// Query the recorded @c blocking property.
   /**
