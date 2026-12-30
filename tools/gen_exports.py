@@ -100,6 +100,9 @@ class Policy:
     [<lib>.deps]        add / remove / reason — module edge corrections
     [<lib>.facade]      omit-imports / reason — .deps edges src/<lib>.cppm
                         cannot `export import` (checked by check_facade)
+    [[<lib>.drop-import]] module / reason — module this library intentionally
+                        stopped `export import`ing (e.g. after splitting an
+                        aggregate module; checked by tools/ci/check_reachable.py)
     [[unreachable]]     reason / names = {name: [lib, ...]} — names an
                         importer of those modules could once spell and no
                         longer can (checked by tools/ci/check_reachable.py)
@@ -159,6 +162,9 @@ class Policy:
 
     def facade_omit_imports(self, lib):
         return list(self.lib(lib).get("facade", {}).get("omit-imports", ()))
+
+    def drop_imports(self, lib):
+        return list(self.lib(lib).get("drop-import", ()))
 
     def unreachable(self):
         return list(self.data.get("unreachable", ()))
@@ -1289,7 +1295,8 @@ def merge_body_edges(out_dir, order, body_edges, policy):
         for line in p.read_text(encoding="utf-8").splitlines():
             line = line.split("#", 1)[0].strip()
             if line.startswith(bc.MODULE_PREFIX + "."):
-                edges.add(line[len(bc.MODULE_PREFIX) + 1 :])
+                dep = bc.lib_from_module(line)
+                edges.add(dep if dep is not None else line[len(bc.MODULE_PREFIX) + 1 :])
         graph[p.stem] = edges
 
     def reachable(src, dst):
@@ -1320,7 +1327,7 @@ def merge_body_edges(out_dir, order, body_edges, policy):
             added.setdefault(lib, {})[home] = len(body_edges[lib][home])
     for lib, homes in added.items():
         p = deps_dir / (lib + ".deps")
-        lines = sorted(bc.MODULE_PREFIX + "." + h for h in graph[lib])
+        lines = sorted(bc.module_name(h) for h in graph[lib])
         p.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         print(
             "  body-dep {}: +{} ({})".format(
@@ -1489,7 +1496,7 @@ def emit_inc(
     dfile = gen / (lib + ".deps")
     if deps:
         dfile.write_text(
-            "\n".join(bc.MODULE_PREFIX + "." + d for d in deps) + "\n",
+            "\n".join(sorted(bc.module_name(d) for d in deps)) + "\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -1525,9 +1532,10 @@ def emit_cppm(lib, out_dir, gfm_headers):
         if deps.exists()
         else []
     )
-    lines = [f"// {bc.MODULE_PREFIX}.{lib} — module facade", "module;"]
+    mod = bc.module_name(lib)
+    lines = [f"// {mod} — module facade", "module;"]
     lines += [f"#include <{h.relative_to(bc.DEPS).as_posix()}>" for h in gfm_headers]
-    lines += ["", f"export module {bc.MODULE_PREFIX}.{lib};", ""]
+    lines += ["", f"export module {mod};", ""]
     if imports:
         lines += [f"export import {i};" for i in imports] + [""]
     lines += [f'#include "../generated/exports/{lib}.inc"', ""]
@@ -1593,7 +1601,7 @@ def check_facade(
             "list was not generated from"
         )
     imported = set(_EXPORT_IMPORT.findall(body))
-    omit = {bc.MODULE_PREFIX + "." + d for d in omit_imports}
+    omit = {bc.module_name(d) for d in omit_imports}
     for dep in sorted(set(deps) - imported - omit):
         problems.append(
             f"src/{lib}.cppm lacks `export import {dep};` (a .deps edge; "
@@ -1630,6 +1638,30 @@ def unreachable_entries(policy, libs):
                     errors.append(f"policy unreachable {name}: '{lib}' is listed twice")
                 seen.add((lib, name))
                 entries.append((lib, "unreachable", name, "", reason))
+    return entries, errors
+
+
+def drop_import_entries(policy, libs):
+    """(skipped entries, errors) of per-library `drop-import` rules: modules a
+    library intentionally stopped `export import`ing (for instance, narrowing
+    an import from a split aggregate to one of its sub-modules)."""
+    entries, errors, seen = [], [], set()
+    for lib in libs:
+        for rule in policy.drop_imports(lib):
+            reason = rule.get("reason", "").strip()
+            mod = rule.get("module", "").strip()
+            if not reason:
+                errors.append(f"policy {lib}.drop-import: an entry has no reason")
+            if not mod or mod not in libs:
+                errors.append(
+                    f"policy {lib}.drop-import: unknown module '{mod}'"
+                )
+            if (lib, mod) in seen:
+                errors.append(
+                    f"policy {lib}.drop-import: '{mod}' is listed twice"
+                )
+            seen.add((lib, mod))
+            entries.append((lib, "drop-import", mod, "", reason))
     return entries, errors
 
 
@@ -1974,6 +2006,9 @@ def generate(args, out):
         )
 
     skipped, errors = unreachable_entries(policy, bc.TARGET_LIBS)
+    di_entries, di_errors = drop_import_entries(policy, bc.TARGET_LIBS)
+    skipped += di_entries
+    errors += di_errors
     if errors:
         for e in errors:
             print(f"error: {e}", file=sys.stderr)
@@ -2007,7 +2042,11 @@ def generate(args, out):
             # shape first-wins ownership downstream, so replay them.
             if lib in old_libs:
                 summary[lib] = old_libs[lib]
-            skipped += [e for e in old_skipped if e[0] == lib and e[1] != "unreachable"]
+            skipped += [
+                e
+                for e in old_skipped
+                if e[0] == lib and e[1] not in ("unreachable", "drop-import")
+            ]
             if hit:
                 for usr, owner in sk["claims"]:
                     claimed.setdefault(usr, owner)
@@ -2157,17 +2196,21 @@ def generate(args, out):
                 json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8"
             )
 
-    # Hand-written modules (version, macros) have no bundle; their import
-    # edges are declared in the policy so generated/ holds generated files only.
+    # Hand-written modules (numeric aggregate, version, macros) have no bundle;
+    # their import edges are declared in the policy so generated/ holds
+    # generated files only.
     for lib in bc.LIBS_SPECIAL:
         if args.libs and lib not in args.libs:
             continue
-        add = sorted(policy.deps(lib).get("add", ()))
+        incfile = out / "generated" / "exports" / (lib + ".inc")
+        if incfile.exists():
+            incfile.unlink()
+        add = sorted(policy.deps(lib).get("add", ()), key=bc.module_name)
         dfile = out / "generated" / "exports" / (lib + ".deps")
         if add:
             dfile.parent.mkdir(parents=True, exist_ok=True)
             dfile.write_text(
-                "".join(bc.MODULE_PREFIX + "." + d + "\n" for d in add),
+                "".join(bc.module_name(d) + "\n" for d in add),
                 encoding="utf-8",
                 newline="\n",
             )

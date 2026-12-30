@@ -307,6 +307,26 @@ class ManifestRenderTest(unittest.TestCase):
                 '  default = "backend-asio-b"\n'
             )
 
+    def test_numeric_sublib_feature_and_module_names(self):
+        self.assertEqual(gf.feature_name("numeric_conversion"), "numeric-conversion")
+        self.assertEqual(gf.feature_name("numeric_interval"), "interval")
+        self.assertEqual(gf.feature_name("numeric_odeint"), "odeint")
+        self.assertEqual(gf.feature_name("numeric_ublas"), "ublas")
+        self.assertEqual(gf.feature_name("numeric"), "numeric")
+        self.assertEqual(
+            gf.module_name("numeric_odeint"), "mcpplibs.mwrap.boost.numeric.odeint"
+        )
+        self.assertEqual(
+            gf.bc.lib_from_module("mcpplibs.mwrap.boost.numeric.odeint"),
+            "numeric_odeint",
+        )
+        mlst = gf.render_modules_lst().splitlines()
+        self.assertIn("numeric-conversion\tnumeric.conversion", mlst)
+        self.assertIn("interval\tnumeric.interval", mlst)
+        self.assertIn("odeint\tnumeric.odeint", mlst)
+        self.assertIn("ublas\tnumeric.ublas", mlst)
+        self.assertIn("numeric\tnumeric", mlst)
+
     def test_repo_committed_manifest_and_backend_owned(self):
         owned = gf.load_backend_owned()
         self.assertEqual(

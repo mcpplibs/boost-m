@@ -11,6 +11,11 @@ generated/meta/skipped.txt, the record of the export policy's decisions:
 
     <module> drop <name>              the policy drops the export
     <module> unreachable <name>       the policy's [[unreachable]] says why
+    <module> drop-import <dep>        the module intentionally stopped
+                                      `export import`ing <dep> (e.g. after
+                                      splitting an aggregate); covers names
+                                      inherited solely from <dep> while <dep>
+                                      still reaches them
     <module> skip-directive <ns> using <target>, ...
                                       explains <ns>::X while the module still
                                       reaches <target>::X: the spelling
@@ -109,6 +114,7 @@ def read_tree(rev):
 _NAMESPACE = re.compile(r"namespace\s+(?:inline\s+)?([\w:]+)\s*\{")
 _USING = re.compile(r"(?:export\s+)?using\s+(?!namespace\b)([^;]+);")
 _NS_ALIAS = re.compile(r"namespace\s+(\w+)\s*=")
+_EXPORT_MODULE = re.compile(r"^\s*export\s+module\s+([\w.]+)\s*;", re.MULTILINE)
 _EXPORT_IMPORT = re.compile(r"^\s*export\s+import\s+([\w.]+)\s*;", re.MULTILINE)
 
 
@@ -151,24 +157,31 @@ def exported_names(text):
 class Surface:
     """What importers reach at one tree.
 
-    own[lib]      names lib's export list declares
-    imports[lib]  modules lib `export import`s
-    reach[lib]    own names of lib and of everything it imports"""
+    own[lib]                names lib's export list declares
+    imports[lib]            module stems lib directly `export import`s
+    transitive_imports[lib] module stems lib transitively `export import`s
+    reach[lib]              own names of lib and of everything it imports"""
 
     def __init__(self, tree):
         self.own, self.imports = {}, {}
+        raw_imports, mod_to_stem = {}, {}
         for path, text in tree.items():
             stem = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
             if path.endswith(".inc"):
                 self.own[stem] = exported_names(text)
             else:
+                mod = _EXPORT_MODULE.search(text)
+                if mod and mod.group(1).startswith(MODULE_PREFIX):
+                    mod_to_stem[mod.group(1)[len(MODULE_PREFIX) :]] = stem
                 body = text.partition("export module ")[2]
-                self.imports[stem] = {
+                raw_imports[stem] = {
                     m[len(MODULE_PREFIX) :]
                     for m in _EXPORT_IMPORT.findall(body)
                     if m.startswith(MODULE_PREFIX)
                 }
-        self.reach = {}
+        for stem, deps in raw_imports.items():
+            self.imports[stem] = {mod_to_stem.get(m, m) for m in deps}
+        self.reach, self.transitive_imports = {}, {}
         for lib in self.imports:
             names, seen, stack = set(), set(), [lib]
             while stack:
@@ -179,6 +192,7 @@ class Surface:
                 names |= self.own.get(x, set())
                 stack.extend(self.imports.get(x, ()))
             self.reach[lib] = names
+            self.transitive_imports[lib] = seen - {lib}
 
 
 # ---------------------------------------------------------------------------
@@ -192,6 +206,7 @@ class Explanations:
     def __init__(self, text):
         self.names = {}  # (lib, name) -> action
         self.directives = {}  # lib -> {namespace: [target, ...]}
+        self.dropped_imports = {}  # lib -> {dep, ...}
         for line in text.splitlines():
             if not line or line.startswith("#"):
                 continue
@@ -199,6 +214,8 @@ class Explanations:
             lib, action, rest = head.split(" ", 2)
             if action in ("drop", "unreachable"):
                 self.names[lib, rest] = action
+            elif action == "drop-import":
+                self.dropped_imports.setdefault(lib, set()).add(rest.strip())
             elif action == "skip-directive":
                 ns, _, targets = rest.partition(" using ")
                 self.directives.setdefault(lib, {})[ns] = [
@@ -209,16 +226,27 @@ class Explanations:
         if (lib, name) in self.names:
             return True
         reach = surface.reach.get(lib, ())
-        for ns, targets in self.directives.get(lib, {}).items():
-            if not name.startswith(ns + "::"):
-                continue
-            rest = name[len(ns) + 2 :]
-            if any(t + "::" + rest in reach for t in targets):
-                return True
+        # Check skip-directives declared on lib or any module lib transitively
+        # re-exports (e.g. an aggregate facade re-exporting a split sub-module):
+        # still requires the target spelling to remain reachable from lib.
+        directive_owners = (lib, *surface.transitive_imports.get(lib, ()))
+        for owner in directive_owners:
+            for ns, targets in self.directives.get(owner, {}).items():
+                if not name.startswith(ns + "::"):
+                    continue
+                rest = name[len(ns) + 2 :]
+                if any(t + "::" + rest in reach for t in targets):
+                    return True
         return False
 
+    def explains_dropped_import(self, lib, deps):
+        """True when every base import that still carries the lost name is
+        declared in lib's `drop-import` rules."""
+        allowed = self.dropped_imports.get(lib)
+        return bool(deps) and bool(allowed) and set(deps) <= allowed
+
     def stale(self, surface):
-        """`unreachable` entries the tree contradicts."""
+        """`unreachable` / `drop-import` entries the tree contradicts."""
         out = []
         for (lib, name), action in sorted(self.names.items()):
             if action != "unreachable":
@@ -227,6 +255,14 @@ class Explanations:
                 out.append(f"{lib}: no such module")
             elif name in surface.reach[lib]:
                 out.append(f"{lib} reaches {name}")
+        for lib, deps in sorted(self.dropped_imports.items()):
+            for dep in sorted(deps):
+                if lib not in surface.reach:
+                    out.append(f"{lib}: no such module")
+                elif dep not in surface.reach:
+                    out.append(f"{lib} drop-import {dep}: no such module")
+                elif dep in surface.imports.get(lib, ()):
+                    out.append(f"{lib} still imports {dep}")
         return out
 
 
@@ -243,6 +279,7 @@ def unexplained(base, now, explanations, removed=()):
             # A name inherited only from imports that lost it too is reported
             # for (or explained by) those modules.
             why = None
+            still_has_deps = []
             if name in base.own.get(lib, ()):
                 why = ""
             else:
@@ -251,12 +288,17 @@ def unexplained(base, now, explanations, removed=()):
                         continue
                     if dep not in now.reach:
                         why = f"came from {dep}, which is gone"
+                        still_has_deps = []
+                        break
                     elif name in now.reach[dep]:
-                        why = f"{dep} still has it but is no longer imported"
-                    else:
-                        continue
-                    break
-            if why is not None and not explanations.explains(lib, name, now):
+                        if why is None:
+                            why = f"{dep} still has it but is no longer imported"
+                        still_has_deps.append(dep)
+            if (
+                why is not None
+                and not explanations.explains(lib, name, now)
+                and not explanations.explains_dropped_import(lib, still_has_deps)
+            ):
                 out.append((lib, name, why))
     return out
 

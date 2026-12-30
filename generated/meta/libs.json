@@ -3719,7 +3719,7 @@
   "boost/nowide/utf8_codecvt.hpp",
   "boost/nowide/windows.hpp"
  ],
- "numeric": [
+ "numeric_conversion": [
   "boost/numeric/conversion/bounds.hpp",
   "boost/numeric/conversion/cast.hpp",
   "boost/numeric/conversion/conversion_traits.hpp",
@@ -3732,7 +3732,9 @@
   "boost/numeric/conversion/sign_mixture.hpp",
   "boost/numeric/conversion/sign_mixture_enum.hpp",
   "boost/numeric/conversion/udt_builtin_mixture.hpp",
-  "boost/numeric/conversion/udt_builtin_mixture_enum.hpp",
+  "boost/numeric/conversion/udt_builtin_mixture_enum.hpp"
+ ],
+ "numeric_interval": [
   "boost/numeric/interval.hpp",
   "boost/numeric/interval/arith.hpp",
   "boost/numeric/interval/arith2.hpp",
@@ -3757,7 +3759,9 @@
   "boost/numeric/interval/rounding.hpp",
   "boost/numeric/interval/transc.hpp",
   "boost/numeric/interval/utility.hpp",
-  "boost/numeric/interval/utility_fwd.hpp",
+  "boost/numeric/interval/utility_fwd.hpp"
+ ],
+ "numeric_odeint": [
   "boost/numeric/odeint.hpp",
   "boost/numeric/odeint/algebra/algebra_dispatcher.hpp",
   "boost/numeric/odeint/algebra/array_algebra.hpp",
@@ -3856,7 +3860,9 @@
   "boost/numeric/odeint/util/ublas_wrapper.hpp",
   "boost/numeric/odeint/util/unit_helper.hpp",
   "boost/numeric/odeint/util/unwrap_reference.hpp",
-  "boost/numeric/odeint/version.hpp",
+  "boost/numeric/odeint/version.hpp"
+ ],
+ "numeric_ublas": [
   "boost/numeric/ublas/assignment.hpp",
   "boost/numeric/ublas/banded.hpp",
   "boost/numeric/ublas/blas.hpp",
