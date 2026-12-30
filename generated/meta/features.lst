@@ -113,8 +113,12 @@ hana
 interprocess
 mqtt5
 multiprecision
-numeric
+numeric-conversion
+interval
+odeint
+ublas
 polygon
 qvm
+numeric
 version
 macros

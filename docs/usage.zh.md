@@ -126,11 +126,22 @@ static_assert(mcpplibs::mwrap::boost::macros::BOOST_VERSION == raw_version);
 
 | 特征 | 作用 |
 |---|---|
-| `all-modules` | 全部 118 个模块条目（117 个库接口 + `macros`）；不含 `log`，不含 `unit-test-framework` |
+| `all-modules` | 全部 122 个模块条目（121 个库接口 + `macros`）；不含 `log`，不含 `unit-test-framework` |
 | `macros`、`version` | 映射模块及其薄重导出 |
+| `numeric-conversion`、`interval`、`odeint`、`ublas`、`numeric` | 拆分后的 Boost.Numeric 子库（`mcpplibs.mwrap.boost.numeric.{conversion,interval,odeint,ublas}`）与向后兼容的 `numeric` 聚合门面 |
 | `backend-log-avx2`、`backend-log-ssse3` | 构建期的 Boost.Log dump 实现，仅限 x86_64，每条轴各择其一 |
 | `backend-asio-none`、`backend-asio-openssl`、`backend-asio-wolfssl` | Asio SSL/TLS 后端，默认无 SSL/TLS |
 | `backend-regex-none`、`backend-regex-icu` | Regex Unicode 后端，默认无 ICU |
+
+对于 Boost 官方文档中的独立库、但头文件挂在共同父目录（`boost/numeric/<sublib>/...`）下的子库，特征名采用官方库名，模块名沿用头文件层级：
+
+| 特征 | 模块名 | 上游头文件 |
+|---|---|---|
+| `numeric-conversion` | `mcpplibs.mwrap.boost.numeric.conversion` | `boost/numeric/conversion/**` |
+| `interval` | `mcpplibs.mwrap.boost.numeric.interval` | `boost/numeric/interval/**`、`boost/numeric/interval.hpp` |
+| `odeint` | `mcpplibs.mwrap.boost.numeric.odeint` | `boost/numeric/odeint/**`、`boost/numeric/odeint.hpp` |
+| `ublas` | `mcpplibs.mwrap.boost.numeric.ublas` | `boost/numeric/ublas/**` |
+| `numeric` | `mcpplibs.mwrap.boost.numeric` | 向后兼容聚合门面（`export import` 上述四个子模块） |
 
 库特征在各依赖边上可累加。启用某特征会追加其 `implies` 闭包，因此选中一个库时，拉取的正好是该库接口所导入的内容。后端互斥组在父库特征激活且存在成员请求或默认值时选择一个成员。
 

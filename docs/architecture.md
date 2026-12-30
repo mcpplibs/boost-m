@@ -10,7 +10,7 @@ C++23 module layer makes them importable while preserving the upstream API.
 The wrapper does not re-implement Boost, does not relocate its entities into a
 new namespace, and does not link a second Boost implementation.
 
-- 117 library module interfaces + the root module + the macro mapping module.
+- 121 library module interfaces + the root module + the macro mapping module.
 - 22 pure include-only libraries and 2 compiled include-only features (`log`,
   `unit-test-framework`): consumed by header, listed in [usage.md](usage.md).
 - 11 libraries need external toolchains/SDKs and are not declared.
@@ -198,6 +198,7 @@ written reason and applied by the generator, never patched into its output:
 | `[[<lib>.extra]]` | verbatim declarations (the gcc `extern template` vtable workarounds) |
 | `[[<lib>.republish]]` | the namespace holds `using namespace <target>;` for another library's namespace: every name that library exports directly in `<target>` is re-exported through it, optionally under `if` (`boost::dll::fs` follows `boost::filesystem`) |
 | `[[<lib>.skip-directive]]` | the namespace's `using namespace X;` is an implementation convenience, not a public spelling (`namespace ublas { namespace detail { using namespace boost::numeric::ublas; } }`): it is not followed, and the reason is recorded |
+| `[[<lib>.drop-import]]` | a module `<lib>` intentionally stopped `export import`ing (for instance, narrowing an import from a split aggregate to one of its sub-modules), with the reason; see `check_reachable.py` in §5.4 |
 | `[[unreachable]]` | names importers of the listed modules could once spell and no longer can (a Boost.MPL name several modules exported by accident), with the reason; see `check_reachable.py` in §5.4 |
 | `add` | names no collector reaches (body-only or ADL-only references) |
 | `gmf`, `defines`, `facade-includes` | the bundle's include set and macros; facade-only includes |
@@ -221,7 +222,8 @@ generator change, not as an unexplained API change.
   reaches (the module's own list plus everything it `export import`s) with a
   pinned baseline revision and, in CI, with the base of the change. A name that
   went must be explained in `skipped.txt` by the module it went from: a `drop`,
-  an `unreachable`, or a `skip-directive` whose target still has the name.
+  an `unreachable`, a `drop-import` whose dropped module still reaches the name,
+  or a `skip-directive` whose target still has the name.
   `unreachable` entries for a name the module does reach are rejected. Byte-identical
   output (`--check`) says nothing about this: a name can be lost by a change the
   generator reproduces exactly.
@@ -243,7 +245,7 @@ generator change, not as an unexplained API change.
   with `tomllib`. Feature names are kebab-case; `implies` lists feature names
   (never internal keys), derived from each interface's `export import` lines
   plus the generated body edges. `modules.lst` is the feature → module map
-  `build.mcpp` reads; `all-modules` expands to the 118 module entries.
+  `build.mcpp` reads; `all-modules` expands to the 122 module entries.
 - `gen_audit.py` reports internal-linkage functions, anonymous-namespace
   entities and explicit specializations per library from the same AST; its
   report is reviewed with the committed tree, not treated as "not public API".
@@ -283,7 +285,7 @@ The module TUs, the library TUs and raw-header consumers share one configuration
   differences follow upstream: Boost.uBLAS's tensor `BOOST_UBLAS_INLINE` ordering
   is corrected by `patches/numeric.patch` (it is ill-formed when the macro expands
   to `inline`), and the checked-build-only `same_impl_ex` export is guarded by
-  the `numeric` rule of `tools/export_policy.toml`.
+  the `numeric_ublas` rule of `tools/export_policy.toml`.
 
 The same `upstream/boost` tree feeds the interfaces, the library TUs and raw
 header consumption. One Boost implementation per program: there is no

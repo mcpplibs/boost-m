@@ -14,11 +14,13 @@ export import mcpplibs.mwrap.boost.assert;
 export import mcpplibs.mwrap.boost.core;
 export import mcpplibs.mwrap.boost.io;
 export import mcpplibs.mwrap.boost.iterator;
-export import mcpplibs.mwrap.boost.numeric;
+export import mcpplibs.mwrap.boost.lexical_cast;
+export import mcpplibs.mwrap.boost.numeric.conversion;
 export import mcpplibs.mwrap.boost.smart_ptr;
 export import mcpplibs.mwrap.boost.throw_exception;
 export import mcpplibs.mwrap.boost.tokenizer;
 export import mcpplibs.mwrap.boost.type_traits;
+export import mcpplibs.mwrap.boost.winapi;
 
 #include "../generated/exports/date_time.inc"
 

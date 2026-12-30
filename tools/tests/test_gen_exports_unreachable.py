@@ -59,6 +59,7 @@ class UnreachableTests(unittest.TestCase):
 class SkippedFileTests(unittest.TestCase):
     ENTRIES: ClassVar = [
         ("core", "drop", "boost::size", "", "ambiguous"),
+        ("date_time", "drop-import", "numeric", "", "narrowed"),
         ("heap", "unreachable", "boost::mpl::lambda", "", "MPL"),
         ("json", "guard", "boost::json::x", "defined(A)", "reason"),
         (
@@ -83,6 +84,36 @@ class SkippedFileTests(unittest.TestCase):
             "boost::other, boost::ublas -- helpers\n",
             text,
         )
+        self.assertIn("date_time drop-import numeric -- narrowed\n", text)
+
+    def test_drop_import_validation(self):
+        pol = gen_exports.Policy(
+            {
+                "date_time": {
+                    "drop-import": [
+                        {"module": "numeric", "reason": "narrowed"},
+                    ]
+                }
+            }
+        )
+        entries, errors = gen_exports.drop_import_entries(pol, ["date_time", "numeric"])
+        self.assertEqual(errors, [])
+        self.assertEqual(
+            entries, [("date_time", "drop-import", "numeric", "", "narrowed")]
+        )
+        bad = gen_exports.Policy(
+            {
+                "date_time": {
+                    "drop-import": [
+                        {"module": "missing", "reason": ""},
+                        {"module": "numeric", "reason": "r"},
+                        {"module": "numeric", "reason": "r2"},
+                    ]
+                }
+            }
+        )
+        _, bad_errors = gen_exports.drop_import_entries(bad, ["date_time", "numeric"])
+        self.assertEqual(len(bad_errors), 3, bad_errors)
 
 
 if __name__ == "__main__":

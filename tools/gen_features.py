@@ -88,10 +88,19 @@ COMPILED_INCLUDE_ONLY = list(bc.LIBS_COMPILED_INCLUDE_ONLY)
 MODULE_PREFIX = "mcpplibs.mwrap.boost"
 
 # mwrap feature names are lowercase kebab-case; the module suffix keeps the
-# upstream grouping spelling (underscores). `test` is the one internal key whose
-# feature does not follow the mechanical rule: it is the upstream CMake target
-# name boost_unit_test_framework, and it has no module (compiled include-only).
-FEATURE_NAME_OVERRIDE = {"test": "unit-test-framework"}
+# upstream grouping spelling (underscores or dots for nested sub-libraries).
+# Overrides align features with official Boost library/target names:
+# - `test`: upstream CMake target boost_unit_test_framework (compiled include-only)
+# - `numeric_{interval,odeint,ublas}`: standalone official Boost libraries whose
+#   headers live under boost/numeric/<name>/ (numeric_conversion keeps
+#   `numeric-conversion` to match its official name and avoid colliding with
+#   the top-level `conversion` library).
+FEATURE_NAME_OVERRIDE = {
+    "test": "unit-test-framework",
+    "numeric_interval": "interval",
+    "numeric_odeint": "odeint",
+    "numeric_ublas": "ublas",
+}
 
 
 def feature_name(lib):
@@ -103,7 +112,7 @@ def module_name(lib):
     """Full module name of a module-bearing library, else ''."""
     if lib in COMPILED_INCLUDE_ONLY:
         return ""
-    return MODULE_PREFIX + "." + lib
+    return bc.module_name(lib)
 
 
 # No `default` feature: most consumers name the libraries they import, so a
@@ -245,7 +254,7 @@ EXTRA_IMPLIES = {
         "iterator",
         "move",
         "mp11",
-        "numeric",
+        "numeric_conversion",
         "optional",
         "property_tree",
         "range",
@@ -614,11 +623,13 @@ def deps_of(lib):
     if not p.exists():
         return set()
     prefix = MODULE_PREFIX + "."
-    return {
-        line.strip()[len(prefix) :]
-        for line in p.read_text(encoding="utf-8").splitlines()
-        if line.strip().startswith(prefix)
-    }
+    out = set()
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith(prefix):
+            dep = bc.lib_from_module(line)
+            out.add(dep if dep is not None else line[len(prefix) :])
+    return out
 
 
 def module_imports(lib):
@@ -634,7 +645,8 @@ def module_imports(lib):
             continue
         name = line.split(None, -1)[-1].rstrip(";")
         if name.startswith(prefix):
-            out.add(name[len(prefix) :])
+            dep = bc.lib_from_module(name)
+            out.add(dep if dep is not None else name[len(prefix) :])
     return out
 
 
@@ -739,7 +751,7 @@ def render_modules_lst():
     features (log, unit-test-framework) are absent because they have no CMI."""
     return (
         "\n".join(
-            f"{feature_name(lib)}\t{lib}"
+            f"{feature_name(lib)}\t{bc.module_suffix(lib)}"
             for lib in LIBS
             if lib not in COMPILED_INCLUDE_ONLY
         )

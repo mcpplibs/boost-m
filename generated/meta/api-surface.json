@@ -13,7 +13,6 @@
  "libraries": {
   "accumulators": {
    "deps": [
-    "array",
     "assert",
     "circular_buffer",
     "concept_check",
@@ -21,7 +20,8 @@
     "core",
     "iterator",
     "mp11",
-    "numeric",
+    "numeric_conversion",
+    "numeric_ublas",
     "type_traits",
     "utility"
    ],
@@ -234,7 +234,7 @@
     "type_traits",
     "utility"
    ],
-   "exported": 192,
+   "exported": 197,
    "gmf": [
     "boost/bimap.hpp",
     "boost/bimap/container_adaptor/support/iterator_facade_converters.hpp",
@@ -510,7 +510,7 @@
     "type_traits",
     "utility"
    ],
-   "exported": 173,
+   "exported": 176,
    "gmf": [
     "boost/contract/assert.hpp",
     "boost/contract/base_types.hpp",
@@ -628,11 +628,13 @@
     "core",
     "io",
     "iterator",
-    "numeric",
+    "lexical_cast",
+    "numeric_conversion",
     "smart_ptr",
     "throw_exception",
     "tokenizer",
-    "type_traits"
+    "type_traits",
+    "winapi"
    ],
    "exported": 391,
    "gmf": [
@@ -957,7 +959,7 @@
     "mp11",
     "multi_index",
     "multiprecision",
-    "numeric",
+    "numeric_conversion",
     "optional",
     "property_map",
     "property_tree",
@@ -972,7 +974,7 @@
     "utility",
     "version"
    ],
-   "exported": 3070,
+   "exported": 3130,
    "gmf": [
     "boost/graph/adj_list_serialize.hpp",
     "boost/graph/adjacency_list_io.hpp",
@@ -1071,7 +1073,7 @@
     "core",
     "type_traits"
    ],
-   "exported": 1046,
+   "exported": 1054,
    "gmf": [
     "boost/hana.hpp",
     "boost/hana/experimental/printable.hpp",
@@ -1681,20 +1683,13 @@
     "boost/nowide/stat.hpp"
    ]
   },
-  "numeric": {
+  "numeric_conversion": {
    "deps": [
     "assert",
-    "concept_check",
     "config",
-    "core",
-    "iterator",
-    "math",
-    "range",
-    "serialization",
-    "type_traits",
-    "utility"
+    "type_traits"
    ],
-   "exported": 1115,
+   "exported": 117,
    "gmf": [
     "boost/numeric/conversion/bounds.hpp",
     "boost/numeric/conversion/cast.hpp",
@@ -1704,10 +1699,37 @@
     "boost/numeric/conversion/sign_mixture.hpp",
     "boost/numeric/conversion/sign_mixture_enum.hpp",
     "boost/numeric/conversion/udt_builtin_mixture.hpp",
-    "boost/numeric/conversion/udt_builtin_mixture_enum.hpp",
+    "boost/numeric/conversion/udt_builtin_mixture_enum.hpp"
+   ]
+  },
+  "numeric_interval": {
+   "deps": [
+    "config",
+    "logic"
+   ],
+   "exported": 147,
+   "gmf": [
+    "boost/numeric/interval.hpp",
+    "boost/numeric/interval/compare/tribool.hpp",
     "boost/numeric/interval/ext/integer.hpp",
     "boost/numeric/interval/io.hpp",
-    "boost/numeric/interval/limits.hpp",
+    "boost/numeric/interval/limits.hpp"
+   ]
+  },
+  "numeric_odeint": {
+   "deps": [
+    "assert",
+    "concept_check",
+    "config",
+    "core",
+    "math",
+    "numeric_ublas",
+    "range",
+    "type_traits",
+    "utility"
+   ],
+   "exported": 346,
+   "gmf": [
     "boost/numeric/odeint.hpp",
     "boost/numeric/odeint/algebra/fusion_algebra_dispatcher.hpp",
     "boost/numeric/odeint/external/openmp/openmp_nested_algebra.hpp",
@@ -1723,7 +1745,21 @@
     "boost/numeric/odeint/iterator/times_time_iterator.hpp",
     "boost/numeric/odeint/tools/traits.hpp",
     "boost/numeric/odeint/util/split.hpp",
-    "boost/numeric/odeint/util/split_adaptor.hpp",
+    "boost/numeric/odeint/util/split_adaptor.hpp"
+   ]
+  },
+  "numeric_ublas": {
+   "deps": [
+    "config",
+    "core",
+    "iterator",
+    "range",
+    "serialization",
+    "type_traits",
+    "utility"
+   ],
+   "exported": 488,
+   "gmf": [
     "boost/numeric/ublas/assignment.hpp",
     "boost/numeric/ublas/banded.hpp",
     "boost/numeric/ublas/blas.hpp",
@@ -1731,6 +1767,7 @@
     "boost/numeric/ublas/experimental/sparse_view.hpp",
     "boost/numeric/ublas/hermitian.hpp",
     "boost/numeric/ublas/io.hpp",
+    "boost/numeric/ublas/lu.hpp",
     "boost/numeric/ublas/matrix_vector.hpp",
     "boost/numeric/ublas/operation_blocked.hpp",
     "boost/numeric/ublas/operation_sparse.hpp",
@@ -1890,7 +1927,7 @@
     "utility",
     "winapi"
    ],
-   "exported": 471,
+   "exported": 525,
    "gmf": [
     "boost/process.hpp",
     "boost/process/cstring_ref.hpp",
@@ -2561,7 +2598,7 @@
     "math",
     "type_traits"
    ],
-   "exported": 1156,
+   "exported": 1152,
    "gmf": [
     "boost/units/base_units/angle/arcminute.hpp",
     "boost/units/base_units/angle/arcsecond.hpp",

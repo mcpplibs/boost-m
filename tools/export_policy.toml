@@ -326,6 +326,15 @@ names  = [
     "boost::proto::detail::template_arity_impl2",
 ]
 
+[[graph.drop-import]]
+module = "numeric"
+reason = '''
+numeric was split into numeric.conversion, numeric.interval, numeric.odeint
+and numeric.ublas (with numeric retained as a compatibility aggregate facade).
+graph only uses <boost/numeric/conversion/cast.hpp> and now imports
+mcpplibs.mwrap.boost.numeric.conversion instead of the full numeric aggregate.
+'''
+
 [geometry]
 # The computed set minus geometries/adapted/boost_fusion.hpp. That header
 # adapts every Fusion sequence as a point; other headers of the set
@@ -1004,6 +1013,23 @@ accumulators::impl::X is spelled upstream only for impl's own accumulator
 templates, which are exported directly; none goes through the directive.
 '''
 
+[accumulators.deps]
+add    = ["numeric_ublas"]
+reason = '''
+The std_vector_tag specialization of numeric::functional::outer_product in
+accumulators/statistics/covariance.hpp exposes ublas::matrix as its result_type.
+'''
+
+[[accumulators.drop-import]]
+module = "numeric"
+reason = '''
+numeric was split into numeric.conversion, numeric.interval, numeric.odeint
+and numeric.ublas (with numeric retained as a compatibility aggregate facade).
+accumulators uses numeric/conversion and numeric/ublas and now imports those
+sub-modules directly instead of the full numeric aggregate (dropping odeint,
+math, units, multi_array, etc.).
+'''
+
 # --------------------------------------------------------------------------
 # regex
 
@@ -1424,6 +1450,17 @@ names  = [  # any :: segment
     "time_from_ftime",
     "from_ftime",
 ]
+
+[[date_time.drop-import]]
+module = "numeric"
+reason = '''
+numeric was split into numeric.conversion, numeric.interval, numeric.odeint
+and numeric.ublas (with numeric retained as a compatibility aggregate facade).
+date_time only includes <boost/numeric/conversion/cast.hpp> and now imports
+mcpplibs.mwrap.boost.numeric.conversion instead of the full numeric aggregate,
+breaking the transitive dependency on odeint, ublas, math, units, serialization
+and multi_array.
+'''
 
 # --------------------------------------------------------------------------
 # decimal
@@ -2131,9 +2168,51 @@ names  = [
 ]
 
 # --------------------------------------------------------------------------
-# numeric
+# numeric (compatibility aggregate facade + split sub-libraries)
 
-[[numeric.skip-directive]]
+[numeric.deps]
+# Hand-written aggregate facade (src/numeric.cppm): re-exports the four split
+# sub-libraries for backwards compatibility (one entity, one export owner).
+add = [
+    "numeric_conversion",
+    "numeric_interval",
+    "numeric_odeint",
+    "numeric_ublas",
+]
+
+[[numeric.drop-import]]
+module = "multi_array"
+reason = '''
+src/numeric.cppm carried a legacy hand-written `export import` of multi_array
+that was never in generated/exports/numeric.deps. odeint's
+util/multi_array_adaption.hpp only specializes traits for boost::multi_array;
+consumers using boost::multi_array import mcpplibs.mwrap.boost.multi_array
+directly.
+'''
+
+[[numeric.drop-import]]
+module = "units"
+reason = '''
+src/numeric.cppm carried a legacy hand-written `export import` of units that
+was never in generated/exports/numeric.deps. odeint's util/unit_helper.hpp
+only specializes traits for boost::units::quantity; consumers using
+boost::units import mcpplibs.mwrap.boost.units directly.
+'''
+
+[[numeric_interval.guard]]
+if     = "defined(BOOST_NUMERIC_INTERVAL_DETAIL_C99SUB_ROUNDING_CONTROL_HPP)"
+reason = '''
+boost/numeric/interval/hw_rounding.hpp selects detail/c99_rounding_control.hpp
+(which includes c99sub_rounding_control.hpp) on targets defining __x86_64__ or
+falling back to C99 fenv, whereas native MSVC (_M_X64 / _M_IX86 without
+__x86_64__) selects detail/x86_rounding_control.hpp (msvc_rounding_control)
+and never declares detail::c99_rounding_control.
+'''
+names  = [
+    "boost::numeric::interval_lib::detail::c99_rounding_control",
+]
+
+[[numeric_ublas.skip-directive]]
 namespace = "boost::numeric::ublas::detail"
 reason    = '''
 boost/numeric/ublas/matrix.hpp and triangular.hpp open `namespace detail {
@@ -2146,7 +2225,7 @@ boost::numeric::ublas under detail (356 names, reachable from 15 modules,
 before #1).
 '''
 
-[[numeric.guard]]
+[[numeric_ublas.guard]]
 if     = "!defined(NDEBUG) && !defined(BOOST_UBLAS_NDEBUG)"
 reason = '''
 Boost.uBLAS declares same_impl_ex only when size checks are on; a release
@@ -3119,7 +3198,6 @@ that does includes the <boost/mpl/...> header.
 "boost::mpl::order_impl"          = ["poly_collection"]
 "boost::mpl::pop_front"           = ["iterator"]
 "boost::mpl::prior"               = ["functional", "iterator", "numeric"]
-"boost::mpl::vector"              = ["bimap"]
 
 [[unreachable]]
 reason = '''
@@ -3192,3 +3270,175 @@ import (docs/usage.md §6, tests/geometry/examples_core_geometries_6.cpp).
 "boost::geometry::fusion_adapt_detail::is_fusion_sequence" = ["geometry"]
 "boost::mpl::aux::next_if"                                 = ["geometry"]
 "boost::mpl::count_if"                                     = ["geometry"]
+
+[[unreachable]]
+reason = '''
+Boost.MPL is include-only (docs/usage.md §2.3): no module owns its names.
+After splitting numeric, numeric_conversion runs earlier than units in
+topological order and claims these MPL arithmetic metafunctions first; a
+program that spells them includes the <boost/mpl/...> header.
+'''
+
+[unreachable.names]
+"boost::mpl::multiplies" = ["units"]
+"boost::mpl::times"      = ["units"]
+"boost::mpl::times_impl" = ["units"]
+"boost::mpl::times_tag"  = ["units"]
+
+[[unreachable]]
+reason = '''
+Boost.Spirit is include-only (docs/usage.md §2.3): no module owns its names.
+serialization claims these Spirit.Classic names; wave previously reached them
+only by accident through thread -> date_time -> numeric -> serialization. After
+splitting numeric, date_time imports numeric.conversion only; a program that
+spells them includes <boost/spirit/include/classic.hpp>.
+'''
+
+[unreachable.names]
+"boost::spirit::classic::chlit"          = ["wave"]
+"boost::spirit::classic::parser"         = ["wave"]
+"boost::spirit::classic::parser_context" = ["wave"]
+"boost::spirit::classic::strlit"         = ["wave"]
+
+[[unreachable]]
+reason = '''
+Boost.Fusion, Boost.MPL and Boost.FunctionTypes are include-only
+(docs/usage.md §2.3): no module owns their names. Before splitting numeric, the
+monolithic numeric module ran before date_time in topological order and claimed
+these names first; now numeric.odeint runs after bimap, contract, graph, hana
+and process, which claim them first. A program that spells them includes the
+corresponding upstream header.
+'''
+
+[unreachable.names]
+"boost::function_types::is_member_function_pointer"  = ["numeric"]
+"boost::fusion::any"                                 = ["numeric"]
+"boost::fusion::as_vector"                           = ["numeric"]
+"boost::fusion::detail::all_references"              = ["numeric"]
+"boost::fusion::detail::any"                         = ["numeric"]
+"boost::fusion::detail::as_vector"                   = ["numeric"]
+"boost::fusion::detail::as_vector_impl"              = ["numeric"]
+"boost::fusion::detail::at_key_impl"                 = ["numeric"]
+"boost::fusion::detail::barrier::as_vector"          = ["numeric"]
+"boost::fusion::detail::barrier::as_vector_impl"     = ["numeric"]
+"boost::fusion::detail::best_distance"               = ["numeric"]
+"boost::fusion::detail::build_flatten_view_iterator" = ["numeric"]
+"boost::fusion::detail::default_distance"            = ["numeric"]
+"boost::fusion::detail::delimiter_in"                = ["numeric"]
+"boost::fusion::detail::delimiter_out"               = ["numeric"]
+"boost::fusion::detail::endpoints"                   = ["numeric"]
+"boost::fusion::detail::get_endpoint"                = ["numeric"]
+"boost::fusion::detail::get_xalloc_index"            = ["numeric"]
+"boost::fusion::detail::it_reverse_fold"             = ["numeric"]
+"boost::fusion::detail::linear_any"                  = ["numeric"]
+"boost::fusion::detail::make_descent_cons"           = ["numeric"]
+"boost::fusion::detail::min_size"                    = ["numeric"]
+"boost::fusion::detail::operator<<"                  = ["numeric"]
+"boost::fusion::detail::operator>>"                  = ["numeric"]
+"boost::fusion::detail::poly_advance"                = ["numeric"]
+"boost::fusion::detail::poly_at"                     = ["numeric"]
+"boost::fusion::detail::poly_begin"                  = ["numeric"]
+"boost::fusion::detail::poly_deref"                  = ["numeric"]
+"boost::fusion::detail::poly_min"                    = ["numeric"]
+"boost::fusion::detail::poly_next"                   = ["numeric"]
+"boost::fusion::detail::poly_prior"                  = ["numeric"]
+"boost::fusion::detail::poly_value_at"               = ["numeric"]
+"boost::fusion::detail::poly_value_of"               = ["numeric"]
+"boost::fusion::detail::print_sequence"              = ["numeric"]
+"boost::fusion::detail::print_sequence_loop"         = ["numeric"]
+"boost::fusion::detail::read_sequence"               = ["numeric"]
+"boost::fusion::detail::read_sequence_loop"          = ["numeric"]
+"boost::fusion::detail::result_of_it_reverse_fold"   = ["numeric"]
+"boost::fusion::detail::result_of_reverse_fold"      = ["numeric"]
+"boost::fusion::detail::result_of_segmented_find_if" = ["numeric"]
+"boost::fusion::detail::reverse_fold"                = ["numeric"]
+"boost::fusion::detail::seek_descent"                = ["numeric"]
+"boost::fusion::detail::segmented_find_if_fun"       = ["numeric"]
+"boost::fusion::detail::seq_ref_size"                = ["numeric"]
+"boost::fusion::detail::sequence_less"               = ["numeric"]
+"boost::fusion::detail::stream_data"                 = ["numeric"]
+"boost::fusion::detail::string_ios_manip"            = ["numeric"]
+"boost::fusion::detail::swap"                        = ["numeric"]
+"boost::fusion::detail::tuple_close_tag"             = ["numeric"]
+"boost::fusion::detail::tuple_close_type"            = ["numeric"]
+"boost::fusion::detail::tuple_delimiter_tag"         = ["numeric"]
+"boost::fusion::detail::tuple_delimiter_type"        = ["numeric"]
+"boost::fusion::detail::tuple_open_tag"              = ["numeric"]
+"boost::fusion::detail::tuple_open_type"             = ["numeric"]
+"boost::fusion::detail::unrolled_any"                = ["numeric"]
+"boost::fusion::detail::unused_only"                 = ["numeric"]
+"boost::fusion::detail::value_at_key_impl"           = ["numeric"]
+"boost::fusion::detail::zip_iterators_equal"         = ["numeric"]
+"boost::fusion::detail::zip_view_iterator_distance"  = ["numeric"]
+"boost::fusion::extension::equal_to"                 = ["numeric"]
+"boost::fusion::extension::size"                     = ["numeric"]
+"boost::fusion::filter_if"                           = ["numeric"]
+"boost::fusion::filter_iterator"                     = ["numeric"]
+"boost::fusion::filter_view"                         = ["numeric"]
+"boost::fusion::filter_view_iterator_tag"            = ["numeric"]
+"boost::fusion::filter_view_tag"                     = ["numeric"]
+"boost::fusion::flatten_view"                        = ["numeric"]
+"boost::fusion::flatten_view_iterator"               = ["numeric"]
+"boost::fusion::flatten_view_iterator_tag"           = ["numeric"]
+"boost::fusion::flatten_view_tag"                    = ["numeric"]
+"boost::fusion::greater"                             = ["numeric"]
+"boost::fusion::greater_equal"                       = ["numeric"]
+"boost::fusion::in"                                  = ["numeric"]
+"boost::fusion::less"                                = ["numeric"]
+"boost::fusion::less_equal"                          = ["numeric"]
+"boost::fusion::make_vector"                         = ["numeric"]
+"boost::fusion::not_equal_to"                        = ["numeric"]
+"boost::fusion::operator<"                           = ["numeric"]
+"boost::fusion::operator<<"                          = ["numeric"]
+"boost::fusion::operator<="                          = ["numeric"]
+"boost::fusion::operator>"                           = ["numeric"]
+"boost::fusion::operator>="                          = ["numeric"]
+"boost::fusion::operator>>"                          = ["numeric"]
+"boost::fusion::operators::operator!="               = ["numeric"]
+"boost::fusion::operators::operator<"                = ["numeric"]
+"boost::fusion::operators::operator<<"               = ["numeric"]
+"boost::fusion::operators::operator<="               = ["numeric"]
+"boost::fusion::operators::operator>"                = ["numeric"]
+"boost::fusion::operators::operator>="               = ["numeric"]
+"boost::fusion::operators::operator>>"               = ["numeric"]
+"boost::fusion::out"                                 = ["numeric"]
+"boost::fusion::random_access_iterator_tag"          = ["numeric"]
+"boost::fusion::remove"                              = ["numeric"]
+"boost::fusion::result_of::any"                      = ["numeric"]
+"boost::fusion::result_of::as_vector"                = ["numeric"]
+"boost::fusion::result_of::filter_if"                = ["numeric"]
+"boost::fusion::result_of::make_vector"              = ["numeric"]
+"boost::fusion::result_of::remove"                   = ["numeric"]
+"boost::fusion::result_of::reverse_fold"             = ["numeric"]
+"boost::fusion::result_of::swap"                     = ["numeric"]
+"boost::fusion::reverse_fold"                        = ["numeric"]
+"boost::fusion::reverse_view"                        = ["numeric"]
+"boost::fusion::reverse_view_iterator"               = ["numeric"]
+"boost::fusion::reverse_view_iterator_tag"           = ["numeric"]
+"boost::fusion::reverse_view_tag"                    = ["numeric"]
+"boost::fusion::sequence_facade"                     = ["numeric"]
+"boost::fusion::swap"                                = ["numeric"]
+"boost::fusion::tuple_close"                         = ["numeric"]
+"boost::fusion::tuple_delimiter"                     = ["numeric"]
+"boost::fusion::tuple_open"                          = ["numeric"]
+"boost::fusion::unused_type"                         = ["numeric"]
+"boost::fusion::zip_view"                            = ["numeric"]
+"boost::fusion::zip_view_iterator"                   = ["numeric"]
+"boost::fusion::zip_view_iterator_tag"               = ["numeric"]
+"boost::fusion::zip_view_tag"                        = ["numeric"]
+"boost::mpl::aux::copy_impl"                         = ["numeric"]
+"boost::mpl::aux::for_each_impl"                     = ["numeric"]
+"boost::mpl::aux::reverse_copy_impl"                 = ["numeric"]
+"boost::mpl::aux::sel_iter"                          = ["numeric"]
+"boost::mpl::aux::transform_iter"                    = ["numeric"]
+"boost::mpl::aux::unpack_args_impl"                  = ["numeric"]
+"boost::mpl::aux::unwrap"                            = ["numeric"]
+"boost::mpl::copy"                                   = ["numeric"]
+"boost::mpl::for_each"                               = ["numeric"]
+"boost::mpl::reverse_copy"                           = ["numeric"]
+"boost::mpl::single_view"                            = ["numeric"]
+"boost::mpl::transform_view"                         = ["numeric"]
+"boost::mpl::unpack_args"                            = ["numeric"]
+"boost::mpl::vector"                                 = ["numeric"]
+"boost::mpl::zip_iterator"                           = ["numeric"]
+"boost::mpl::zip_view"                               = ["numeric"]
