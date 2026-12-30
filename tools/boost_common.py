@@ -330,9 +330,8 @@ _SUFFIX_TO_LIB = {module_suffix(lib): lib for lib in TARGET_LIBS}
 
 def lib_from_module(mod: str) -> str | None:
     """Map a full module name or suffix back to its internal TARGET_LIBS key."""
-    prefix = MODULE_PREFIX + "."
-    suffix = mod[len(prefix) :] if mod.startswith(prefix) else mod
-    return _SUFFIX_TO_LIB.get(suffix)
+    return _SUFFIX_TO_LIB.get(mod.removeprefix(MODULE_PREFIX + "."))
+
 
 # Public headers the prefix rules (boost/<lib>/** minus detail/, boost/<lib>.hpp)
 # do not see. Paths are relative to boost/.

@@ -2192,6 +2192,19 @@ only specializes traits for boost::units::quantity; consumers using
 boost::units import mcpplibs.mwrap.boost.units directly.
 '''
 
+[[numeric_interval.guard]]
+if     = "defined(BOOST_NUMERIC_INTERVAL_DETAIL_C99SUB_ROUNDING_CONTROL_HPP)"
+reason = '''
+boost/numeric/interval/hw_rounding.hpp selects detail/c99_rounding_control.hpp
+(which includes c99sub_rounding_control.hpp) on targets defining __x86_64__ or
+falling back to C99 fenv, whereas native MSVC (_M_X64 / _M_IX86 without
+__x86_64__) selects detail/x86_rounding_control.hpp (msvc_rounding_control)
+and never declares detail::c99_rounding_control.
+'''
+names  = [
+    "boost::numeric::interval_lib::detail::c99_rounding_control",
+]
+
 [[numeric_ublas.skip-directive]]
 namespace = "boost::numeric::ublas::detail"
 reason    = '''

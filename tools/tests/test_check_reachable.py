@@ -287,15 +287,13 @@ class SplitSublibTests(unittest.TestCase):
             {
                 "generated/exports/numeric_conversion.inc": inc("boost::numeric::cast"),
                 "src/numeric_conversion.cppm": (
-                    "module;\n"
-                    "export module mcpplibs.mwrap.boost.numeric.conversion;\n"
+                    "module;\nexport module mcpplibs.mwrap.boost.numeric.conversion;\n"
                 ),
                 "generated/exports/numeric_ublas.inc": inc(
                     "boost::numeric::ublas::matrix"
                 ),
                 "src/numeric_ublas.cppm": (
-                    "module;\n"
-                    "export module mcpplibs.mwrap.boost.numeric.ublas;\n"
+                    "module;\nexport module mcpplibs.mwrap.boost.numeric.ublas;\n"
                 ),
                 "src/numeric.cppm": (
                     "export module mcpplibs.mwrap.boost.numeric;\n"
@@ -334,9 +332,7 @@ class SplitSublibTests(unittest.TestCase):
             b=(["boost::own"], ["a"]),
         )
         now = surface(a=(["boost::a"], []), b=([], []))
-        lost = cr.unexplained(
-            base, now, cr.Explanations("b drop-import a -- narrowed")
-        )
+        lost = cr.unexplained(base, now, cr.Explanations("b drop-import a -- narrowed"))
         self.assertEqual(lost, [("b", "boost::own", "")])
 
 

@@ -156,7 +156,14 @@ export namespace boost { namespace numeric { namespace interval_lib { namespace 
 }}}}
 
 export namespace boost { namespace numeric { namespace interval_lib { namespace detail {
+#if defined(BOOST_NUMERIC_INTERVAL_DETAIL_C99SUB_ROUNDING_CONTROL_HPP)
+  // boost/numeric/interval/hw_rounding.hpp selects detail/c99_rounding_control.hpp
+  // (which includes c99sub_rounding_control.hpp) on targets defining __x86_64__ or
+  // falling back to C99 fenv, whereas native MSVC (_M_X64 / _M_IX86 without
+  // __x86_64__) selects detail/x86_rounding_control.hpp (msvc_rounding_control)
+  // and never declares detail::c99_rounding_control.
   using boost::numeric::interval_lib::detail::c99_rounding_control;
+#endif
   using boost::numeric::interval_lib::detail::div_negative;
   using boost::numeric::interval_lib::detail::div_non_zero;
   using boost::numeric::interval_lib::detail::div_positive;

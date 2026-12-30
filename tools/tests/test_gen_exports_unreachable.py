@@ -96,9 +96,7 @@ class SkippedFileTests(unittest.TestCase):
                 }
             }
         )
-        entries, errors = gen_exports.drop_import_entries(
-            pol, ["date_time", "numeric"]
-        )
+        entries, errors = gen_exports.drop_import_entries(pol, ["date_time", "numeric"])
         self.assertEqual(errors, [])
         self.assertEqual(
             entries, [("date_time", "drop-import", "numeric", "", "narrowed")]

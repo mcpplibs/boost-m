@@ -1653,13 +1653,9 @@ def drop_import_entries(policy, libs):
             if not reason:
                 errors.append(f"policy {lib}.drop-import: an entry has no reason")
             if not mod or mod not in libs:
-                errors.append(
-                    f"policy {lib}.drop-import: unknown module '{mod}'"
-                )
+                errors.append(f"policy {lib}.drop-import: unknown module '{mod}'")
             if (lib, mod) in seen:
-                errors.append(
-                    f"policy {lib}.drop-import: '{mod}' is listed twice"
-                )
+                errors.append(f"policy {lib}.drop-import: '{mod}' is listed twice")
             seen.add((lib, mod))
             entries.append((lib, "drop-import", mod, "", reason))
     return entries, errors
