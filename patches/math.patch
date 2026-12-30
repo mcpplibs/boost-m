@@ -385,3 +385,21 @@ index 9f1b488e..ff18274d 100644
  { // Fukushima G array of z values for integral K, (Fukushima Gk) g[0] (k = -1) = 1 ... g[64] = -1.0264389699511303e-26.
    static_cast<lookup_t>(-3.6787944117144232159552377016146086745e-01L),
    static_cast<lookup_t>(-2.7067056647322538378799898994496880682e-01L), static_cast<lookup_t>(-1.4936120510359182893802724695018532990e-01L), static_cast<lookup_t>(-7.3262555554936721174872085092964968848e-02L), static_cast<lookup_t>(-3.3689734995427335483180242115742121244e-02L),
+diff --git a/upstream/boost/boost/math/cstdfloat/cstdfloat_cmath.hpp b/upstream/boost/boost/math/cstdfloat/cstdfloat_cmath.hpp
+index ae5af191..df27c8b5 100644
+--- a/upstream/boost/boost/math/cstdfloat/cstdfloat_cmath.hpp
++++ b/upstream/boost/boost/math/cstdfloat/cstdfloat_cmath.hpp
+@@ -851,7 +851,12 @@ namespace std
+    using boost::math::cstdfloat::detail::frexp;
+    using boost::math::cstdfloat::detail::fabs;
+ 
+-#if !(defined(_GLIBCXX_USE_FLOAT128) && defined(__GNUC__) && (__GNUC__ >= 7))
++// boost-m vendored edit: detect libstdc++ >= 7 via _GLIBCXX_RELEASE so Clang
++// (which reports __GNUC__ == 4) + modern libstdc++ under -std=c++23 does not
++// inject a conflicting std::abs(__float128) using-declaration.
++#if !(defined(_GLIBCXX_USE_FLOAT128) && \
++      ((defined(_GLIBCXX_RELEASE) && (_GLIBCXX_RELEASE >= 7)) || \
++       (!defined(_GLIBCXX_RELEASE) && defined(__GNUC__) && (__GNUC__ >= 7))))
+ #if (defined(__clang__) && !(!defined(__STRICT_ANSI__) && defined(_GLIBCXX_USE_FLOAT128))) || (__GNUC__ <= 6 && !defined(__clang__)) 
+    // workaround for clang using libstdc++ and old GCC
+    using boost::math::cstdfloat::detail::abs;

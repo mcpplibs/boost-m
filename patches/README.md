@@ -87,6 +87,14 @@ that type's `exp` has a narrower range than the type (musl's 113-bit
 the last little node; its weight becomes NaN at a node of 0, which the cosine
 loop (unlike the sine one) accepts, so every estimate is NaN. The loop now
 stops at a non-finite weight; the true weight there has already underflowed.
+The fourth change fixes `cstdfloat/cstdfloat_cmath.hpp` for Clang + modern
+libstdc++ (e.g. `clice` parsing a GCC 16 + libstdc++ 16 compile database under
+`-std=c++23`): upstream gated its `namespace std { using ...::detail::abs; }`
+workaround on `__GNUC__ >= 7`, which Clang reports as `4` regardless of the
+libstdc++ version, conflicting with libstdc++'s own `std::abs(__float128)`. The
+guard now checks `_GLIBCXX_RELEASE >= 7` first (falling back to `__GNUC__ >= 7`
+when `_GLIBCXX_RELEASE` is absent), keeping float128 enabled without requiring
+consumers to pass `-DBOOST_MATH_DISABLE_FLOAT128`.
 
 `variant.patch` works around a gcc 16.1 internal compiler error:
 `boost/variant/detail/has_result_type.hpp` declares its `no` type as a

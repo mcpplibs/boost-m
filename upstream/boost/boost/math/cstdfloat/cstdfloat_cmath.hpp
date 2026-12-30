@@ -851,7 +851,12 @@ namespace std
    using boost::math::cstdfloat::detail::frexp;
    using boost::math::cstdfloat::detail::fabs;
 
-#if !(defined(_GLIBCXX_USE_FLOAT128) && defined(__GNUC__) && (__GNUC__ >= 7))
+// boost-m vendored edit: detect libstdc++ >= 7 via _GLIBCXX_RELEASE so Clang
+// (which reports __GNUC__ == 4) + modern libstdc++ under -std=c++23 does not
+// inject a conflicting std::abs(__float128) using-declaration.
+#if !(defined(_GLIBCXX_USE_FLOAT128) && \
+      ((defined(_GLIBCXX_RELEASE) && (_GLIBCXX_RELEASE >= 7)) || \
+       (!defined(_GLIBCXX_RELEASE) && defined(__GNUC__) && (__GNUC__ >= 7))))
 #if (defined(__clang__) && !(!defined(__STRICT_ANSI__) && defined(_GLIBCXX_USE_FLOAT128))) || (__GNUC__ <= 6 && !defined(__clang__)) 
    // workaround for clang using libstdc++ and old GCC
    using boost::math::cstdfloat::detail::abs;
