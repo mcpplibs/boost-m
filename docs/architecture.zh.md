@@ -1,7 +1,7 @@
 # 架构
 
-> `mcpplibs.mwrap.boost@1.92.0` · [English](architecture.md) · 简体中文
-> 消费者指南：[usage.zh.md](usage.zh.md)
+> `mcpplibs.mwrap.boost@1.92.0.1` · [English](architecture.md) · 简体中文
+> 消费者指南：[usage.zh.md](usage.zh.md) · 更新日志：[CHANGELOG.zh.md](../CHANGELOG.zh.md)
 
 ## 1. 本仓库是什么
 
@@ -31,7 +31,7 @@ boost-m/
 ├── generated/meta/              api-surface.json, skipped.txt, lists/maps build.mcpp reads
 ├── templates/                   basic (default) and lib templates
 ├── tests/                       one standalone program per file; tests/<lib>/ for the hardened libraries
-├── examples/                    basic, git-dep, profiles consumers
+├── examples/                    basic, git-dep, profiles, mutex-groups consumers
 ├── tools/                       import, generation (+ export_policy.toml), audit, packaging, CI, test ports
 └── docs/
 ```
@@ -93,9 +93,10 @@ export import :closure;
 mcpp 在解析阶段处理门控后端互斥组并拒绝冲突请求。`build.mcpp` 在扫描模块图之前
 校验两个 Log dump 后端的 x86_64 架构限制。
 
-已知的聚合限制会如实报告而非隐藏：在 GCC 下闭包会排除
-`mcpplibs.mwrap.boost.sort`（聚合重新导出它时触发 BMI ICE）并给出警告；用
-clang 构建整个闭包则可能触及 source-location 限制。
+已知的聚合限制会如实报告而非隐藏：在 GCC 下（聚合重新导出触发 BMI ICE）以及原生
+MSVC 启用 `range` 时（`boost::sort` 函数与命名空间发生 C2757 冲突），闭包会排除
+`mcpplibs.mwrap.boost.sort` 并给出警告；用 clang 构建整个闭包则可能触及
+source-location 限制。
 
 ## 5. 生成链
 
@@ -267,8 +268,12 @@ feature（两种 Boost.Test 形态绝不能链接在一起）。
 
 ## 9. CI 门禁
 
-- 在 Linux x86_64（GCC 16.1、LLVM）、Linux arm64（GCC）、macOS arm64（LLVM）、
-  Windows x86_64（clang-msvc）上执行原生构建 + `mcpp test`。
+- 在 Linux x86_64 与 arm64（GCC 16.1、LLVM 23.1.3）、macOS arm64（LLVM
+  23.1.3）、Windows x86_64（原生 MSVC 14.52、clang-msvc / LLVM 23.1.3）上执行
+  原生构建 + `mcpp test`。根测试通过 `tools/ci/shard_tests.py` 按编译期分片拆分
+  到 A/B 两条腿执行，并由 `coverage-verify` 合并 `linux-gcc-x86_64` 的用例列表。
+- 格式与文档门禁：`check-toml.yml`（Tombi 格式化与 lint）、
+  `check-python.yml`（Ruff 格式化与 lint）以及 `check-docs.yml`。
 - `tests/<lib>/`（34 个库）：官方示例移植成的用例（`examples*.cpp`，输出与 oracle 比对）、
   文档中的代码（`doc*.cpp`、`api*.cpp`）、各定制点上的自定义类型（`custom_types.cpp`），
   以及 `coverage.toml`：1.92.0 发布包中每个示例和文档章节都映射到一个用例或写明理由；

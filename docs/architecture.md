@@ -1,7 +1,7 @@
 # Architecture
 
-> `mcpplibs.mwrap.boost@1.92.0` · English · [简体中文](architecture.zh.md)
-> Consumer guide: [usage.md](usage.md)
+> `mcpplibs.mwrap.boost@1.92.0.1` · English · [简体中文](architecture.zh.md)
+> Consumer guide: [usage.md](usage.md) · Changelog: [CHANGELOG.md](../CHANGELOG.md)
 
 ## 1. What this repository is
 
@@ -32,7 +32,7 @@ boost-m/
 ├── generated/meta/              api-surface.json, skipped.txt, lists/maps build.mcpp reads
 ├── templates/                   basic (default) and lib templates
 ├── tests/                       one standalone program per file; tests/<lib>/ for the hardened libraries
-├── examples/                    basic, git-dep, profiles consumers
+├── examples/                    basic, git-dep, profiles, mutex-groups consumers
 ├── tools/                       import, generation (+ export_policy.toml), audit, packaging, CI, test ports
 └── docs/
 ```
@@ -103,9 +103,11 @@ mcpp resolves the gated backend mutex groups and rejects conflicting requests.
 `build.mcpp` validates the x86_64 architecture requirement of the two Log dump
 backends before the module graph is scanned.
 
-Known aggregate limits are reported, not hidden: under GCC the closure leaves out
-`mcpplibs.mwrap.boost.sort` (BMI ICE when an aggregate re-exports it) and warns;
-a clang build of the whole closure can hit the source-location limit.
+Known aggregate limits are reported, not hidden: under GCC (BMI ICE) and under
+native MSVC when `range` is active (C2757 conflict between function
+`boost::sort` and namespace `boost::sort`), the closure leaves out
+`mcpplibs.mwrap.boost.sort` and warns; a clang build of the whole closure can
+hit the source-location limit.
 
 ## 5. Generation chain
 
@@ -306,8 +308,13 @@ keeps byte-identical notices.
 
 ## 9. CI gates
 
-- Native build + `mcpp test` on Linux x86_64 (GCC 16.1, LLVM), Linux arm64 (GCC),
-  macOS arm64 (LLVM), Windows x86_64 (clang-msvc).
+- Native build + `mcpp test` on Linux x86_64 and arm64 (GCC 16.1, LLVM 23.1.3),
+  macOS arm64 (LLVM 23.1.3), Windows x86_64 (native MSVC 14.52, clang-msvc /
+  LLVM 23.1.3). Root tests are partitioned into two compile-time shards across
+  legs A/B via `tools/ci/shard_tests.py`, with `coverage-verify` merging
+  `linux-gcc-x86_64` listings.
+- Style & document gates: `check-toml.yml` (Tombi format/lint),
+  `check-python.yml` (Ruff format/lint), and `check-docs.yml`.
 - `tests/<lib>/` (34 libraries): the official examples ported as cases with an
   output oracle (`examples*.cpp`), the documentation's code (`doc*.cpp`,
   `api*.cpp`), user types at each customization point (`custom_types.cpp`), and

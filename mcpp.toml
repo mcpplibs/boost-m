@@ -29,7 +29,7 @@
 [package]
 namespace   = "mcpplibs.mwrap"
 name        = "boost"
-version     = "1.92.0"
+version     = "1.92.0.1"
 mcpp        = ">=2026.12.18.1"
 description = "Boost 1.92.0 C++23 named module wrapper — import mcpplibs.mwrap.boost.optional; API spelling unchanged"
 license     = "Apache-2.0"
@@ -39,7 +39,7 @@ platforms   = ["linux", "macos", "windows"]
 
 [package.metadata.mwrap]
 upstream-version = "1.92.0"
-wrapper-revision = 0
+wrapper-revision = 1
 
 [build]
 # --- from mcpp/generated/sources.toml ---

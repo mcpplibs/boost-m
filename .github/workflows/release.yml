@@ -50,6 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#mwrap-}"
+          upstream=$(python3 -c 'import tomllib; print(tomllib.load(open("mcpp.toml", "rb"))["package"]["metadata"]["mwrap"]["upstream-version"])')
           asset="boost-m-${version}.tar.gz"
           git archive --format=tar.gz --prefix="boost-m-${version}/" "$GITHUB_SHA" > "$RUNNER_TEMP/$asset"
           (cd "$RUNNER_TEMP" && sha256sum "$asset" > "$asset.sha256")
@@ -60,4 +61,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/$asset.sha256" \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "boost-m ${version}" \
-            --notes "C++23 named module wrapper for upstream Boost ${version}. The archive contains the vendored Boost tree, the wrapper sources, the generated exports, the tests and the shipped templates; see README.md for the tested platform scope."
+            --notes "C++23 named module wrapper release ${version} for upstream Boost ${upstream}. See CHANGELOG.md for details and README.md for the tested platform scope. The archive contains the vendored Boost tree, the wrapper sources, the generated exports, the tests and the shipped templates."

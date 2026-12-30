@@ -28,7 +28,7 @@
 ## 快速開始
 
 ```sh
-mcpp new boost-app --template mcpplibs.mwrap.boost@1.92.0
+mcpp new boost-app --template mcpplibs.mwrap.boost@1.92.0.1
 cd boost-app
 mcpp run
 ```
@@ -37,7 +37,7 @@ mcpp run
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["optional"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["optional"] }
 ```
 
 ```cpp
@@ -68,11 +68,12 @@ feature 名一律小寫 kebab-case；模組後綴保留 Boost 自己的分組拼
 
 ## 測試與平台
 
-CI 在 Linux x86_64（GCC 16.1 與 LLVM）、Linux arm64（GCC）、macOS arm64（LLVM）與
-Windows x86_64（clang-msvc）上建置並執行。請求不可用的 backend 會明確失敗，不會被靜默跳過。
+CI 在 Linux x86_64 與 arm64（GCC 16.1 與 LLVM 23.1.3）、macOS arm64（LLVM 23.1.3）與
+Windows x86_64（原生 MSVC 14.52 與 clang-msvc）上建置並執行。請求不可用的 backend 會明確失敗，不會被靜默跳過。
 
-兩個彙總限制有明確診斷，不隱藏：GCC 下根模組不重新匯出 `mcpplibs.mwrap.boost.sort`
-（彙總模組重新匯出它會觸發 BMI ICE，可直接單獨 import），clang 建置整份 `all-modules`
+兩個彙總限制有明確診斷，不隱藏：GCC 下（彙總重新匯出觸發 BMI ICE）以及原生 MSVC 且啟用
+`range` 時（與函式 `boost::sort` 發生 C2757 衝突），根模組不重新匯出
+`mcpplibs.mwrap.boost.sort`，可直接單獨 import；clang 建置整份 `all-modules`
 閉包可能觸達 source-location 上限 —— 請按分組 import。純 include-only 庫（巨集 API 與
 受編譯器缺陷影響的庫）列在[使用文件](docs/usage.md)中。
 
@@ -89,7 +90,8 @@ Windows x86_64（clang-msvc）上建置並執行。請求不可用的 backend �
 
 ## 範例與文件
 
-- [範例](examples) —— 彙總模組、明確 feature、profile 三種消費者
+- [更新日誌](CHANGELOG.md)（[简体中文](CHANGELOG.zh.md)） —— 版本演進與破壞性變更
+- [範例](examples) —— 彙總模組、明確 feature、profile 與後端互斥組消費者
 - [使用與 API](docs/usage.md) —— 消費方式、巨集拆分、feature 與平台約定
 - [架構](docs/architecture.md) —— 模組佈局、生成鏈、ABI 與實作歸屬
 

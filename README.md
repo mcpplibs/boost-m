@@ -30,7 +30,7 @@ implementation — no second copy is linked.
 ## Getting started
 
 ```sh
-mcpp new boost-app --template mcpplibs.mwrap.boost@1.92.0
+mcpp new boost-app --template mcpplibs.mwrap.boost@1.92.0.1
 cd boost-app
 mcpp run
 ```
@@ -39,7 +39,7 @@ In an existing project:
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["optional"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["optional"] }
 ```
 
 ```cpp
@@ -72,16 +72,18 @@ in mcpp 2026.12.18.1+, described in [the usage guide](docs/usage.md#42-asio-and-
 
 ## Tests and platforms
 
-CI builds and runs on Linux x86_64 (GCC 16.1 and LLVM), Linux arm64 (GCC),
-macOS arm64 (LLVM) and Windows x86_64 (clang-msvc). Requesting an unsupported
-backend fails explicitly instead of being skipped.
+CI builds and runs on Linux x86_64 and arm64 (GCC 16.1 and LLVM 23.1.3),
+macOS arm64 (LLVM 23.1.3) and Windows x86_64 (native MSVC 14.52 and
+clang-msvc). Requesting an unsupported backend fails explicitly instead of
+being skipped.
 
-Two aggregate limits are documented and diagnosed rather than hidden: on GCC the
-root module leaves out `mcpplibs.mwrap.boost.sort` (BMI ICE when an aggregate
-re-exports it; import it directly), and a clang build of the whole
-`all-modules` closure can hit the source-location limit — import library groups
-instead. Pure include-only libraries (macro APIs, plus libraries with compiler
-defects) are listed in [Usage](docs/usage.md).
+Two aggregate limits are documented and diagnosed rather than hidden: under GCC
+(BMI ICE) and under native MSVC when `range` is active (C2757 conflict with
+`boost::sort`), the root module leaves out `mcpplibs.mwrap.boost.sort` — import
+it directly; and a clang build of the whole `all-modules` closure can hit the
+source-location limit — import library groups instead. Pure include-only
+libraries (macro APIs, plus libraries with compiler defects) are listed in
+[Usage](docs/usage.md).
 
 ## Version maintenance
 
@@ -97,7 +99,8 @@ release; older maintained releases live on `boost-<version>` branches):
 
 ## Examples and documentation
 
-- [Examples](examples) — umbrella-module, explicit-feature and profile consumers
+- [Changelog](CHANGELOG.md) — release history and breaking changes
+- [Examples](examples) — umbrella-module, explicit-feature, profile and backend-mutex consumers
 - [Usage and API](docs/usage.md) — consumption modes, macro split, features, platforms
 - [Architecture](docs/architecture.md) — module layout, generation, ABI and ownership
 

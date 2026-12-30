@@ -1,7 +1,7 @@
 # Usage and API
 
-> `mcpplibs.mwrap.boost@1.92.0` · English · [简体中文](usage.zh.md)
-> Design and generation: [architecture.md](architecture.md)
+> `mcpplibs.mwrap.boost@1.92.0.1` · English · [简体中文](usage.zh.md)
+> Design and generation: [architecture.md](architecture.md) · Changelog: [CHANGELOG.md](../CHANGELOG.md)
 
 Boost 1.92.0 is wrapped as C++23 named modules. Importing a module replaces the
 library's `#include`, and everything the module exports keeps its upstream
@@ -14,16 +14,19 @@ namespace exists only for the macro mappings described below.
 ```toml
 # The libraries you import (their `implies` closure comes along)
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["optional", "json"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["optional", "json"] }
 
 # Everything with a module interface
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["all-modules"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["all-modules"] }
 
 # From the repository at the immutable release tag
 [dependencies]
-mcpplibs.mwrap.boost = { git = "https://github.com/mcpplibs/boost-m", tag = "mwrap-1.92.0", features = ["optional"] }
+mcpplibs.mwrap.boost = { git = "https://github.com/mcpplibs/boost-m", tag = "mwrap-1.92.0.1", features = ["optional"] }
 ```
+
+Starting with `1.92.0.1`, the package has no `default` feature set: list the
+features you import explicitly (`default-features = false` is no longer needed).
 
 Version scheme: the first mwrap release is the upstream version, `1.92.0`. A
 wrapper-only fix appends a revision, `1.92.0.1`, and never publishes `1.92.0.0`
@@ -98,7 +101,7 @@ interface. Enable the feature and include the upstream headers:
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["log"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"] }
 ```
 
 ```cpp
@@ -200,7 +203,7 @@ requests during resolution, and `build.mcpp` restricts both members to x86_64.
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["log"], backend = "log-avx2" }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"], backend = "log-avx2" }
 ```
 
 ### 4.2 Asio and Regex backend selection
@@ -223,7 +226,7 @@ its Unicode data.
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["asio", "regex", "backend-asio-wolfssl", "backend-regex-icu"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["asio", "regex", "backend-asio-wolfssl", "backend-regex-icu"] }
 ```
 
 For a single backend, `backend = "asio-wolfssl"` or `backend = "regex-icu"`
@@ -244,10 +247,11 @@ transitive activation, conflicts and root arbitration.
 
 ## 5. Platforms, ABI and runtime
 
-Verified CI legs: Linux x86_64 with GCC 16.1 and LLVM, Linux arm64 with GCC,
-macOS arm64 with LLVM (Apple linker; lld-macho duplicates a zero-unwind entry),
-Windows x86_64 with clang-msvc. Real MSVC (`cl`), MinGW and external-SDK
-libraries are not claimed.
+Verified CI legs: Linux x86_64 and arm64 with GCC 16.1 and LLVM 23.1.3,
+macOS arm64 with LLVM 23.1.3 (Apple linker; lld-macho duplicates a zero-unwind
+entry), Windows x86_64 with native MSVC 14.52 (`cl.exe`, Windows SDK
+10.0.26100.0) and clang-msvc (LLVM 23.1.3). MinGW and external-SDK libraries
+are not claimed.
 
 Two clang defects affect modules on clang-msvc (llvm 22.1.8 and 23.1.3); both
 are in the importing translation unit, so the package cannot work around them
@@ -287,9 +291,13 @@ BMI. Configurations outside this set must use header-only consumption
 ## 6. Aggregate limits
 
 - GCC 16.1 ICEs while writing the BMI of any module that re-exports
-  `mcpplibs.mwrap.boost.sort` indirectly through the umbrella. The root module
-  leaves `sort` out under GCC and emits a warning; import
-  `mcpplibs.mwrap.boost.sort` directly (allowed and unaffected).
+  `mcpplibs.mwrap.boost.sort` indirectly through the umbrella. Native MSVC
+  likewise rejects re-exporting both `mcpplibs.mwrap.boost.range` (which
+  exports function `boost::sort`) and `mcpplibs.mwrap.boost.sort` (which opens
+  namespace `boost::sort`) in the same aggregate module with C2757. The root
+  module leaves `sort` out under GCC and under MSVC when `range` is active, and
+  emits a warning; import `mcpplibs.mwrap.boost.sort` directly (allowed and
+  unaffected).
 - Clang's 2^31 source-location limit can be reached while building the whole
   `all-modules` closure. Import library groups instead of the umbrella; the
   limit is a compiler boundary, not a package defect.
@@ -328,7 +336,7 @@ BMI. Configurations outside this set must use header-only consumption
 
 | Old | New |
 |---|---|
-| `[dependencies.ZheFeng7110] boost = "1.92.0.0.0.1"` | `[dependencies] mcpplibs.mwrap.boost = { version = "1.92.0", features = [...] }` |
+| `[dependencies.ZheFeng7110] boost = "1.92.0.0.0.1"` | `[dependencies] mcpplibs.mwrap.boost = { version = "1.92.0.1", features = [...] }` |
 | `import boost.optional;` | `import mcpplibs.mwrap.boost.optional;` |
 | `import boost;` | `import mcpplibs.mwrap.boost;` |
 | `features = ["type_traits"]` | `features = ["type-traits"]` |

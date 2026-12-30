@@ -1,7 +1,7 @@
 # 使用与 API
 
-> `mcpplibs.mwrap.boost@1.92.0` · [English](usage.md) · 简体中文
-> 设计与生成链：[architecture.zh.md](architecture.zh.md)
+> `mcpplibs.mwrap.boost@1.92.0.1` · [English](usage.md) · 简体中文
+> 设计与生成链：[architecture.zh.md](architecture.zh.md) · 更新日志：[CHANGELOG.zh.md](../CHANGELOG.zh.md)
 
 Boost 1.92.0 被封装为 C++23 具名模块。导入模块即可替代该库的 `#include`，模块导出的一切保持上游拼写：`boost::optional`、`boost::filesystem::path`、`boost::json::value`、自由运算符、ADL。封装层不新增任何 `mcpplibs::mwrap::boost` 类型——该命名空间仅为下文所述的宏映射而存在。
 
@@ -10,16 +10,18 @@ Boost 1.92.0 被封装为 C++23 具名模块。导入模块即可替代该库的
 ```toml
 # The libraries you import (their `implies` closure comes along)
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["optional", "json"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["optional", "json"] }
 
 # Everything with a module interface
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["all-modules"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["all-modules"] }
 
 # From the repository at the immutable release tag
 [dependencies]
-mcpplibs.mwrap.boost = { git = "https://github.com/mcpplibs/boost-m", tag = "mwrap-1.92.0", features = ["optional"] }
+mcpplibs.mwrap.boost = { git = "https://github.com/mcpplibs/boost-m", tag = "mwrap-1.92.0.1", features = ["optional"] }
 ```
+
+自 `1.92.0.1` 起，本包不再声明 `default` 特性集：请显式列出要导入的特征（不再需要填写 `default-features = false`）。
 
 版本方案：首个 mwrap 版本即上游版本 `1.92.0`。仅涉及封装层的修复追加修订号 `1.92.0.1`，且永不发布 `1.92.0.0`（其排序结果与 `1.92.0` 相同）。仓库标签使用另一套序列 `mwrap-<version>`；旧的 `ZheFeng7110.boost` 版本与标签不再复用。
 
@@ -75,7 +77,7 @@ BOOST_SCOPE_EXIT(void) { /* ... */ } BOOST_SCOPE_EXIT_END
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["log"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"] }
 ```
 
 ```cpp
@@ -151,7 +153,7 @@ static_assert(mcpplibs::mwrap::boost::macros::BOOST_VERSION == raw_version);
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["log"], backend = "log-avx2" }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"], backend = "log-avx2" }
 ```
 
 ### 4.2 Asio 与 Regex 后端选择
@@ -167,7 +169,7 @@ Asio 默认无 TLS 依赖，显式选择 OpenSSL 或 wolfSSL 后才启用 TLS。
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0", features = ["asio", "regex", "backend-asio-wolfssl", "backend-regex-icu"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["asio", "regex", "backend-asio-wolfssl", "backend-regex-icu"] }
 ```
 
 单独选择一个后端时，也可写 `backend = "asio-wolfssl"` 或 `backend = "regex-icu"`。请求成员时须激活其父库特征。显式选择会替换默认成员及其依赖。不同依赖请求同组的不同成员时，mcpp 在解析阶段拒绝构建。根工程可以在依赖声明中使用 `override = true` 仲裁，也可以通过下列表直接裁定传递依赖的特征。
@@ -181,7 +183,7 @@ features = ["backend-asio-openssl", "backend-regex-none"]
 
 ## 5. 平台、ABI 与运行时
 
-已验证的 CI 组合：Linux x86_64 配 GCC 16.1 与 LLVM，Linux arm64 配 GCC，macOS arm64 配 LLVM（Apple 链接器；lld-macho 会重复一条零 unwind 条目），Windows x86_64 配 clang-msvc。真正的 MSVC（`cl`）、MinGW 以及依赖外部 SDK 的库不在承诺范围内。
+已验证的 CI 组合：Linux x86_64 与 arm64 配 GCC 16.1 与 LLVM 23.1.3，macOS arm64 配 LLVM 23.1.3（Apple 链接器；lld-macho 会重复一条零 unwind 条目），Windows x86_64 配原生 MSVC 14.52（`cl.exe`，Windows SDK 10.0.26100.0）与 clang-msvc（LLVM 23.1.3）。MinGW 以及依赖外部 SDK 的库不在承诺范围内。
 
 clang-msvc 上有两个影响模块的 clang 缺陷（llvm 22.1.8 与 23.1.3 均有）。两者都出在导入方的翻译单元里，本包无法替你绕开：
 
@@ -202,7 +204,7 @@ clang-msvc 上有两个影响模块的 clang 缺陷（llvm 22.1.8 与 23.1.3 均
 
 ## 6. 聚合上限
 
-- 当任何模块通过伞模块间接重导出 `mcpplibs.mwrap.boost.sort` 时，GCC 16.1 会在写出其 BMI 的过程中内部错误（ICE）。根模块在 GCC 下会略过 `sort` 并给出警告；请直接导入 `mcpplibs.mwrap.boost.sort`（这是允许的，且不受影响）。
+- 当任何模块通过伞模块间接重导出 `mcpplibs.mwrap.boost.sort` 时，GCC 16.1 会在写出其 BMI 的过程中内部错误（ICE）。原生 MSVC 同样拒绝在同一聚合模块中同时重导出 `mcpplibs.mwrap.boost.range`（导出函数 `boost::sort`）与 `mcpplibs.mwrap.boost.sort`（打开命名空间 `boost::sort`），报 C2757。根模块在 GCC 下以及原生 MSVC 启用 `range` 时会略过 `sort` 并给出警告；请直接导入 `mcpplibs.mwrap.boost.sort`（这是允许的，且不受影响）。
 - 构建整个 `all-modules` 闭包时，可能触及 Clang 的 2^31 源位置上限。此时应改为导入库分组而非伞模块；该上限是编译器的边界，而非包的缺陷。
 - 分组级别的成功并不能证明伞模块闭包可用：`all-modules` 是一个模块集合，而非「每个编译器都能聚合它」的声明。
 - `mcpplibs.mwrap.boost.core` 不导出 `boost::size`（上游 `boost/core/size.hpp` 中的 `using std::size;`）：若导出，它在同时导入 Boost.Range 的每个消费者中都会与 Boost.Range 的 `boost::size` 产生二义。请调用 `std::size`，或导入 `mcpplibs.mwrap.boost.range` 以使用 `boost::size`。
@@ -222,7 +224,7 @@ clang-msvc 上有两个影响模块的 clang 缺陷（llvm 22.1.8 与 23.1.3 均
 
 | 旧 | 新 |
 |---|---|
-| `[dependencies.ZheFeng7110] boost = "1.92.0.0.0.1"` | `[dependencies] mcpplibs.mwrap.boost = { version = "1.92.0", features = [...] }` |
+| `[dependencies.ZheFeng7110] boost = "1.92.0.0.0.1"` | `[dependencies] mcpplibs.mwrap.boost = { version = "1.92.0.1", features = [...] }` |
 | `import boost.optional;` | `import mcpplibs.mwrap.boost.optional;` |
 | `import boost;` | `import mcpplibs.mwrap.boost;` |
 | `features = ["type_traits"]` | `features = ["type-traits"]` |
