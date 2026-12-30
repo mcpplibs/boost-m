@@ -17,6 +17,7 @@ export import mcpplibs.mwrap.boost.core;
 export import mcpplibs.mwrap.boost.iterator;
 export import mcpplibs.mwrap.boost.mp11;
 export import mcpplibs.mwrap.boost.numeric.conversion;
+export import mcpplibs.mwrap.boost.numeric.ublas;
 export import mcpplibs.mwrap.boost.range;
 export import mcpplibs.mwrap.boost.serialization;
 export import mcpplibs.mwrap.boost.type_traits;

@@ -127,7 +127,8 @@ asio / beast / thread / log / process / cobalt / mqtt5
   - `mcpplibs.mwrap.boost.numeric.odeint`（feature: `odeint`）
   - `mcpplibs.mwrap.boost.numeric.ublas`（feature: `ublas`）
 - 保留 `mcpplibs.mwrap.boost.numeric`（feature: `numeric`，移入 `LIBS_SPECIAL`）作为向后兼容的薄聚合门面（`export import` 上述四个子模块），确保既有消费者的 `import mcpplibs.mwrap.boost.numeric;` 与公开符号集不发生破坏性变更。
-- 让 `date_time`、`graph`、`accumulators` 与 `log` 改为仅依赖 `numeric.conversion`（其中 `date_time` 去掉 `numeric` 后 pass-2 正确显式检出自身函数体直接用到的 `lexical_cast` 与 `winapi`；`accumulators` 同步显式补全 `range`/`serialization` 并甩掉 `math`/`units`/`multi-array` 等 14 个模块）。
+- `date_time`、`graph` 与 `log` 仅依赖 Numeric 的 `numeric.conversion` 子模块。`date_time` 去掉 `numeric` 后，pass-2 检出其函数体直接用到的 `lexical_cast` 与 `winapi`。
+- `accumulators` 重导出 `numeric.conversion` 与 `numeric.ublas`，使调用方仍能显式写出协方差计算中向量 `outer_product` 特化的结果类型 `boost::numeric::ublas::matrix`。
 
 **实测闭包缩减与 BMI 体积（基于拆分后 `mcpp.toml` 与 Linux x86_64 GCC 16.2.0 / Clang 23.1.3 实测）**：
 
@@ -141,7 +142,7 @@ asio / beast / thread / log / process / cobalt / mqtt5
 | `cobalt` | 48 | **40**（-8） | `math`, `units`, `serialization`, `multi-array`, `random`, `dynamic-bitset`, `lambda`, `integer`, `numeric` |
 | `log` | 52 | **46**（-6） | `math`, `units`, `multi-array`, `random`, `dynamic-bitset`, `lambda`, `numeric` |
 | `mqtt5` | 49 | **44**（-5） | `math`, `units`, `serialization`, `multi-array`, `lambda`, `numeric` |
-| `accumulators` | 40 | **27**（-13） | `math`, `units`, `multi-array`, `random`, `container`, `intrusive`, `lexical-cast`, `lambda`, `dynamic-bitset`, `numeric` 等 |
+| `accumulators` | 40 | **28**（-12） | `math`, `units`, `multi-array`, `random`, `container`, `intrusive`, `lexical-cast`, `lambda`, `dynamic-bitset`, `numeric` 等 |
 | `graph` | 50 | **48**（-2） | `multi-array`, `units`, `numeric` |
 
 单模块实测 BMI 体积对比：

@@ -13,7 +13,6 @@
  "libraries": {
   "accumulators": {
    "deps": [
-    "array",
     "assert",
     "circular_buffer",
     "concept_check",
@@ -22,8 +21,7 @@
     "iterator",
     "mp11",
     "numeric_conversion",
-    "range",
-    "serialization",
+    "numeric_ublas",
     "type_traits",
     "utility"
    ],

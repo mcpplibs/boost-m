@@ -311,7 +311,7 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   implies = ["assert", "concept-check", "config", "core", "filesystem", "format", "io", "iterator", "mp11", "multi-index", "optional", "pool", "smart-ptr", "thread", "throw-exception", "type-traits", "utility", "version"]
 [features.accumulators]
   sources = ["src/accumulators.cppm"]
-  implies = ["array", "assert", "circular-buffer", "concept-check", "config", "core", "iterator", "mp11", "numeric-conversion", "range", "serialization", "type-traits", "utility"]
+  implies = ["array", "assert", "circular-buffer", "concept-check", "config", "core", "iterator", "mp11", "numeric-conversion", "ublas", "range", "serialization", "type-traits", "utility"]
 [features.asio]
   sources = ["src/asio.cppm"]
   implies = ["align", "assert", "date-time", "smart-ptr", "system", "type-traits"]

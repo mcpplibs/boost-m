@@ -1013,6 +1013,13 @@ accumulators::impl::X is spelled upstream only for impl's own accumulator
 templates, which are exported directly; none goes through the directive.
 '''
 
+[accumulators.deps]
+add = ["numeric_ublas"]
+reason = '''
+The std_vector_tag specialization of numeric::functional::outer_product in
+accumulators/statistics/covariance.hpp exposes ublas::matrix as its result_type.
+'''
+
 [[accumulators.drop-import]]
 module = "numeric"
 reason = '''
