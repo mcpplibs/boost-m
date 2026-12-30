@@ -101,7 +101,15 @@ Similarly, `tools/roots.hpp` (`bracket_root_towards_max` /
 `bracket_root_towards_min`) passed an uninitialized `int e` to `frexp`, which
 leaves `e` untouched on musl libc when the ratio is `±inf` (such as
 `guess / 0` or `max_value / guess` in `inverse_gaussian` quantile); `e` is now
-zero-initialized.
+zero-initialized. Another upstream compatibility fix adjusts
+`cstdfloat/cstdfloat_cmath.hpp` for Clang + modern libstdc++ (e.g. `clice`
+parsing a GCC 16 + libstdc++ 16 compile database under `-std=c++23`): upstream
+gated its `namespace std { using ...::detail::abs; }` workaround on
+`__GNUC__ >= 7`, which Clang reports as `4` regardless of the libstdc++
+version, conflicting with libstdc++'s own `std::abs(__float128)`. The guard now
+checks `_GLIBCXX_RELEASE >= 7` first (falling back to `__GNUC__ >= 7` when
+`_GLIBCXX_RELEASE` is absent), keeping float128 enabled without requiring
+consumers to pass `-DBOOST_MATH_DISABLE_FLOAT128`.
 
 `variant.patch` works around a gcc 16.1 internal compiler error:
 `boost/variant/detail/has_result_type.hpp` declares its `no` type as a

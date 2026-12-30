@@ -298,3 +298,21 @@ index 6854410f..14782cdc 100644
        frexp(guess / min, &e);
        e = abs(e);
        T guess0 = guess;
+diff --git a/upstream/boost/boost/math/cstdfloat/cstdfloat_cmath.hpp b/upstream/boost/boost/math/cstdfloat/cstdfloat_cmath.hpp
+index 850a35ef..a34b5d74 100644
+--- a/upstream/boost/boost/math/cstdfloat/cstdfloat_cmath.hpp
++++ b/upstream/boost/boost/math/cstdfloat/cstdfloat_cmath.hpp
+@@ -847,7 +847,12 @@ namespace std
+    using BOOST_MATH_NAMESPACE::cstdfloat::detail::frexp;
+    using BOOST_MATH_NAMESPACE::cstdfloat::detail::fabs;
+ 
+-#if !(defined(_GLIBCXX_USE_FLOAT128) && defined(__GNUC__) && (__GNUC__ >= 7))
++// boost-m vendored edit: detect libstdc++ >= 7 via _GLIBCXX_RELEASE so Clang
++// (which reports __GNUC__ == 4) + modern libstdc++ under -std=c++23 does not
++// inject a conflicting std::abs(__float128) using-declaration.
++#if !(defined(_GLIBCXX_USE_FLOAT128) && \
++      ((defined(_GLIBCXX_RELEASE) && (_GLIBCXX_RELEASE >= 7)) || \
++       (!defined(_GLIBCXX_RELEASE) && defined(__GNUC__) && (__GNUC__ >= 7))))
+ #if (defined(__clang__) && !(!defined(__STRICT_ANSI__) && defined(_GLIBCXX_USE_FLOAT128))) || (__GNUC__ <= 6 && !defined(__clang__)) 
+    // workaround for clang using libstdc++ and old GCC
+    using BOOST_MATH_NAMESPACE::cstdfloat::detail::abs;

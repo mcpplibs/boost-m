@@ -27,10 +27,11 @@
 - `todos/` 放尚未完成的工作项，它们不是决定的记录。
 - 移动或改名用 `tools/doc-tools/move_record.py`，它同时改写仓库中对该文件的引用。
 
-共 37 篇记录（其中 0 篇已归档），1 项待办。
+共 38 篇记录（其中 0 篇已归档），1 项待办。
 
 ## 进行中
 
+- [Boost.Math `cstdfloat_cmath.hpp` 修复与 `boost-m` 后续模块拆分设计](2026-12-30-math-cstdfloat-and-module-split-design.md) — active
 - [Boost 1.93.0 上游升级全流程日志与标准化复盘](2026-12-27-boost-1.93.0-upgrade-diary-design.md) — active
 - [CI 缓存瘦身、键稳定性与根测试编译期分片设计记录](2026-12-25-ci-cache-optimization-and-test-sharding-design.md) — active
 - [门控互斥特性组（`[feature-mutex-groups.*]`）在 `asio` 与 `regex` 上的封装设计、实测与遗留问题](2026-12-14-feature-mutex-groups-asio-regex-design.md) — active
@@ -63,6 +64,10 @@
 - [不跟随的 using 指令必须声明：策略 `skip-directive`](2026-11-28-skip-directive-design.md) — landed
 - [`boost::dll::fs` 跟随 `boost::filesystem`：策略 `republish`](2026-11-28-dll-fs-republish-design.md) — landed
 
+### modules
+
+- [Boost.Math `cstdfloat_cmath.hpp` 修复与 `boost-m` 后续模块拆分设计](2026-12-30-math-cstdfloat-and-module-split-design.md) — active
+
 ### tests
 
 - [PR #5 第二轮评审的 [nit] 修复：覆盖率按测试程序列出的用例核对](2026-11-21-pr5-review-nits-design.md) — active
@@ -85,6 +90,7 @@
 
 ### 2026-12
 
+- [Boost.Math `cstdfloat_cmath.hpp` 修复与 `boost-m` 后续模块拆分设计](2026-12-30-math-cstdfloat-and-module-split-design.md) — active
 - [Boost 1.93.0 上游升级全流程日志与标准化复盘](2026-12-27-boost-1.93.0-upgrade-diary-design.md) — active
 - [CI 缓存瘦身、键稳定性与根测试编译期分片设计记录](2026-12-25-ci-cache-optimization-and-test-sharding-design.md) — active
 - [门控互斥特性组（`[feature-mutex-groups.*]`）在 `asio` 与 `regex` 上的封装设计、实测与遗留问题](2026-12-14-feature-mutex-groups-asio-regex-design.md) — active
