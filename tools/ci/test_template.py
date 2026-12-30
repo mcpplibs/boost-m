@@ -118,7 +118,9 @@ def install_fixture(home, namespace, name, version):
         )
         + "}}\n"
     )
-    (index / (namespace + "." + name + ".lua")).write_text(descriptor)
+    # Overwrite the canonical `<name>.lua` descriptor copied from the donor
+    # index so the published version cannot shadow this candidate on Windows.
+    (index / (name + ".lua")).write_text(descriptor, encoding="utf-8")
     return package_dir
 
 
