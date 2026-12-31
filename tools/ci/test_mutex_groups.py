@@ -97,6 +97,46 @@ def check_selection(report, expected, extra_packages=()):
     return selected
 
 
+def supports_io_uring(directory, toolchain):
+    # Asio checks the target's linux/version.h. The ARM64 musl sysroot can
+    # have older headers than the running kernel or the host compiler.
+    commands = json.loads(
+        subprocess.check_output(
+            [
+                "mcpp",
+                "emit",
+                "build-database",
+                "--spec",
+                "compile-commands",
+                "--toolchain",
+                toolchain,
+            ],
+            cwd=directory,
+        )
+    )
+    args = next(c["arguments"] for c in commands if Path(c["file"]).name == "asio.cppm")
+    # Keep the driver's target and include paths, without requiring built BMIs.
+    flags = [
+        arg
+        for arg in args[: args.index("-c")]
+        if not arg.startswith(("@", "-fmodule", "-fprebuilt-module-path"))
+    ]
+    supported = subprocess.check_output(
+        [*flags, "-E", "-P", "-x", "c++", "-"],
+        input="""\
+#include <linux/version.h>
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
+0
+#else
+1
+#endif
+""",
+        cwd=directory,
+        text=True,
+    )
+    return bool(int(supported))
+
+
 def run_case(case, toolchain):
     directory = EXAMPLES / case
     print(f"\n==> {case}", flush=True)
@@ -136,6 +176,9 @@ def run_case(case, toolchain):
             if case.endswith("-separate")
             else "backend-asio-header-only"
         ), groups
+    if case in LINUX_ONLY_CASES and not supports_io_uring(directory, toolchain):
+        print("Skipping io_uring build: target Linux headers predate 5.10", flush=True)
+        return
     if case == "asio-config":
         why_defs = subprocess.check_output(
             ["mcpp", "why", "defines", "--toolchain", toolchain],
