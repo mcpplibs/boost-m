@@ -176,20 +176,10 @@ def _glob(pattern):
 # headers): name -> (sources, extra flags).
 ORACLE_LIBRARIES = {
     "boost_serialization": (lambda: _glob("libs/serialization/src/*.cpp"), []),
-    "container_oracle": (
-        lambda: [
-            INC / "libs/container/src" / (s + ".cpp")
-            for s in (
-                "global_resource",
-                "monotonic_buffer_resource",
-                "pool_resource",
-                "synchronized_pool_resource",
-                "unsynchronized_pool_resource",
-            )
-        ],
+    "json_oracle": (
+        lambda: [GEN / "json_src.cpp", *_glob("libs/charconv/src/*.cpp")],
         [],
     ),
-    "json_oracle": (lambda: [GEN / "json_src.cpp"], []),
     # error_category -> std::error_category (port/system_extras.cpp)
     "system_extras": (
         lambda: [ROOT / "port" / "system_extras.cpp"],

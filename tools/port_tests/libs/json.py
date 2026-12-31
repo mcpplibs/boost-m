@@ -31,7 +31,7 @@ def run(group):
             "json",
             "--modules",
             "json,container",
-            *c.oracle_link("json_oracle", "container_oracle", "system_extras"),
+            *c.oracle_link("json_oracle", "system_extras"),
             "--inline-local",
             "--keep-include",
             "boost/describe",

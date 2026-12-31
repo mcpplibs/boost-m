@@ -31,7 +31,6 @@ def run(group):
             "boost/container/detail/workaround.hpp",
             "--add-include",
             "boost/move/core.hpp",
-            *c.oracle_link("container_oracle"),
             "--out",
             "tests/container/examples.cpp",
             "--header",
