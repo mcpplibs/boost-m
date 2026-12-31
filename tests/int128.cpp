@@ -40,6 +40,11 @@ int main() {
     oss << (int128(-123456789) * int128(1000000000));
     assert(oss.str() == "-123456789000000000");
 
+    // std::format
+    assert(std::format("{}", int128(-42)) == "-42");
+    assert(std::format("{:#x}", uint128(255)) == "0xff");
+    assert(std::format("{}", int128(-123456789) * int128(1000000000)) == "-123456789000000000");
+
     // charconv round-trip
     char buf[64]{};
     auto r = boost::charconv::to_chars(buf, buf + sizeof(buf), hi, 16);
