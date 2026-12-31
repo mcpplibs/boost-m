@@ -27,10 +27,11 @@
 - `todos/` 放尚未完成的工作项，它们不是决定的记录。
 - 移动或改名用 `tools/doc-tools/move_record.py`，它同时改写仓库中对该文件的引用。
 
-共 37 篇记录（其中 0 篇已归档），1 项待办。
+共 38 篇记录（其中 0 篇已归档），1 项待办。
 
 ## 进行中
 
+- [Boost.Asio 可赋值宏（`[defines.*]`）与 `io_uring` / 分离编译互斥组封装设计](2026-12-31-asio-config-defines-and-mutex-groups-design.md) — active
 - [Boost.Math `cstdfloat_cmath.hpp` 修复与 `boost-m` 后续模块拆分设计](2026-12-30-math-cstdfloat-and-module-split-design.md) — active
 - [CI 缓存瘦身、键稳定性与根测试编译期分片设计记录](2026-12-25-ci-cache-optimization-and-test-sharding-design.md) — active
 - [门控互斥特性组（`[feature-mutex-groups.*]`）在 `asio` 与 `regex` 上的封装设计、实测与遗留问题](2026-12-14-feature-mutex-groups-asio-regex-design.md) — active
@@ -55,6 +56,7 @@
 
 ### features
 
+- [Boost.Asio 可赋值宏（`[defines.*]`）与 `io_uring` / 分离编译互斥组封装设计](2026-12-31-asio-config-defines-and-mutex-groups-design.md) — active
 - [门控互斥特性组（`[feature-mutex-groups.*]`）在 `asio` 与 `regex` 上的封装设计、实测与遗留问题](2026-12-14-feature-mutex-groups-asio-regex-design.md) — active
 
 ### generator
@@ -85,6 +87,7 @@
 
 ### 2026-12
 
+- [Boost.Asio 可赋值宏（`[defines.*]`）与 `io_uring` / 分离编译互斥组封装设计](2026-12-31-asio-config-defines-and-mutex-groups-design.md) — active
 - [Boost.Math `cstdfloat_cmath.hpp` 修复与 `boost-m` 后续模块拆分设计](2026-12-30-math-cstdfloat-and-module-split-design.md) — active
 - [CI 缓存瘦身、键稳定性与根测试编译期分片设计记录](2026-12-25-ci-cache-optimization-and-test-sharding-design.md) — active
 - [门控互斥特性组（`[feature-mutex-groups.*]`）在 `asio` 与 `regex` 上的封装设计、实测与遗留问题](2026-12-14-feature-mutex-groups-asio-regex-design.md) — active
