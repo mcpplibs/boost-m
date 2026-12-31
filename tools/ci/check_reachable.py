@@ -112,6 +112,7 @@ def read_tree(rev):
 # ---------------------------------------------------------------------------
 
 _NAMESPACE = re.compile(r"namespace\s+(?:inline\s+)?([\w:]+)\s*\{")
+_CLOSE_BLOCK = re.compile(r"^[}\s]*(?:[A-Z_][A-Z0-9_]*[}\s]*)*\}$")
 _USING = re.compile(r"(?:export\s+)?using\s+(?!namespace\b)([^;]+);")
 _NS_ALIAS = re.compile(r"namespace\s+(\w+)\s*=")
 _EXPORT_MODULE = re.compile(r"^\s*export\s+module\s+([\w.]+)\s*;", re.MULTILINE)
@@ -144,7 +145,7 @@ def exported_names(text):
             elif s == "export {":
                 scope = ""
             continue
-        if not s.strip("}"):
+        if _CLOSE_BLOCK.match(s):
             scope = None
             continue
         use = _USING.match(s)

@@ -13,6 +13,10 @@
 #                     supplied only when an optional backend is enabled
 #   inline-namespaces = inline namespaces whose members are exported through
 #                       the enclosing namespace (macro-selected inline names)
+#   [[<lib>.inline-namespace-macro]] namespace = "boost::asio",
+#                     begin = "...", end = "...", reason = "..." — insert
+#                     begin/end macros inside `namespace` so sub-namespaces
+#                     reopen inside an optional inline version namespace on MSVC
 #   add               = names no collector reaches that consumers need
 #
 #   [[<lib>.guard]]   if = "<preprocessor condition>", names = [...],
@@ -1068,6 +1072,18 @@ lines     = [
 # The baseline AST bundle does not load a TLS provider.
 facade-conditional-includes = { "defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)" = ["boost/asio/ssl.hpp"] }
 
+[[asio.inline-namespace-macro]]
+namespace = "boost::asio"
+begin     = "BOOST_ASIO_INLINE_NAMESPACE_BEGIN"
+end       = "BOOST_ASIO_INLINE_NAMESPACE_END"
+reason    = """
+When BOOST_ASIO_ENABLE_VERSION_NAMESPACE or BOOST_ASIO_VERSION_NAMESPACE is
+defined, Boost.Asio places every boost::asio entity and sub-namespace inside an
+inline version namespace via BOOST_ASIO_INLINE_NAMESPACE_BEGIN/END. Reopening
+sub-namespaces directly inside boost::asio without entering that inline
+namespace makes MSVC declare conflicting sibling namespaces (C2872).
+"""
+
 [[asio.extra]]
 namespace = "boost::asio::ssl"
 if        = "defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)"
@@ -1762,6 +1778,16 @@ names  = [
 
 # --------------------------------------------------------------------------
 # beast
+
+[[beast.inline-namespace-macro]]
+namespace = "boost::asio"
+begin     = "BOOST_ASIO_INLINE_NAMESPACE_BEGIN"
+end       = "BOOST_ASIO_INLINE_NAMESPACE_END"
+reason    = """
+beast.inc re-exports boost::asio::ssl::stream; enter the same Asio inline
+version namespace macro so MSVC does not declare a conflicting sibling
+boost::asio::ssl namespace under BOOST_ASIO_ENABLE_VERSION_NAMESPACE.
+"""
 
 [[beast.guard]]
 if     = "!defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)"

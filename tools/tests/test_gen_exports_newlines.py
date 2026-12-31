@@ -63,6 +63,58 @@ class ExportNewlineTests(unittest.TestCase):
             (gen_exports.bc.MODULE_PREFIX + ".core\n").encode(),
         )
 
+    def test_inline_namespace_macro_wrapping(self):
+        records = {
+            "a": {
+                "home": "asio",
+                "usr": "a",
+                "qname": "boost::array",
+                "ns": ["boost"],
+            },
+            "b": {
+                "home": "asio",
+                "usr": "b",
+                "qname": "boost::asio::io_context",
+                "ns": ["boost", "asio"],
+            },
+            "c": {
+                "home": "asio",
+                "usr": "c",
+                "qname": "boost::asio::buffer_literals::detail::bytes",
+                "ns": ["boost", "asio", "buffer_literals", "detail"],
+            },
+        }
+        policy = gen_exports.Policy(
+            {
+                "asio": {
+                    "inline-namespace-macro": [
+                        {
+                            "namespace": "boost::asio",
+                            "begin": "BOOST_ASIO_INLINE_NAMESPACE_BEGIN",
+                            "end": "BOOST_ASIO_INLINE_NAMESPACE_END",
+                            "reason": "test",
+                        }
+                    ]
+                }
+            }
+        )
+        gen_exports.emit_inc("asio", records, self.root, {}, policy)
+        text = self.assert_lf("generated/exports/asio.inc").decode("utf-8")
+        self.assertIn("export namespace boost {\n  using boost::array;\n}\n", text)
+        self.assertIn(
+            "export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN\n"
+            "  using boost::asio::io_context;\n"
+            "BOOST_ASIO_INLINE_NAMESPACE_END }}\n",
+            text,
+        )
+        self.assertIn(
+            "export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN"
+            " namespace buffer_literals { namespace detail {\n"
+            "  using boost::asio::buffer_literals::detail::bytes;\n"
+            "}} BOOST_ASIO_INLINE_NAMESPACE_END }}\n",
+            text,
+        )
+
     def test_cppm_file(self):
         (self.root / "src").mkdir()
         gen_exports.emit_cppm("example", self.root, gfm_headers=[])

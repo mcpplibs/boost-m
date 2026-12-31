@@ -8,7 +8,7 @@ export namespace boost {
   using boost::sub_match;
 }
 
-export namespace boost { namespace asio {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN
   using boost::asio::add_const_t;
   using boost::asio::add_lvalue_reference_t;
   using boost::asio::add_service;
@@ -464,22 +464,22 @@ export namespace boost { namespace asio {
   using std::uint_least64_t;
   using std::uintmax_t;
   using std::uintptr_t;
-}}
+BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace buffer_literals {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace buffer_literals {
   using boost::asio::buffer_literals::operator""_buf;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace buffer_literals { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace buffer_literals { namespace detail {
   using boost::asio::buffer_literals::detail::bin_literal;
   using boost::asio::buffer_literals::detail::bytes;
   using boost::asio::buffer_literals::detail::chars;
   using boost::asio::buffer_literals::detail::hex_literal;
   using boost::asio::buffer_literals::detail::literal;
   using boost::asio::buffer_literals::detail::remove_separators;
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace chrono {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace chrono {
   using std::chrono::duration;
   using std::chrono::duration_cast;
   using std::chrono::high_resolution_clock;
@@ -493,9 +493,9 @@ export namespace boost { namespace asio { namespace chrono {
   using std::chrono::system_clock;
   using std::chrono::time_point;
   using std::chrono::time_point_cast;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace detail {
   using boost::asio::detail::adapt_completion_condition_result;
   using boost::asio::detail::addrinfo_type;
   using boost::asio::detail::align;
@@ -1350,13 +1350,13 @@ export namespace boost { namespace asio { namespace detail {
 #endif
   using std::to_address;
   using std::weak_ptr;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace detail { namespace io_control {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace detail { namespace io_control {
   using boost::asio::detail::io_control::bytes_readable;
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace detail { namespace socket_ops {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace detail { namespace socket_ops {
   using boost::asio::detail::socket_ops::accept;
   using boost::asio::detail::socket_ops::available;
   using boost::asio::detail::socket_ops::background_getaddrinfo;
@@ -1468,15 +1468,15 @@ export namespace boost { namespace asio { namespace detail { namespace socket_op
   using boost::asio::detail::socket_ops::translate_addrinfo_error;
 #endif
   using boost::asio::detail::socket_ops::weak_cancel_token_type;
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace detail { namespace socket_option {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace detail { namespace socket_option {
   using boost::asio::detail::socket_option::boolean;
   using boost::asio::detail::socket_option::integer;
   using boost::asio::detail::socket_option::linger;
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace error {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace error {
 #if defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)
   // The optional SSL/TLS backend declares these names outside the baseline AST bundle.
   using boost::asio::error::ssl_errors;
@@ -1541,18 +1541,18 @@ export namespace boost { namespace asio { namespace error {
   using boost::asio::error::netdb_errors::no_data;
   using boost::asio::error::netdb_errors::no_recovery;
   using boost::asio::error::system_category;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace error { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace error { namespace detail {
 #if defined(BOOST_ASIO_HEADER_ONLY)
   // Implementation helpers and out-of-line friend operator definitions live in
   // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
   // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::error::detail::misc_category;
 #endif
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace execution {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace execution {
   using boost::asio::execution::allocator;
   using boost::asio::execution::allocator_t;
   using boost::asio::execution::any_executor;
@@ -1581,9 +1581,9 @@ export namespace boost { namespace asio { namespace execution {
   using boost::asio::execution::relationship;
   using boost::asio::execution::relationship_t;
   using boost::asio::execution::swap;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace execution { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace execution { namespace detail {
   using boost::asio::execution::detail::any_executor_base;
   using boost::asio::execution::detail::any_executor_context;
   using boost::asio::execution::detail::blocking_adaptation_t;
@@ -1604,16 +1604,16 @@ export namespace boost { namespace asio { namespace execution { namespace detail
   using boost::asio::execution::detail::relationship_t;
   using boost::asio::execution::detail::shared_target_executor;
   using boost::asio::execution::detail::supportable_properties;
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace execution { namespace detail { namespace blocking {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace execution { namespace detail { namespace blocking {
   using boost::asio::execution::detail::blocking::adapter;
   using boost::asio::execution::detail::blocking::always_t;
   using boost::asio::execution::detail::blocking::never_t;
   using boost::asio::execution::detail::blocking::possibly_t;
-}}}}}
+}}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace execution { namespace detail { namespace blocking_adaptation {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace execution { namespace detail { namespace blocking_adaptation {
   using boost::asio::execution::detail::blocking_adaptation::adapter;
   using boost::asio::execution::detail::blocking_adaptation::allowed_t;
   using boost::asio::execution::detail::blocking_adaptation::blocking_execute;
@@ -1622,31 +1622,31 @@ export namespace boost { namespace asio { namespace execution { namespace detail
   using boost::asio::execution::detail::blocking_adaptation::is_allowed_t;
   using boost::asio::execution::detail::blocking_adaptation::is_blocking_adaptation_t;
   using boost::asio::execution::detail::blocking_adaptation::is_disallowed_t;
-}}}}}
+}}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace execution { namespace detail { namespace inline_exception_handling {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace execution { namespace detail { namespace inline_exception_handling {
   using boost::asio::execution::detail::inline_exception_handling::capture_t;
   using boost::asio::execution::detail::inline_exception_handling::propagate_t;
   using boost::asio::execution::detail::inline_exception_handling::terminate_t;
-}}}}}
+}}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace execution { namespace detail { namespace mapping {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace execution { namespace detail { namespace mapping {
   using boost::asio::execution::detail::mapping::new_thread_t;
   using boost::asio::execution::detail::mapping::other_t;
   using boost::asio::execution::detail::mapping::thread_t;
-}}}}}
+}}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace execution { namespace detail { namespace outstanding_work {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace execution { namespace detail { namespace outstanding_work {
   using boost::asio::execution::detail::outstanding_work::tracked_t;
   using boost::asio::execution::detail::outstanding_work::untracked_t;
-}}}}}
+}}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace execution { namespace detail { namespace relationship {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace execution { namespace detail { namespace relationship {
   using boost::asio::execution::detail::relationship::continuation_t;
   using boost::asio::execution::detail::relationship::fork_t;
-}}}}}
+}}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace experimental {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace experimental {
   using boost::asio::experimental::as_single;
   using boost::asio::experimental::as_single_t;
   using boost::asio::experimental::basic_channel;
@@ -1701,9 +1701,9 @@ export namespace boost { namespace asio { namespace experimental {
   using boost::asio::experimental::wait_for_one_error;
   using boost::asio::experimental::wait_for_one_success;
 #endif
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace experimental { namespace awaitable_operators {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace experimental { namespace awaitable_operators {
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
   // coro/awaitable_operators/parallel_group) is declared only when
@@ -1711,9 +1711,9 @@ export namespace boost { namespace asio { namespace experimental { namespace awa
   using boost::asio::experimental::awaitable_operators::operator&&;
   using boost::asio::experimental::awaitable_operators::operator||;
 #endif
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace experimental { namespace awaitable_operators { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace experimental { namespace awaitable_operators { namespace detail {
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
   // coro/awaitable_operators/parallel_group) is declared only when
@@ -1722,9 +1722,9 @@ export namespace boost { namespace asio { namespace experimental { namespace awa
   using boost::asio::experimental::awaitable_operators::detail::awaitable_wrap;
   using boost::asio::experimental::awaitable_operators::detail::widen_variant;
 #endif
-}}}}}
+}}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace experimental { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace experimental { namespace detail {
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
   // coro/awaitable_operators/parallel_group) is declared only when
@@ -1813,35 +1813,35 @@ export namespace boost { namespace asio { namespace experimental { namespace det
   using std::coroutine_traits;
   using std::noop_coroutine;
 #endif
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace experimental { namespace error {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace experimental { namespace error {
   using boost::asio::experimental::error::channel_category;
   using boost::asio::experimental::error::channel_errors;
   using boost::asio::experimental::error::channel_errors::channel_cancelled;
   using boost::asio::experimental::error::channel_errors::channel_closed;
   using boost::asio::experimental::error::get_channel_category;
   using boost::asio::experimental::error::make_error_code;
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace experimental { namespace error { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace experimental { namespace error { namespace detail {
 #if defined(BOOST_ASIO_HEADER_ONLY)
   // Implementation helpers and out-of-line friend operator definitions live in
   // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
   // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::experimental::error::detail::channel_category;
 #endif
-}}}}}
+}}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace generic {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace generic {
   using boost::asio::generic::basic_endpoint;
   using boost::asio::generic::datagram_protocol;
   using boost::asio::generic::raw_protocol;
   using boost::asio::generic::seq_packet_protocol;
   using boost::asio::generic::stream_protocol;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace generic { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace generic { namespace detail {
   using boost::asio::generic::detail::endpoint;
 #if defined(BOOST_ASIO_HEADER_ONLY)
   // Implementation helpers and out-of-line friend operator definitions live in
@@ -1850,9 +1850,9 @@ export namespace boost { namespace asio { namespace generic { namespace detail {
   using boost::asio::generic::detail::operator<;
   using boost::asio::generic::detail::operator==;
 #endif
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace ip {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace ip {
   using boost::asio::ip::address;
   using boost::asio::ip::address_v4;
   using boost::asio::ip::address_v4_iterator;
@@ -1904,9 +1904,9 @@ export namespace boost { namespace asio { namespace ip {
   using boost::asio::ip::v4_mapped_t;
   using boost::asio::ip::v4_mapped_t::v4_mapped;
   using boost::asio::ip::v6_only;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace ip { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace ip { namespace detail {
   using boost::asio::ip::detail::endpoint;
 #if defined(BOOST_ASIO_HEADER_ONLY)
   // Implementation helpers and out-of-line friend operator definitions live in
@@ -1915,29 +1915,29 @@ export namespace boost { namespace asio { namespace ip { namespace detail {
   using boost::asio::ip::detail::operator<;
   using boost::asio::ip::detail::operator==;
 #endif
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace ip { namespace detail { namespace socket_option {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace ip { namespace detail { namespace socket_option {
   using boost::asio::ip::detail::socket_option::multicast_enable_loopback;
   using boost::asio::ip::detail::socket_option::multicast_hops;
   using boost::asio::ip::detail::socket_option::multicast_request;
   using boost::asio::ip::detail::socket_option::network_interface;
   using boost::asio::ip::detail::socket_option::unicast_hops;
-}}}}}
+}}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace ip { namespace multicast {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace ip { namespace multicast {
   using boost::asio::ip::multicast::enable_loopback;
   using boost::asio::ip::multicast::hops;
   using boost::asio::ip::multicast::join_group;
   using boost::asio::ip::multicast::leave_group;
   using boost::asio::ip::multicast::outbound_interface;
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace ip { namespace unicast {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace ip { namespace unicast {
   using boost::asio::ip::unicast::hops;
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace local {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace local {
   using boost::asio::local::basic_endpoint;
 #if defined(BOOST_ASIO_HAS_LOCAL_SOCKETS)
   // UNIX domain socket helpers and endpoint implementation details are declared
@@ -1952,9 +1952,9 @@ export namespace boost { namespace asio { namespace local {
 #endif
   using boost::asio::local::seq_packet_protocol;
   using boost::asio::local::stream_protocol;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace local { namespace detail {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace local { namespace detail {
 #if defined(BOOST_ASIO_HAS_LOCAL_SOCKETS)
   // UNIX domain socket helpers and endpoint implementation details are declared
   // only when BOOST_ASIO_HAS_LOCAL_SOCKETS is enabled.
@@ -1967,31 +1967,31 @@ export namespace boost { namespace asio { namespace local { namespace detail {
   using boost::asio::local::detail::operator<;
   using boost::asio::local::detail::operator==;
 #endif
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace placeholders {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace placeholders {
   using boost::asio::placeholders::bytes_transferred;
   using boost::asio::placeholders::endpoint;
   using boost::asio::placeholders::error;
   using boost::asio::placeholders::iterator;
   using boost::asio::placeholders::results;
   using boost::asio::placeholders::signal_number;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace posix {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace posix {
   using boost::asio::posix::basic_descriptor;
   using boost::asio::posix::basic_stream_descriptor;
   using boost::asio::posix::descriptor;
   using boost::asio::posix::stream_descriptor;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace socket_errc {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace socket_errc {
   // Like boost::asio::stream_errc: boost/asio/error.hpp simulates the proposed socket_errc scoped enum with a namespace of using-declarations of error:: enumerators, re-created here.
   using boost::asio::error::already_open;
   using boost::asio::error::not_found;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace ssl {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace ssl {
 #if defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)
   // The optional SSL/TLS backend declares these names outside the baseline AST bundle.
   using boost::asio::ssl::context_base;
@@ -2006,9 +2006,9 @@ export namespace boost { namespace asio { namespace ssl {
   using boost::asio::ssl::context;
   using boost::asio::ssl::stream;
   using boost::asio::ssl::stream_base;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace ssl { namespace error {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace ssl { namespace error {
 #if defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)
   // The optional SSL/TLS backend declares these names outside the baseline AST bundle.
   using boost::asio::ssl::error::stream_errors;
@@ -2019,9 +2019,9 @@ export namespace boost { namespace asio { namespace ssl { namespace error {
   using boost::asio::ssl::error::get_stream_category;
   using boost::asio::ssl::error::stream_category;
 #endif
-}}}}
+}} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace stream_errc {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace stream_errc {
   // boost/asio/error.hpp simulates the proposed stream_errc / socket_errc scoped
   // enums with namespaces that hold only using-declarations of error::
   // enumerators (the cpp14 blocking_tcp_echo_server example compares with
@@ -2029,9 +2029,9 @@ export namespace boost { namespace asio { namespace stream_errc {
   // using-declarations, so those namespaces are re-created here.
   using boost::asio::error::eof;
   using boost::asio::error::not_found;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace this_coro {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace this_coro {
   using boost::asio::this_coro::cancellation_state;
   using boost::asio::this_coro::cancellation_state_t;
   using boost::asio::this_coro::executor;
@@ -2043,9 +2043,9 @@ export namespace boost { namespace asio { namespace this_coro {
   using boost::asio::this_coro::throw_if_cancelled;
   using boost::asio::this_coro::throw_if_cancelled_0_t;
   using boost::asio::this_coro::throw_if_cancelled_1_t;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace traits {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace traits {
   using boost::asio::traits::equality_comparable;
   using boost::asio::traits::equality_comparable_default;
   using boost::asio::traits::execute_member;
@@ -2074,9 +2074,9 @@ export namespace boost { namespace asio { namespace traits {
   using boost::asio::traits::static_require_concept;
   using boost::asio::traits::static_require_concept_default;
   using boost::asio::traits::static_require_default;
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
-export namespace boost { namespace asio { namespace windows {
+export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace windows {
 #if defined(_WIN32)
   // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.
@@ -2090,7 +2090,7 @@ export namespace boost { namespace asio { namespace windows {
   using boost::asio::windows::random_access_handle;
   using boost::asio::windows::stream_handle;
 #endif
-}}}
+} BOOST_ASIO_INLINE_NAMESPACE_END }}
 
 export namespace boost { namespace context {
 #if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)
