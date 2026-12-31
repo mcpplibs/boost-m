@@ -1,0 +1,8 @@
+[package]
+name        = "boost-mutex-mqtt5-asio-version"
+version     = "0.1.0"
+description = "Consumer: MQTT5 with an automatic Asio version namespace"
+license     = "Apache-2.0"
+
+[dependencies]
+mcpplibs.mwrap.boost = { path = "../../..", features = ["mqtt5"], defines = { BOOST_ASIO_ENABLE_VERSION_NAMESPACE = 1 } }

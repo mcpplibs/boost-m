@@ -2,7 +2,11 @@
 // lib=beast boost=1.92.0 target=x86_64-w64-mingw32 entities=499
 
 export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace ssl {
+#if !defined(BOOST_ASIO_VERSION_NAMESPACE)
+  // Beast forward-declares stream in unversioned asio::ssl. With versioning,
+  // use the canonical stream already exported by the Asio module instead.
   using boost::asio::ssl::stream;
+#endif
 } BOOST_ASIO_INLINE_NAMESPACE_END }}
 
 export namespace boost { namespace beast {

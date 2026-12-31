@@ -1810,6 +1810,16 @@ boost::asio::ssl namespace under BOOST_ASIO_ENABLE_VERSION_NAMESPACE.
 """
 
 [[beast.guard]]
+if     = "!defined(BOOST_ASIO_VERSION_NAMESPACE)"
+reason = '''
+Beast forward-declares stream in unversioned asio::ssl. With versioning,
+use the canonical stream already exported by the Asio module instead.
+'''
+names  = [
+    "boost::asio::ssl::stream",
+]
+
+[[beast.guard]]
 if     = "!defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)"
 reason = '''
 boost/beast/core/buffer_ref.hpp declares buffer_ref and ref only when
@@ -2733,6 +2743,28 @@ only outside gcc.
 names  = [
     "boost::mp11::detail::mpmf_unwrap",
     "boost::mp11::detail::mpmf_wrap",
+]
+
+# --------------------------------------------------------------------------
+# mqtt5
+
+[[mqtt5.inline-namespace-macro]]
+namespace = "boost::asio"
+begin     = "BOOST_ASIO_INLINE_NAMESPACE_BEGIN"
+end       = "BOOST_ASIO_INLINE_NAMESPACE_END"
+reason    = """
+Keep the generated ssl namespace inside Asio's optional inline namespace,
+as in the Asio and Beast modules.
+"""
+
+[[mqtt5.guard]]
+if     = "!defined(BOOST_ASIO_VERSION_NAMESPACE)"
+reason = '''
+MQTT5 forward-declares stream in unversioned asio::ssl. With versioning,
+use the canonical stream already exported by the Asio module instead.
+'''
+names  = [
+    "boost::asio::ssl::stream",
 ]
 
 # --------------------------------------------------------------------------
