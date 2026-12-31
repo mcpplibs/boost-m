@@ -309,7 +309,7 @@ class ManifestRenderTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "references unknown feature"):
             gf.validate_rendered_manifest(
                 "[features.asio]\n"
-                '[target.\'cfg(os = "linux")\'.feature-deps.missing-feat]\n'
+                "[target.'cfg(os = \"linux\")'.feature-deps.missing-feat]\n"
                 '  compat.liburing = "2.15"\n'
             )
 

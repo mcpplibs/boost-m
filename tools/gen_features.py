@@ -575,7 +575,7 @@ def _fixed_define_names(data: dict) -> set[str]:
         for entry in entries:
             if not isinstance(entry, str) or not entry:
                 continue
-            token = entry[1:] if entry.startswith("!") else entry
+            token = entry.removeprefix("!")
             names.add(token.split("=", 1)[0])
 
     _add(data.get("build", {}).get("defines"))
@@ -619,16 +619,25 @@ def _validate_assignable_defines(data: dict) -> None:
             raise ValueError(f"[defines.{name}] scope must be interface or private")
         if "suffix" in cfg:
             suffix = cfg["suffix"]
-            if dtype != "integer" or not isinstance(suffix, str) or not _INT_SUFFIX_RE.match(suffix):
+            if (
+                dtype != "integer"
+                or not isinstance(suffix, str)
+                or not _INT_SUFFIX_RE.match(suffix)
+            ):
                 raise ValueError(f"[defines.{name}] invalid integer suffix: {suffix!r}")
         values = cfg.get("values")
         if dtype == "enum":
             if (
                 not isinstance(values, list)
                 or not values
-                or any(not isinstance(v, str) or not v or any(ch in v for ch in " \t\r\n") for v in values)
+                or any(
+                    not isinstance(v, str) or not v or any(ch in v for ch in " \t\r\n")
+                    for v in values
+                )
             ):
-                raise ValueError(f"[defines.{name}] enum values must be non-empty single-word strings")
+                raise ValueError(
+                    f"[defines.{name}] enum values must be non-empty single-word strings"
+                )
         elif values is not None:
             raise ValueError(f"[defines.{name}] values is only valid for enum type")
         if "default" not in cfg:
@@ -640,19 +649,35 @@ def _validate_assignable_defines(data: dict) -> None:
                 raise ValueError(f"[defines.{name}] default cannot be true")
             if dtype == "integer":
                 if not isinstance(default, int):
-                    raise ValueError(f"[defines.{name}] default must be an integer or false")
+                    raise ValueError(
+                        f"[defines.{name}] default must be an integer or false"
+                    )
             else:
                 if not isinstance(default, str):
-                    raise ValueError(f"[defines.{name}] default must be a string or false")
+                    raise ValueError(
+                        f"[defines.{name}] default must be a string or false"
+                    )
                 if any(ch in default for ch in " \t\r\n"):
-                    raise ValueError(f"[defines.{name}] default must not contain whitespace")
+                    raise ValueError(
+                        f"[defines.{name}] default must not contain whitespace"
+                    )
                 if dtype == "enum" and default not in values:
-                    raise ValueError(f"[defines.{name}] default {default!r} is not in values")
+                    raise ValueError(
+                        f"[defines.{name}] default {default!r} is not in values"
+                    )
         has_min = "min" in cfg
         has_max = "max" in cfg
-        if has_min and (dtype != "integer" or isinstance(cfg["min"], bool) or not isinstance(cfg["min"], int)):
+        if has_min and (
+            dtype != "integer"
+            or isinstance(cfg["min"], bool)
+            or not isinstance(cfg["min"], int)
+        ):
             raise ValueError(f"[defines.{name}] min must be an integer")
-        if has_max and (dtype != "integer" or isinstance(cfg["max"], bool) or not isinstance(cfg["max"], int)):
+        if has_max and (
+            dtype != "integer"
+            or isinstance(cfg["max"], bool)
+            or not isinstance(cfg["max"], int)
+        ):
             raise ValueError(f"[defines.{name}] max must be an integer")
         if has_min and has_max and cfg["min"] > cfg["max"]:
             raise ValueError(f"[defines.{name}] min is greater than max")
