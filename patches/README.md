@@ -184,6 +184,11 @@ enables `descriptor_base` when `BOOST_ASIO_HAS_PIPE` is active so POSIX pipes
 continue to compile with `detail/reactive_descriptor_service.hpp` when
 `BOOST_ASIO_DISABLE_POSIX_STREAM_DESCRIPTOR` is set.
 
+`beast.patch` places the `immediate_executor` trait specializations inside
+Asio's optional inline version namespace. Otherwise native MSVC opens a
+separate `boost::asio::traits` namespace and cannot find the primary templates
+when Asio versioning is enabled.
+
 `asio.patch` and `url.patch` also work around native MSVC 14.52 C++20 module
 IFC bugs: `friend` declarations on GMF classes are not preserved across IFC
 import (breaking `private:` `query`/`require` on Asio executors and `private:`
