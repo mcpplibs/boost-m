@@ -999,7 +999,11 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::detail::reactor;
 #endif
+#if !defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT) || defined(BOOST_ASIO_HEADER_ONLY)
+  // With io_uring as the default reactor, only the header-only implementation
+  // includes reactor_op via detail/impl/io_uring_service.ipp.
   using boost::asio::detail::reactor_op;
+#endif
 #if defined(_WIN32)
   // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.
@@ -1088,7 +1092,11 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::detail::scheduler_thread_info;
   using boost::asio::detail::scoped_lock;
   using boost::asio::detail::scoped_ptr;
+#if !defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT)
+  // The default io_uring backend selects null_reactor, which does not include
+  // select_interrupter.
   using boost::asio::detail::select_interrupter;
+#endif
 #if defined(_WIN32)
   // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.

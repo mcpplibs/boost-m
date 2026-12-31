@@ -498,7 +498,11 @@ jobs:
         shell: bash
         run: |
           PY="$(command -v python3 || command -v python)"
-          "$PY" tools/ci/test_mutex_groups.py --toolchain "${{ matrix.toolchain }}" --case asio-default --case asio-config --case asio-separate --case asio-openssl --case regex-default
+          cases=(--case asio-default --case asio-config --case asio-separate --case asio-openssl --case regex-default)
+          if [ "$RUNNER_OS" = Linux ]; then
+            cases+=(--case asio-io-uring-default --case asio-io-uring-default-separate)
+          fi
+          "$PY" tools/ci/test_mutex_groups.py --toolchain "${{ matrix.toolchain }}" "${cases[@]}"
 
       - name: Test Asio and Regex feature mutex groups
         if: matrix.name == 'linux-gcc' && matrix.arch == 'x86_64'

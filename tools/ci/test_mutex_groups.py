@@ -19,6 +19,8 @@ CASES = {
     "asio-config": (("none", "default"), ("none", "default")),
     "asio-separate": (("none", "default"), ("none", "default")),
     "asio-io-uring": (("none", "default"), ("none", "default")),
+    "asio-io-uring-default": (("none", "default"), ("none", "default")),
+    "asio-io-uring-default-separate": (("none", "default"), ("none", "default")),
     "asio-openssl": (("openssl", "request"), ("none", "default")),
     "asio-wolfssl": (("wolfssl", "request"), ("none", "default")),
     "regex-default": ((None, "dormant"), ("none", "default")),
@@ -27,7 +29,8 @@ CASES = {
     "diamond/app-override": (("wolfssl", "decision"), ("icu", "decision")),
     "diamond/app-decisions": (("openssl", "decision"), ("none", "decision")),
 }
-LINUX_ONLY_CASES = {"asio-io-uring"}
+DEFAULT_URING_CASES = {"asio-io-uring-default", "asio-io-uring-default-separate"}
+LINUX_ONLY_CASES = {"asio-io-uring", *DEFAULT_URING_CASES}
 REFUSALS = {
     "gate-refusal": ("feature-mutex-group-gate", {"asio.backend": "gate"}),
     "diamond/app-conflict": (
@@ -114,10 +117,21 @@ def run_case(case, toolchain):
         return
 
     expected = CASES[case]
-    extra_packages = ("compat.liburing",) if case == "asio-io-uring" else ()
-    selected = check_selection(
-        why(directory, toolchain), expected, extra_packages=extra_packages
-    )
+    extra_packages = ("compat.liburing",) if case in LINUX_ONLY_CASES else ()
+    report = why(directory, toolchain)
+    selected = check_selection(report, expected, extra_packages=extra_packages)
+    if case in DEFAULT_URING_CASES:
+        groups = {
+            g["group"]: g["active"]
+            for g in report["data"]["groups"]
+            if g["package"] == PACKAGE and g["instance"] == "target"
+        }
+        assert groups["asio.io-uring"] == "backend-asio-io-uring-default", groups
+        assert groups["asio.compilation"] == (
+            "backend-asio-separate-compilation"
+            if case.endswith("-separate")
+            else "backend-asio-header-only"
+        ), groups
     if case == "asio-config":
         why_defs = subprocess.check_output(
             ["mcpp", "why", "defines", "--toolchain", toolchain],
