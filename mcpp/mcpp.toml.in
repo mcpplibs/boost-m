@@ -16,7 +16,7 @@
 # constants and <mwrap/boost/macros.hpp> is the include entry for the rest.
 #
 # tools/gen_features.py assembles ./mcpp.toml from mcpp/mcpp.toml.in,
-# mcpp/generated/*.toml and mcpp/features/*.toml. CI verifies it with --check.
+# mcpp/generated/*.toml, mcpp/features/*.toml and mcpp/defines/*.toml. CI verifies it with --check.
 # `mcpp build` compiles only the sources of the active features;
 # `mcpp test` also compiles the base list.
 #
@@ -27,7 +27,7 @@
 namespace   = "mcpplibs.mwrap"
 name        = "boost"
 version     = "1.92.0.1"
-mcpp        = ">=2026.12.18.1"
+mcpp        = ">=2026.12.20.1"
 description = "Boost 1.92.0 C++23 named module wrapper — import mcpplibs.mwrap.boost.optional; API spelling unchanged"
 license     = "Apache-2.0"
 authors     = ["mcpp-community"]
@@ -198,3 +198,5 @@ members = [
 ##@include "mcpp/generated/features.toml"
 
 ##@include "mcpp/features/*.toml"
+
+##@include "mcpp/defines/*.toml"

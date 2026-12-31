@@ -172,6 +172,18 @@ and the index descriptor uses feature-gated `include_dirs`.
 The SSL verification-mode constants use Asio's inline-variable macro so
 the module can export them on C++23.
 
+`asio.patch` also fixes three upstream configuration-macro edge cases so Asio's
+module facade compiles cleanly under optional `[defines.*]` flags:
+`boost/asio/fwd.hpp` guards `typedef basic_streambuf<> streambuf;` with
+`!defined(BOOST_ASIO_NO_IOSTREAM)` (matching `basic_streambuf_fwd.hpp`);
+`boost/asio/experimental/use_coro.hpp` matches `fwd.hpp`'s
+`BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT` branch instead of unconditionally
+forward-declaring `class any_io_executor;` (which conflicts with
+`typedef executor any_io_executor;`); and `boost/asio/posix/descriptor_base.hpp`
+enables `descriptor_base` when `BOOST_ASIO_HAS_PIPE` is active so POSIX pipes
+continue to compile with `detail/reactive_descriptor_service.hpp` when
+`BOOST_ASIO_DISABLE_POSIX_STREAM_DESCRIPTOR` is set.
+
 `asio.patch` and `url.patch` also work around native MSVC 14.52 C++20 module
 IFC bugs: `friend` declarations on GMF classes are not preserved across IFC
 import (breaking `private:` `query`/`require` on Asio executors and `private:`

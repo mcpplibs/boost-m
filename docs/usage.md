@@ -174,6 +174,8 @@ spelling, so feature `type-traits` enables `mcpplibs.mwrap.boost.type_traits`.
 | `numeric-conversion`, `interval`, `odeint`, `ublas`, `numeric` | Split Boost.Numeric sub-libraries (`mcpplibs.mwrap.boost.numeric.{conversion,interval,odeint,ublas}`) and the backwards-compatible `numeric` aggregate facade |
 | `backend-log-avx2`, `backend-log-ssse3` | Build-time Boost.Log dump implementation, x86_64 only, one per axis |
 | `backend-asio-none`, `backend-asio-openssl`, `backend-asio-wolfssl` | Asio SSL/TLS backend, no SSL/TLS by default |
+| `backend-asio-io-uring`, `backend-asio-io-uring-default` | Optional Linux-only Asio `io_uring` backend (`compat.liburing` 2.15), off by default |
+| `backend-asio-header-only`, `backend-asio-separate-compilation` | Asio compilation mode (header-only by default, or separate compilation via `port/asio_src.cpp`) |
 | `backend-regex-none`, `backend-regex-icu` | Regex Unicode backend, no ICU by default |
 
 For standalone official Boost libraries whose headers live under a shared parent
@@ -208,21 +210,30 @@ mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"], backend = "lo
 
 ### 4.2 Asio and Regex backend selection
 
-Requires mcpp **2026.12.18.1** or newer. The `asio.backend` and `regex.backend`
+Requires mcpp **2026.12.20.1** or newer. The `asio.*` and `regex.backend`
 mutex groups activate when `asio` or `regex` is selected, including through
 another library's `implies` closure.
 
 | Group | Default | Alternative | Dependency |
 |---|---|---|---|
 | `asio.backend` | `backend-asio-none` | `backend-asio-openssl`, `backend-asio-wolfssl` | `compat.openssl` 3.5.10 or `compat.wolfssl` 5.9.4 with `asio` |
+| `asio.io-uring` | *(optional, none)* | `backend-asio-io-uring`, `backend-asio-io-uring-default` | `compat.liburing` 2.15 on Linux (refused on non-Linux by `build.mcpp`) |
+| `asio.compilation` | `backend-asio-header-only` | `backend-asio-separate-compilation` | None (compiles `port/asio_src.cpp`) |
 | `regex.backend` | `backend-regex-none` | `backend-regex-icu` | `compat.icu` 78.3 when selected |
 
-The default Asio backend has no TLS dependency. Explicitly select OpenSSL or
-wolfSSL to enable TLS. Both TLS backends export `boost::asio::ssl` from the
-Asio module. The ICU backend additionally exports `boost::u32regex`, `make_u32regex`, Unicode
-matching, searching, replacement and iterators from the Regex module. The
-`compat.icu` package builds ICU statically with the consumer toolchain and embeds
-its Unicode data.
+The default Asio backend has no TLS dependency, no `io_uring` dependency, and
+compiles header-only. Explicitly select OpenSSL or wolfSSL to enable TLS; both
+export `boost::asio::ssl` from the Asio module. On Linux (kernel 5.10+),
+`backend-asio-io-uring` defines `BOOST_ASIO_HAS_IO_URING` (enabling async file
+I/O such as `boost::asio::stream_file` and registered buffers alongside epoll),
+and `backend-asio-io-uring-default` additionally defines
+`BOOST_ASIO_HAS_IO_URING_AS_DEFAULT` to replace epoll. Selecting
+`backend-asio-separate-compilation` defines `BOOST_ASIO_SEPARATE_COMPILATION`
+and compiles `port/asio_src.cpp` (including SSL implementations when a TLS
+backend is active). The ICU backend additionally exports `boost::u32regex`,
+`make_u32regex`, Unicode matching, searching, replacement and iterators from the
+Regex module. The `compat.icu` package builds ICU statically with the consumer
+toolchain and embeds its Unicode data.
 
 ```toml
 [dependencies]
@@ -244,6 +255,60 @@ features = ["backend-asio-openssl", "backend-regex-none"]
 Use `mcpp why features` to inspect group choices and their sources. The
 consumer examples under `examples/mutex-groups/` exercise backend selection,
 transitive activation, conflicts and root arbitration.
+
+### 4.3 Asio compile-time macros (`[defines.*]`)
+
+Requires mcpp **2026.12.20.1** or newer. Non-backend Boost.Asio compile-time
+configuration macros are declared as mcpp assignable macros in
+`mcpp/defines/asio.toml` (all `scope = "interface"`, `default = false` so
+default builds emit no extra `-D` flags):
+
+- **Value-configured macros**: `BOOST_ASIO_CONCURRENCY_HINT_DEFAULT`,
+  `BOOST_ASIO_CONCURRENCY_HINT_1` (integer string or
+  `BOOST_ASIO_CONCURRENCY_HINT_{UNSAFE,UNSAFE_IO,SAFE}`),
+  `BOOST_ASIO_HASH_MAP_BUCKETS` (comma-separated primes with **no spaces**,
+  e.g. `"3,13,23,53"`), `BOOST_ASIO_STRAND_IMPLEMENTATIONS` (`>= 1`),
+  `BOOST_ASIO_RECYCLING_ALLOCATOR_CACHE_SIZE` (`>= 1`),
+  `BOOST_ASIO_CUSTOM_HANDLER_TRACKING` (path string with no spaces visible to
+  the package build, e.g. an absolute path), `BOOST_ASIO_VERSION_NAMESPACE`,
+  `BOOST_ASIO_CORO_VALUE_INIT`, `BOOST_ASIO_THREAD_KEYWORD`.
+- **Boolean/presence switches** (`type = "integer"`, `min = 1`, `max = 1`,
+  `default = false`): pass `1` to define or `false` to leave undefined (`0` is
+  rejected so `#ifdef` checks cannot misread it as enabled). Covers:
+  - API & deprecation: `BOOST_ASIO_NO_DEPRECATED` (turns `BOOST_ASIO_SYNC_OP_VOID`
+    into `void`), `BOOST_ASIO_DISABLE_DEPRECATED_MSG`,
+    `BOOST_ASIO_NO_EXTENSIONS`, `BOOST_ASIO_NO_TS_EXECUTORS`,
+    `BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT`, `BOOST_ASIO_NO_DYNAMIC_BUFFER_V1`,
+    `BOOST_ASIO_NO_EXCEPTIONS`, `BOOST_ASIO_NO_TYPEID`,
+    `BOOST_ASIO_NO_IOSTREAM`.
+  - Debugging & diagnostics: `BOOST_ASIO_ENABLE_HANDLER_TRACKING`,
+    `BOOST_ASIO_{ENABLE,DISABLE}_BUFFER_DEBUGGING`,
+    `BOOST_ASIO_DISABLE_ERROR_LOCATION`,
+    `BOOST_ASIO_{ENABLE,DISABLE}_HANDLER_TYPE_REQUIREMENTS[_ASSERT]`.
+  - Performance & allocation: `BOOST_ASIO_DISABLE_SMALL_BLOCK_RECYCLING`,
+    `BOOST_ASIO_DISABLE_AWAITABLE_FRAME_RECYCLING`,
+    `BOOST_ASIO_ENABLE_SEQUENTIAL_STRAND_ALLOCATION`,
+    `BOOST_ASIO_DISABLE_HANDLER_HOOKS`, `BOOST_ASIO_DISABLE_VISIBILITY`,
+    `BOOST_ASIO_DISABLE_STD_ATOMIC_WAIT`,
+    `BOOST_ASIO_DISABLE_STD_ALIGNED_ALLOC`.
+  - OS reactor, I/O facilities & workarounds: `BOOST_ASIO_ENABLE_VERSION_NAMESPACE`,
+    `BOOST_ASIO_DISABLE_{EPOLL,EVENTFD,TIMERFD,FUTEX,KQUEUE,DEV_POLL,IOCP,WINDOWS_SRWLOCK,CONNECTEX,SIGACTION,GETADDRINFO,FENCED_BLOCK,THREAD_KEYWORD_EXTENSION,SSIZE_T,SECURE_RTL}`,
+    `BOOST_ASIO_DISABLE_{FILE,PIPE,SERIAL_PORT,LOCAL_SOCKETS,POSIX_STREAM_DESCRIPTOR,WINDOWS_STREAM_HANDLE,WINDOWS_RANDOM_ACCESS_HANDLE,WINDOWS_OBJECT_HANDLE,WINDOWS_OVERLAPPED_PTR,SIGNAL,THREADS,CO_AWAIT,BOOST_CONTEXT_FIBER,BOOST_SOURCE_LOCATION}`,
+    `BOOST_ASIO_ENABLE_CANCELIO`, `BOOST_ASIO_NO_{NOMINMAX,DEFAULT_LINKED_LIBS}`,
+    `BOOST_ASIO_DISABLE_{CLR_WORKAROUND,OBJC_WORKAROUND,CXX11_MACROS}`.
+
+```toml
+[dependencies]
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["asio"], defines = { BOOST_ASIO_NO_DEPRECATED = 1, BOOST_ASIO_CONCURRENCY_HINT_1 = "BOOST_ASIO_CONCURRENCY_HINT_UNSAFE" } }
+```
+
+Use `mcpp why defines` to inspect resolved values and their sources.
+Backend-owned macros (`BOOST_ASIO_USE_WOLFSSL`, `BOOST_ASIO_HAS_IO_URING`,
+`BOOST_ASIO_HAS_IO_URING_AS_DEFAULT`, `BOOST_ASIO_SEPARATE_COMPILATION`) are
+configured through the mutex groups in §4.2 instead. Function-like macros
+(`BOOST_ASIO_ERROR_LOCATION(e)`, `BOOST_ASIO_ASSUME(expr)`) and
+Boost-incompatible modes (`BOOST_ASIO_STANDALONE`,
+`BOOST_ASIO_NO_WIN32_LEAN_AND_MEAN`) are intentionally omitted.
 
 ## 5. Platforms, ABI and runtime
 
@@ -349,7 +414,7 @@ immutable; this is a new identity, not a rename.
 
 ## 8. Toolchain pin and tests
 
-The tested build tool is pinned in `xlings.toml` (`mcpp 2026.12.18.1`); CI runs
+The tested build tool is pinned in `xlings.toml` (`mcpp 2026.12.24.1`); CI runs
 the same pin on every leg. Generation (regenerating export lists or auditing
 headers) additionally needs the clang++ 23.1.3 pinned in `xlings.toml` and the
 pinned MinGW sysroot under `tools/`; ordinary consumers only use the committed

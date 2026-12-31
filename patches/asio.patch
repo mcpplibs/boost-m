@@ -509,3 +509,49 @@ index c16c9876..0778a11d 100644
          boost::asio::error::get_system_category());
    }
  #endif // (OPENSSL_VERSION_NUMBER >= 0x30000000L)
+diff --git a/upstream/boost/boost/asio/experimental/use_coro.hpp b/upstream/boost/boost/asio/experimental/use_coro.hpp
+index 944351fc..89533a87 100644
+--- a/upstream/boost/boost/asio/experimental/use_coro.hpp
++++ b/upstream/boost/boost/asio/experimental/use_coro.hpp
+@@ -27,7 +27,12 @@ namespace boost {
+ namespace asio {
+ BOOST_ASIO_INLINE_NAMESPACE_BEGIN
+ 
++#if defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
++class executor;
++typedef executor any_io_executor;
++#else // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+ class any_io_executor;
++#endif // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+ 
+ namespace experimental {
+ 
+diff --git a/upstream/boost/boost/asio/fwd.hpp b/upstream/boost/boost/asio/fwd.hpp
+index 66cb7551..d771279e 100644
+--- a/upstream/boost/boost/asio/fwd.hpp
++++ b/upstream/boost/boost/asio/fwd.hpp
+@@ -254,7 +254,9 @@ typedef basic_waitable_timer<chrono::steady_clock> steady_timer;
+ typedef basic_waitable_timer<chrono::high_resolution_clock>
+   high_resolution_timer;
+ 
++#if !defined(BOOST_ASIO_NO_IOSTREAM)
+ typedef basic_streambuf<> streambuf;
++#endif // !defined(BOOST_ASIO_NO_IOSTREAM)
+ 
+ class mutable_buffer;
+ 
+diff --git a/upstream/boost/boost/asio/posix/descriptor_base.hpp b/upstream/boost/boost/asio/posix/descriptor_base.hpp
+index 9bab9ad9..81356ede 100644
+--- a/upstream/boost/boost/asio/posix/descriptor_base.hpp
++++ b/upstream/boost/boost/asio/posix/descriptor_base.hpp
+@@ -18,6 +18,10 @@
+ #include <boost/asio/detail/config.hpp>
+ 
+ #if defined(BOOST_ASIO_HAS_POSIX_STREAM_DESCRIPTOR) \
++  || (defined(BOOST_ASIO_HAS_PIPE) \
++      && !defined(BOOST_ASIO_WINDOWS) \
++      && !defined(BOOST_ASIO_WINDOWS_RUNTIME) \
++      && !defined(BOOST_ASIO_CYGWIN_W32_SOCKETS)) \
+   || defined(GENERATING_DOCUMENTATION)
+ 
+ #include <boost/asio/detail/io_control.hpp>

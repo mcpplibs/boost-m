@@ -19,7 +19,7 @@
 # constants and <mwrap/boost/macros.hpp> is the include entry for the rest.
 #
 # tools/gen_features.py assembles ./mcpp.toml from mcpp/mcpp.toml.in,
-# mcpp/generated/*.toml and mcpp/features/*.toml. CI verifies it with --check.
+# mcpp/generated/*.toml, mcpp/features/*.toml and mcpp/defines/*.toml. CI verifies it with --check.
 # `mcpp build` compiles only the sources of the active features;
 # `mcpp test` also compiles the base list.
 #
@@ -30,7 +30,7 @@
 namespace   = "mcpplibs.mwrap"
 name        = "boost"
 version     = "1.92.0.1"
-mcpp        = ">=2026.12.18.1"
+mcpp        = ">=2026.12.20.1"
 description = "Boost 1.92.0 C++23 named module wrapper — import mcpplibs.mwrap.boost.optional; API spelling unchanged"
 license     = "Apache-2.0"
 authors     = ["mcpp-community"]
@@ -797,8 +797,10 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   sources = ["src/macros.cppm"]
 
 # --- from mcpp/features/asio.toml ---
-# Gated SSL/TLS backend mutex group for Boost.Asio (mcpp SPEC-004 §8.3).
+# Gated backend and compilation mutex groups for Boost.Asio (mcpp SPEC-004 §8.3).
 # Members never appear in default or implies lists.
+
+# --- SSL/TLS backend ---
 
 [features.backend-asio-none]
 description = "Build Boost.Asio without SSL/TLS support (default)"
@@ -811,6 +813,22 @@ defines     = ["BOOST_MWRAP_ASIO_SSL_OPENSSL"]
 description = "Use wolfSSL (compat.wolfssl) as the Boost.Asio SSL/TLS backend"
 defines     = ["BOOST_MWRAP_ASIO_SSL_WOLFSSL", "BOOST_ASIO_USE_WOLFSSL"]
 
+[features.backend-asio-io-uring]
+description = "Enable Linux io_uring (async file I/O and registered buffers via compat.liburing)"
+defines     = ["BOOST_ASIO_HAS_IO_URING"]
+
+[features.backend-asio-io-uring-default]
+description = "Use Linux io_uring as the default reactor instead of epoll (via compat.liburing)"
+defines     = ["BOOST_ASIO_HAS_IO_URING", "BOOST_ASIO_HAS_IO_URING_AS_DEFAULT"]
+
+[features.backend-asio-header-only]
+description = "Build Boost.Asio in header-only mode (default)"
+
+[features.backend-asio-separate-compilation]
+description = "Build Boost.Asio with separate compilation (compiles port/asio_src.cpp)"
+defines     = ["BOOST_ASIO_SEPARATE_COMPILATION"]
+sources     = ["port/asio_src.cpp"]
+
 [feature-deps.backend-asio-openssl]
 compat.openssl = "3.5.10"
 
@@ -820,6 +838,23 @@ compat.wolfssl = { version = "5.9.4", features = ["asio"] }
 [feature-mutex-groups.asio.backend]
 members = ["backend-asio-none", "backend-asio-openssl", "backend-asio-wolfssl"]
 default = "backend-asio-none"
+
+# --- Linux io_uring backend (optional; zero members active by default) ---
+
+[feature-mutex-groups.asio.io-uring]
+members = ["backend-asio-io-uring", "backend-asio-io-uring-default"]
+
+# --- Compilation mode (header-only vs separate compilation) ---
+
+[feature-mutex-groups.asio.compilation]
+members = ["backend-asio-header-only", "backend-asio-separate-compilation"]
+default = "backend-asio-header-only"
+
+[target.'cfg(os = "linux")'.feature-deps.backend-asio-io-uring]
+compat.liburing = "2.15"
+
+[target.'cfg(os = "linux")'.feature-deps.backend-asio-io-uring-default]
+compat.liburing = "2.15"
 
 # --- from mcpp/features/log.toml ---
 # Gated SIMD dump backend mutex group for Boost.Log (mcpp SPEC-004 §8.3).
@@ -867,3 +902,440 @@ compat.icu = "78.3"
 [feature-mutex-groups.regex.backend]
 members = ["backend-regex-none", "backend-regex-icu"]
 default = "backend-regex-none"
+
+# --- from mcpp/defines/asio.toml ---
+# Assignable configuration macros for Boost.Asio (mcpp SPEC-004 §8.2, mcpp >= 2026.12.20.1).
+#
+# All macros default to `false` (undefined) so default builds emit no extra `-D`
+# flags and keep upstream Boost.Asio defaults unchanged. Boolean/presence switches
+# use `type = "integer", min = 1, max = 1` so consumers pass `1` to enable or
+# `false` to leave undefined (rejecting `0`, which `#ifdef` would treat as enabled).
+#
+# Macros owned by backend/compilation mutex groups (`BOOST_ASIO_USE_WOLFSSL`,
+# `BOOST_ASIO_HAS_IO_URING`, `BOOST_ASIO_HAS_IO_URING_AS_DEFAULT`,
+# `BOOST_ASIO_SEPARATE_COMPILATION`) live in `mcpp/features/asio.toml` instead.
+# Function-like macros (`BOOST_ASIO_ERROR_LOCATION(e)`, `BOOST_ASIO_ASSUME(expr)`)
+# and Boost-incompatible modes (`BOOST_ASIO_STANDALONE`, `BOOST_ASIO_NO_WIN32_LEAN_AND_MEAN`)
+# are intentionally omitted.
+
+# --- Value-configured macros ---
+
+# Global default concurrency hint for zero-arg io_context() (int or
+# BOOST_ASIO_CONCURRENCY_HINT_{UNSAFE,UNSAFE_IO,SAFE}; single word, no spaces).
+[defines.BOOST_ASIO_CONCURRENCY_HINT_DEFAULT]
+type    = "string"
+default = false
+
+# Concurrency hint for io_context(1) (int or BOOST_ASIO_CONCURRENCY_HINT_*).
+[defines.BOOST_ASIO_CONCURRENCY_HINT_1]
+type    = "string"
+default = false
+
+# Comma-separated bucket prime list without spaces (e.g. "3,13,23,53").
+[defines.BOOST_ASIO_HASH_MAP_BUCKETS]
+type    = "string"
+default = false
+
+# Shared strand_impl pool size for io_context::strand (upstream default: 193).
+[defines.BOOST_ASIO_STRAND_IMPLEMENTATIONS]
+type    = "integer"
+default = false
+min     = 1
+
+# Thread-local recycling allocator cache slots per tag (upstream default: 2).
+[defines.BOOST_ASIO_RECYCLING_ALLOCATOR_CACHE_SIZE]
+type    = "integer"
+default = false
+min     = 1
+
+# Custom handler tracking header path (e.g. "\"/abs/path/tracking.hpp\"", no spaces).
+[defines.BOOST_ASIO_CUSTOM_HANDLER_TRACKING]
+type    = "string"
+default = false
+
+# Inline namespace name for boost::asio ABI isolation (C++ identifier).
+[defines.BOOST_ASIO_VERSION_NAMESPACE]
+type    = "string"
+default = false
+
+# Stackless coroutine initial state generator macro (upstream: __COUNTER__ / __LINE__).
+[defines.BOOST_ASIO_CORO_VALUE_INIT]
+type    = "string"
+default = false
+
+# Override thread-local storage keyword (e.g. "thread_local", "__thread").
+[defines.BOOST_ASIO_THREAD_KEYWORD]
+type    = "string"
+default = false
+
+# --- ABI versioning, platform & compiler workarounds ---
+
+[defines.BOOST_ASIO_ENABLE_VERSION_NAMESPACE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_NOMINMAX]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_DEFAULT_LINKED_LIBS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_CANCELIO]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_CLR_WORKAROUND]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_OBJC_WORKAROUND]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_CXX11_MACROS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SECURE_RTL]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- OS reactor & low-level primitive controls ---
+
+[defines.BOOST_ASIO_DISABLE_EPOLL]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_EVENTFD]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_TIMERFD]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_FUTEX]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_KQUEUE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_DEV_POLL]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_IOCP]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_SRWLOCK]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_CONNECTEX]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SIGACTION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_GETADDRINFO]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_FENCED_BLOCK]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_THREAD_KEYWORD_EXTENSION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SSIZE_T]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- I/O facility & feature trimming ---
+
+[defines.BOOST_ASIO_DISABLE_FILE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_PIPE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SERIAL_PORT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_LOCAL_SOCKETS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_POSIX_STREAM_DESCRIPTOR]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_STREAM_HANDLE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_RANDOM_ACCESS_HANDLE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_OBJECT_HANDLE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_OVERLAPPED_PTR]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SIGNAL]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_THREADS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_CO_AWAIT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_BOOST_CONTEXT_FIBER]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_BOOST_SOURCE_LOCATION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- Debugging & diagnostics ---
+
+[defines.BOOST_ASIO_ENABLE_HANDLER_TRACKING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_BUFFER_DEBUGGING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_BUFFER_DEBUGGING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_ERROR_LOCATION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_HANDLER_TYPE_REQUIREMENTS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS_ASSERT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_HANDLER_TYPE_REQUIREMENTS_ASSERT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- Performance & allocation ---
+
+[defines.BOOST_ASIO_DISABLE_SMALL_BLOCK_RECYCLING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_AWAITABLE_FRAME_RECYCLING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_SEQUENTIAL_STRAND_ALLOCATION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_HANDLER_HOOKS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_VISIBILITY]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_STD_ATOMIC_WAIT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_STD_ALIGNED_ALLOC]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- API compatibility & deprecation ---
+
+[defines.BOOST_ASIO_NO_DEPRECATED]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_DEPRECATED_MSG]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_EXTENSIONS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_TS_EXECUTORS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_DYNAMIC_BUFFER_V1]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_EXCEPTIONS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_TYPEID]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_IOSTREAM]
+type    = "integer"
+default = false
+min     = 1
+max     = 1

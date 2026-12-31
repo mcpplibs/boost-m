@@ -25,7 +25,11 @@ export namespace boost { namespace beast {
   using boost::beast::bind_front_handler;
   using boost::beast::bind_handler;
   using boost::beast::buffer_bytes;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // boost/beast/core/buffer_ref.hpp declares buffer_ref and ref only when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is not defined.
   using boost::beast::buffer_ref;
+#endif
   using boost::beast::buffered_read_stream;
   using boost::beast::buffers;
   using boost::beast::buffers_adaptor;
@@ -85,7 +89,11 @@ export namespace boost { namespace beast {
   using boost::beast::rate_policy_access;
   using boost::beast::read_size;
   using boost::beast::read_size_or_throw;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // boost/beast/core/buffer_ref.hpp declares buffer_ref and ref only when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is not defined.
   using boost::beast::ref;
+#endif
   using boost::beast::role_type;
   using boost::beast::saved_handler;
   using boost::beast::simple_rate_policy;

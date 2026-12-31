@@ -133,6 +133,8 @@ static_assert(mcpplibs::mwrap::boost::macros::BOOST_VERSION == raw_version);
 | `numeric-conversion`、`interval`、`odeint`、`ublas`、`numeric` | 拆分后的 Boost.Numeric 子库（`mcpplibs.mwrap.boost.numeric.{conversion,interval,odeint,ublas}`）与向后兼容的 `numeric` 聚合门面 |
 | `backend-log-avx2`、`backend-log-ssse3` | 构建期的 Boost.Log dump 实现，仅限 x86_64，每条轴各择其一 |
 | `backend-asio-none`、`backend-asio-openssl`、`backend-asio-wolfssl` | Asio SSL/TLS 后端，默认无 SSL/TLS |
+| `backend-asio-io-uring`、`backend-asio-io-uring-default` | 可选的 Linux 专用 Asio `io_uring` 后端（`compat.liburing` 2.15），默认关闭 |
+| `backend-asio-header-only`、`backend-asio-separate-compilation` | Asio 编译模式（默认仅头文件，或经 `port/asio_src.cpp` 分离编译） |
 | `backend-regex-none`、`backend-regex-icu` | Regex Unicode 后端，默认无 ICU |
 
 对于 Boost 官方文档中的独立库、但头文件挂在共同父目录（`boost/numeric/<sublib>/...`）下的子库，特征名采用官方库名，模块名沿用头文件层级：
@@ -158,14 +160,16 @@ mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"], backend = "lo
 
 ### 4.2 Asio 与 Regex 后端选择
 
-需要 mcpp **2026.12.18.1** 或更新版本。`asio.backend` 与 `regex.backend` 互斥组由 `asio`、`regex` 特征激活，其他库通过 `implies` 传递启用时也生效。
+需要 mcpp **2026.12.20.1** 或更新版本。`asio.*` 与 `regex.backend` 互斥组由 `asio`、`regex` 特征激活，其他库通过 `implies` 传递启用时也生效。
 
 | 互斥组 | 默认成员 | 可选成员 | 依赖 |
 |---|---|---|---|
 | `asio.backend` | `backend-asio-none` | `backend-asio-openssl`、`backend-asio-wolfssl` | `compat.openssl` 3.5.10 或启用 `asio` 特征的 `compat.wolfssl` 5.9.4 |
+| `asio.io-uring` | *（可选，默认无）* | `backend-asio-io-uring`、`backend-asio-io-uring-default` | Linux 下拉取 `compat.liburing` 2.15（非 Linux 由 `build.mcpp` 拒绝） |
+| `asio.compilation` | `backend-asio-header-only` | `backend-asio-separate-compilation` | 无（编译 `port/asio_src.cpp`） |
 | `regex.backend` | `backend-regex-none` | `backend-regex-icu` | 选择 ICU 时引入 `compat.icu` 78.3 |
 
-Asio 默认无 TLS 依赖，显式选择 OpenSSL 或 wolfSSL 后才启用 TLS。两个 TLS 后端都通过 Asio 模块导出 `boost::asio::ssl`。ICU 后端额外通过 Regex 模块导出 `boost::u32regex`、`make_u32regex`、Unicode 匹配、搜索、替换和迭代器。`compat.icu` 使用消费者工具链静态构建 ICU，并内嵌 Unicode 数据。
+Asio 默认无 TLS 依赖、无 `io_uring` 依赖，并采用仅头文件模式。显式选择 OpenSSL 或 wolfSSL 后才启用 TLS，两者均通过 Asio 模块导出 `boost::asio::ssl`。在 Linux（内核 5.10+）上，`backend-asio-io-uring` 定义 `BOOST_ASIO_HAS_IO_URING`（在保留 epoll 的同时启用 `boost::asio::stream_file` 等异步文件 I/O 与注册缓冲区），`backend-asio-io-uring-default` 额外定义 `BOOST_ASIO_HAS_IO_URING_AS_DEFAULT` 以用 `io_uring` 替代 epoll。选择 `backend-asio-separate-compilation` 会定义 `BOOST_ASIO_SEPARATE_COMPILATION` 并编译 `port/asio_src.cpp`（启用 TLS 后端时一并编译 SSL 实现）。ICU 后端额外通过 Regex 模块导出 `boost::u32regex`、`make_u32regex`、Unicode 匹配、搜索、替换和迭代器。`compat.icu` 使用消费者工具链静态构建 ICU，并内嵌 Unicode 数据。
 
 ```toml
 [dependencies]
@@ -180,6 +184,24 @@ features = ["backend-asio-openssl", "backend-regex-none"]
 ```
 
 使用 `mcpp why features` 查看互斥组的选择及来源。`examples/mutex-groups/` 中的消费者工程覆盖了不同后端、传递激活、冲突拒绝与根工程仲裁。
+
+### 4.3 Asio 编译期宏配置（`[defines.*]`）
+
+需要 mcpp **2026.12.20.1** 或更新版本。不涉及后端依赖的 Boost.Asio 编译期配置宏声明在 `mcpp/defines/asio.toml` 中（均为 `scope = "interface"`、`default = false`，默认构建不发射任何额外 `-D`）：
+
+- **值配置型宏**：`BOOST_ASIO_CONCURRENCY_HINT_DEFAULT`、`BOOST_ASIO_CONCURRENCY_HINT_1`（整数字符串或 `BOOST_ASIO_CONCURRENCY_HINT_{UNSAFE,UNSAFE_IO,SAFE}`）、`BOOST_ASIO_HASH_MAP_BUCKETS`（**不含空格**的逗号分隔素数列表，如 `"3,13,23,53"`）、`BOOST_ASIO_STRAND_IMPLEMENTATIONS`（`>= 1`）、`BOOST_ASIO_RECYCLING_ALLOCATOR_CACHE_SIZE`（`>= 1`）、`BOOST_ASIO_CUSTOM_HANDLER_TRACKING`（不含空格且包构建期可见的路径字符串，如绝对路径）、`BOOST_ASIO_VERSION_NAMESPACE`、`BOOST_ASIO_CORO_VALUE_INIT`、`BOOST_ASIO_THREAD_KEYWORD`。
+- **布尔/开关型宏**（`type = "integer"`、`min = 1`、`max = 1`、`default = false`）：传 `1` 启用，传 `false` 保持未定义（写 `0` 会被拒绝，避免 `#ifdef` 误判为开启）。涵盖：
+  - API 兼容与废弃：`BOOST_ASIO_NO_DEPRECATED`（将 `BOOST_ASIO_SYNC_OP_VOID` 变为 `void`）、`BOOST_ASIO_DISABLE_DEPRECATED_MSG`、`BOOST_ASIO_NO_EXTENSIONS`、`BOOST_ASIO_NO_TS_EXECUTORS`、`BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT`、`BOOST_ASIO_NO_DYNAMIC_BUFFER_V1`、`BOOST_ASIO_NO_EXCEPTIONS`、`BOOST_ASIO_NO_TYPEID`、`BOOST_ASIO_NO_IOSTREAM`。
+  - 调试与诊断：`BOOST_ASIO_ENABLE_HANDLER_TRACKING`、`BOOST_ASIO_{ENABLE,DISABLE}_BUFFER_DEBUGGING`、`BOOST_ASIO_DISABLE_ERROR_LOCATION`、`BOOST_ASIO_{ENABLE,DISABLE}_HANDLER_TYPE_REQUIREMENTS[_ASSERT]`。
+  - 性能与分配：`BOOST_ASIO_DISABLE_SMALL_BLOCK_RECYCLING`、`BOOST_ASIO_DISABLE_AWAITABLE_FRAME_RECYCLING`、`BOOST_ASIO_ENABLE_SEQUENTIAL_STRAND_ALLOCATION`、`BOOST_ASIO_DISABLE_HANDLER_HOOKS`、`BOOST_ASIO_DISABLE_VISIBILITY`、`BOOST_ASIO_DISABLE_STD_ATOMIC_WAIT`、`BOOST_ASIO_DISABLE_STD_ALIGNED_ALLOC`。
+  - OS Reactor、I/O 能力与平台变通：`BOOST_ASIO_ENABLE_VERSION_NAMESPACE`、`BOOST_ASIO_DISABLE_{EPOLL,EVENTFD,TIMERFD,FUTEX,KQUEUE,DEV_POLL,IOCP,WINDOWS_SRWLOCK,CONNECTEX,SIGACTION,GETADDRINFO,FENCED_BLOCK,THREAD_KEYWORD_EXTENSION,SSIZE_T,SECURE_RTL}`、`BOOST_ASIO_DISABLE_{FILE,PIPE,SERIAL_PORT,LOCAL_SOCKETS,POSIX_STREAM_DESCRIPTOR,WINDOWS_STREAM_HANDLE,WINDOWS_RANDOM_ACCESS_HANDLE,WINDOWS_OBJECT_HANDLE,WINDOWS_OVERLAPPED_PTR,SIGNAL,THREADS,CO_AWAIT,BOOST_CONTEXT_FIBER,BOOST_SOURCE_LOCATION}`、`BOOST_ASIO_ENABLE_CANCELIO`、`BOOST_ASIO_NO_{NOMINMAX,DEFAULT_LINKED_LIBS}`、`BOOST_ASIO_DISABLE_{CLR_WORKAROUND,OBJC_WORKAROUND,CXX11_MACROS}`。
+
+```toml
+[dependencies]
+mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["asio"], defines = { BOOST_ASIO_NO_DEPRECATED = 1, BOOST_ASIO_CONCURRENCY_HINT_1 = "BOOST_ASIO_CONCURRENCY_HINT_UNSAFE" } }
+```
+
+使用 `mcpp why defines` 查看已解析的宏值及来源。归属互斥组的宏（`BOOST_ASIO_USE_WOLFSSL`、`BOOST_ASIO_HAS_IO_URING`、`BOOST_ASIO_HAS_IO_URING_AS_DEFAULT`、`BOOST_ASIO_SEPARATE_COMPILATION`）请按 §4.2 通过特征选择；函数式宏（`BOOST_ASIO_ERROR_LOCATION(e)`、`BOOST_ASIO_ASSUME(expr)`）及与 Boost 模块不兼容的宏（`BOOST_ASIO_STANDALONE`、`BOOST_ASIO_NO_WIN32_LEAN_AND_MEAN`）有意不纳入。
 
 ## 5. 平台、ABI 与运行时
 
@@ -235,7 +257,7 @@ clang-msvc 上有两个影响模块的 clang 缺陷（llvm 22.1.8 与 23.1.3 均
 
 ## 8. 工具链固定与测试
 
-受测的构建工具固定在 `xlings.toml` 中（`mcpp 2026.12.18.1`）；CI 在每条组合上运行同一固定版本。生成（重新生成导出列表或审计头文件）还需要 `xlings.toml` 中固定的 clang++ 23.1.3，以及 `tools/` 下固定的 MinGW sysroot；普通消费者只使用已提交的生成文件。
+受测的构建工具固定在 `xlings.toml` 中（`mcpp 2026.12.24.1`）；CI 在每条组合上运行同一固定版本。生成（重新生成导出列表或审计头文件）还需要 `xlings.toml` 中固定的 clang++ 23.1.3，以及 `tools/` 下固定的 MinGW sysroot；普通消费者只使用已提交的生成文件。
 
 ```sh
 mcpp build --features optional  # build the selected features

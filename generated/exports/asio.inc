@@ -47,17 +47,34 @@ export namespace boost { namespace asio {
   using boost::asio::async_result;
   using boost::asio::async_write;
   using boost::asio::async_write_at;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::awaitable;
+#endif
+#if !defined(BOOST_ASIO_NO_TS_EXECUTORS)
+  // Networking TS polymorphic executor types are hidden when
+  // BOOST_ASIO_NO_TS_EXECUTORS is defined.
   using boost::asio::bad_executor;
+#endif
   using boost::asio::basic_datagram_socket;
+#if !defined(BOOST_ASIO_NO_DEPRECATED)
+  // Deprecated Asio timers, basic_io_object and service_has_move are hidden when
+  // BOOST_ASIO_NO_DEPRECATED is defined.
   using boost::asio::basic_deadline_timer;
+#endif
 #if defined(BOOST_ASIO_HAS_FILE)
   // Asio's file support (basic_file and friends) is declared only where
   // BOOST_ASIO_HAS_FILE (IOCP / io_uring); the MinGW snapshot has it.
   using boost::asio::basic_file;
 #endif
   using boost::asio::basic_inline_executor;
+#if !defined(BOOST_ASIO_NO_DEPRECATED)
+  // Deprecated Asio timers, basic_io_object and service_has_move are hidden when
+  // BOOST_ASIO_NO_DEPRECATED is defined.
   using boost::asio::basic_io_object;
+#endif
 #if defined(BOOST_ASIO_HAS_FILE)
   // Asio's file support (basic_file and friends) is declared only where
   // BOOST_ASIO_HAS_FILE (IOCP / io_uring); the MinGW snapshot has it.
@@ -78,12 +95,20 @@ export namespace boost { namespace asio {
   using boost::asio::basic_stream_file;
 #endif
   using boost::asio::basic_stream_socket;
+#if !defined(BOOST_ASIO_NO_IOSTREAM)
+  // Asio streambuf, socket iostream helpers, and ip::operator<< are hidden when
+  // BOOST_ASIO_NO_IOSTREAM is defined.
   using boost::asio::basic_streambuf;
   using boost::asio::basic_streambuf_ref;
+#endif
   using boost::asio::basic_system_executor;
   using boost::asio::basic_waitable_timer;
   using boost::asio::basic_writable_pipe;
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)
+  // Stackful coroutine spawn() and its Boost.Context fiber helpers are declared
+  // only when BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER is enabled.
   using boost::asio::basic_yield_context;
+#endif
   using boost::asio::bind_allocator;
   using boost::asio::bind_cancellation_slot;
   using boost::asio::bind_executor;
@@ -121,8 +146,13 @@ export namespace boost { namespace asio {
   using boost::asio::cancellation_state;
   using boost::asio::cancellation_type;
   using boost::asio::cancellation_type_t;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::co_composed;
   using boost::asio::co_spawn;
+#endif
   using boost::asio::completion_handler_for;
   using boost::asio::completion_signature;
   using boost::asio::completion_signature_of;
@@ -137,7 +167,12 @@ export namespace boost { namespace asio {
   using boost::asio::config_service;
   using boost::asio::conjunction;
   using boost::asio::connect;
+#if defined(BOOST_ASIO_HAS_PIPE)
+  // Pipe operations and native handle aliases are declared only when
+  // BOOST_ASIO_HAS_PIPE is enabled (not disabled via BOOST_ASIO_DISABLE_PIPE or
+  // BOOST_ASIO_DISABLE_IOCP on Windows).
   using boost::asio::connect_pipe;
+#endif
   using boost::asio::consign;
   using boost::asio::consign_t;
   using boost::asio::const_buffer;
@@ -145,7 +180,11 @@ export namespace boost { namespace asio {
   using boost::asio::constraint;
   using boost::asio::constraint_t;
   using boost::asio::coroutine;
+#if !defined(BOOST_ASIO_NO_DEPRECATED)
+  // Deprecated Asio timers, basic_io_object and service_has_move are hidden when
+  // BOOST_ASIO_NO_DEPRECATED is defined.
   using boost::asio::deadline_timer;
+#endif
   using boost::asio::decay_t;
   using boost::asio::default_completion_token;
   using boost::asio::default_completion_token_t;
@@ -208,7 +247,11 @@ export namespace boost { namespace asio {
   using boost::asio::is_disposition;
   using boost::asio::is_disposition_v;
   using boost::asio::is_dynamic_buffer;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::is_dynamic_buffer_v1;
+#endif
   using boost::asio::is_dynamic_buffer_v2;
   using boost::asio::is_endpoint_sequence;
   using boost::asio::is_executor;
@@ -297,12 +340,19 @@ export namespace boost { namespace asio {
   using boost::asio::result_of;
   using boost::asio::result_of_t;
   using boost::asio::serial_port;
+#if defined(BOOST_ASIO_HAS_SERIAL_PORT)
+  // serial_port_base is declared only when BOOST_ASIO_HAS_SERIAL_PORT is enabled.
   using boost::asio::serial_port_base;
+#endif
   using boost::asio::service_already_exists;
   using boost::asio::signal_set;
   using boost::asio::signal_set_base;
   using boost::asio::socket_base;
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)
+  // Stackful coroutine spawn() and its Boost.Context fiber helpers are declared
+  // only when BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER is enabled.
   using boost::asio::spawn;
+#endif
   using boost::asio::static_thread_pool;
   using boost::asio::steady_timer;
   using boost::asio::strand;
@@ -311,22 +361,35 @@ export namespace boost { namespace asio {
   // BOOST_ASIO_HAS_FILE (IOCP / io_uring); the MinGW snapshot has it.
   using boost::asio::stream_file;
 #endif
+#if !defined(BOOST_ASIO_NO_IOSTREAM)
+  // Asio streambuf, socket iostream helpers, and ip::operator<< are hidden when
+  // BOOST_ASIO_NO_IOSTREAM is defined.
   using boost::asio::streambuf;
+#endif
   using boost::asio::system_context;
   using boost::asio::system_executor;
   using boost::asio::system_timer;
   using boost::asio::thread;
   using boost::asio::thread_pool;
   using boost::asio::throw_exception;
+#if !defined(BOOST_ASIO_NO_DEPRECATED)
+  // Deprecated Asio timers, basic_io_object and service_has_move are hidden when
+  // BOOST_ASIO_NO_DEPRECATED is defined.
   using boost::asio::time_traits;
+#endif
   using boost::asio::to_exception_ptr;
   using boost::asio::transfer_all;
   using boost::asio::transfer_at_least;
   using boost::asio::transfer_exactly;
   using boost::asio::type_identity;
   using boost::asio::type_identity_t;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::use_awaitable;
   using boost::asio::use_awaitable_t;
+#endif
   using boost::asio::use_future;
   using boost::asio::use_future_t;
   using boost::asio::use_service;
@@ -337,7 +400,11 @@ export namespace boost { namespace asio {
   using boost::asio::writable_pipe;
   using boost::asio::write;
   using boost::asio::write_at;
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)
+  // Stackful coroutine spawn() and its Boost.Context fiber helpers are declared
+  // only when BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER is enabled.
   using boost::asio::yield_context;
+#endif
   using std::add_const;
   using std::add_lvalue_reference;
   using std::alignment_of;
@@ -450,9 +517,9 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::any_completion_handler_immediate_executor_fn;
   using boost::asio::detail::any_completion_handler_impl;
   using boost::asio::detail::any_completion_handler_impl_base;
-#if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
-  // POSIX builds the epoll/kqueue backends instead.
+#if defined(_WIN32) && defined(BOOST_ASIO_HAS_THREADS)
+  // Windows thread/synchronization primitives are declared only on Windows when
+  // threads are enabled (not disabled via BOOST_ASIO_DISABLE_THREADS).
   using boost::asio::detail::apc_function;
 #endif
   using boost::asio::detail::append_handler;
@@ -460,7 +527,11 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::are_any_lvalue_completion_signatures;
   using boost::asio::detail::are_any_rvalue_completion_signatures;
   using boost::asio::detail::are_completion_signatures;
+#if defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS)
+  // Handler type-requirement check helpers are declared only when
+  // BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS is active.
   using boost::asio::detail::argbyv;
+#endif
   using boost::asio::detail::as_tuple_handler;
   using boost::asio::detail::as_tuple_signature;
   using boost::asio::detail::asio_handler_is_continuation;
@@ -480,6 +551,10 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::async_result_memfns_check;
   using boost::asio::detail::async_result_memfns_derived;
   using boost::asio::detail::atomic_count;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::detail::awaitable_as_function;
   using boost::asio::detail::awaitable_async_op;
   using boost::asio::detail::awaitable_async_op_handler;
@@ -492,6 +567,7 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::awaitable_thread;
   using boost::asio::detail::awaitable_thread_entry_point;
   using boost::asio::detail::awaitable_thread_is_launching;
+#endif
   using boost::asio::detail::base_from_cancellation_state;
   using boost::asio::detail::base_from_completion_cond;
   using boost::asio::detail::base_from_connect_condition;
@@ -526,7 +602,7 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::buffers_iterator_types;
   using boost::asio::detail::buffers_iterator_types_helper;
 #if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
+  // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.
   using boost::asio::detail::calculate_hash_value;
 #endif
@@ -542,8 +618,21 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::cancellation_slot_binder_result_type;
   using boost::asio::detail::capacity_memfn_helper;
   using boost::asio::detail::chrono_time_traits;
+#if defined(BOOST_ASIO_HAS_PIPE)
+  // Pipe operations and native handle aliases are declared only when
+  // BOOST_ASIO_HAS_PIPE is enabled (not disabled via BOOST_ASIO_DISABLE_PIPE or
+  // BOOST_ASIO_DISABLE_IOCP on Windows).
   using boost::asio::detail::close_pipe;
+#endif
+#if defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS)
+  // Handler type-requirement check helpers are declared only when
+  // BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS is active.
   using boost::asio::detail::clvref;
+#endif
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::detail::co_composed_completion;
   using boost::asio::detail::co_composed_handler;
   using boost::asio::detail::co_composed_handler_base;
@@ -565,6 +654,7 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::co_spawn_post;
   using boost::asio::detail::co_spawn_state;
   using boost::asio::detail::co_spawn_work_guard;
+#endif
   using boost::asio::detail::commit_memfn_helper;
   using boost::asio::detail::completion_handler;
   using boost::asio::detail::completion_handler_async_result;
@@ -579,9 +669,14 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::composed_work_guard;
   using boost::asio::detail::conditionally_enabled_event;
   using boost::asio::detail::conditionally_enabled_mutex;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::detail::config_from_concurrency_hint_service;
   using boost::asio::detail::config_from_env_service;
   using boost::asio::detail::config_from_string_service;
+#endif
   using boost::asio::detail::config_get;
   using boost::asio::detail::consign_handler;
   using boost::asio::detail::const_buffers_type_typedef_helper;
@@ -591,7 +686,12 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::context_memfn_helper;
   using boost::asio::detail::coroutine_base_value;
   using boost::asio::detail::coroutine_ref;
+#if defined(BOOST_ASIO_HAS_PIPE)
+  // Pipe operations and native handle aliases are declared only when
+  // BOOST_ASIO_HAS_PIPE is enabled (not disabled via BOOST_ASIO_DISABLE_PIPE or
+  // BOOST_ASIO_DISABLE_IOCP on Windows).
   using boost::asio::detail::create_pipe;
+#endif
   using boost::asio::detail::custom_socket_option_level;
   using boost::asio::detail::data_memfn_helper;
   using boost::asio::detail::deadline_timer_service;
@@ -602,7 +702,11 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::default_immediate_executor;
   using boost::asio::detail::default_max_transfer_size_t;
   using boost::asio::detail::default_max_transfer_size_t::default_max_transfer_size;
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)
+  // Stackful coroutine spawn() and its Boost.Context fiber helpers are declared
+  // only when BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER is enabled.
   using boost::asio::detail::default_spawned_thread_type;
+#endif
   using boost::asio::detail::defer_memfn_helper;
   using boost::asio::detail::deferred_sequence_base;
   using boost::asio::detail::deferred_sequence_handler;
@@ -632,7 +736,7 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::executor_memfns_derived;
   using boost::asio::detail::executor_op;
 #if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
+  // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.
   using boost::asio::detail::fd_set_adapter;
 #endif
@@ -643,7 +747,11 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::get_signal_state;
   using boost::asio::detail::global;
   using boost::asio::detail::grow_memfn_helper;
+#if defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS)
+  // Handler type-requirement check helpers are declared only when
+  // BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS is active.
   using boost::asio::detail::handler_type_requirements;
+#endif
   using boost::asio::detail::handler_work;
   using boost::asio::detail::handler_work_base;
   using boost::asio::detail::has_allocator_type;
@@ -653,7 +761,7 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::has_result_type;
   using boost::asio::detail::has_result_type_helper;
 #if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
+  // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.
   using boost::asio::detail::hash_map;
 #endif
@@ -676,28 +784,65 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::initiate_async_range_connect;
   using boost::asio::detail::initiate_async_read;
   using boost::asio::detail::initiate_async_read_at;
+#if !defined(BOOST_ASIO_NO_IOSTREAM)
+  // Asio streambuf, socket iostream helpers, and ip::operator<< are hidden when
+  // BOOST_ASIO_NO_IOSTREAM is defined.
   using boost::asio::detail::initiate_async_read_at_streambuf;
+#endif
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::initiate_async_read_dynbuf_v1;
+#endif
   using boost::asio::detail::initiate_async_read_dynbuf_v2;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::initiate_async_read_until_delim_string_v1;
+#endif
   using boost::asio::detail::initiate_async_read_until_delim_string_v2;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::initiate_async_read_until_delim_v1;
+#endif
   using boost::asio::detail::initiate_async_read_until_delim_v2;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::initiate_async_read_until_expr_v1;
+#endif
   using boost::asio::detail::initiate_async_read_until_expr_v2;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::initiate_async_read_until_match_v1;
+#endif
   using boost::asio::detail::initiate_async_read_until_match_v2;
   using boost::asio::detail::initiate_async_write;
   using boost::asio::detail::initiate_async_write_at;
+#if !defined(BOOST_ASIO_NO_IOSTREAM)
+  // Asio streambuf, socket iostream helpers, and ip::operator<< are hidden when
+  // BOOST_ASIO_NO_IOSTREAM is defined.
   using boost::asio::detail::initiate_async_write_at_streambuf;
+#endif
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::initiate_async_write_dynbuf_v1;
+#endif
   using boost::asio::detail::initiate_async_write_dynbuf_v2;
   using boost::asio::detail::initiate_cancel_after;
   using boost::asio::detail::initiate_cancel_after_timer;
   using boost::asio::detail::initiate_cancel_at;
   using boost::asio::detail::initiate_cancel_at_timer;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::detail::initiate_co_composed;
   using boost::asio::detail::initiate_co_spawn;
+#endif
   using boost::asio::detail::initiate_composed;
   using boost::asio::detail::initiate_defer;
   using boost::asio::detail::initiate_defer_with_executor;
@@ -706,7 +851,11 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::initiate_immediate;
   using boost::asio::detail::initiate_post;
   using boost::asio::detail::initiate_post_with_executor;
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)
+  // Stackful coroutine spawn() and its Boost.Context fiber helpers are declared
+  // only when BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER is enabled.
   using boost::asio::detail::initiate_spawn;
+#endif
   using boost::asio::detail::initiation_archetype;
   using boost::asio::detail::initiation_base;
   using boost::asio::detail::invalid_socket;
@@ -740,11 +889,24 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::is_write_buffered_big_type;
   using boost::asio::detail::is_write_buffered_helper;
   using boost::asio::detail::iterator_connect_op;
+#if defined(BOOST_ASIO_HAS_THREADS) && defined(BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION)
+  // detail/tss_ptr.hpp includes keyword_tss_ptr only when threads and the
+  // thread-local keyword extension are enabled.
   using boost::asio::detail::keyword_tss_ptr;
+#endif
   using boost::asio::detail::linger_type;
+#if defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS)
+  // Handler type-requirement check helpers are declared only when
+  // BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS is active.
   using boost::asio::detail::lvref;
+#endif
   using boost::asio::detail::make_composed_io_executors;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::detail::make_initiate_co_composed;
+#endif
   using boost::asio::detail::make_initiate_composed;
   using boost::asio::detail::max_addr_v4_str_len;
   using boost::asio::detail::max_addr_v6_str_len;
@@ -756,7 +918,12 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::multiple_buffers;
   using boost::asio::detail::mutable_buffers_type_typedef_helper;
   using boost::asio::detail::mutex;
+#if defined(BOOST_ASIO_HAS_PIPE)
+  // Pipe operations and native handle aliases are declared only when
+  // BOOST_ASIO_HAS_PIPE is enabled (not disabled via BOOST_ASIO_DISABLE_PIPE or
+  // BOOST_ASIO_DISABLE_IOCP on Windows).
   using boost::asio::detail::native_pipe_handle;
+#endif
   using boost::asio::detail::no_equality_comparable;
   using boost::asio::detail::no_execute_member;
   using boost::asio::detail::no_prefer_free;
@@ -775,15 +942,23 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::noncopyable;
   using boost::asio::detail::null_event;
   using boost::asio::detail::null_mutex;
-#if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
-  // POSIX builds the epoll/kqueue backends instead.
+#if defined(BOOST_ASIO_HAS_IOCP) && defined(BOOST_ASIO_HEADER_ONLY)
+  // null_reactor is pulled into the GMF via IOCP implementation headers only in
+  // header-only mode.
   using boost::asio::detail::null_reactor;
+#endif
+#if defined(_WIN32) && defined(BOOST_ASIO_HEADER_ONLY)
+  // Windows-only implementation helpers pulled in only via .ipp headers in
+  // header-only mode.
   using boost::asio::detail::null_signal_blocker;
 #endif
   using boost::asio::detail::on_work_finished_memfn_helper;
   using boost::asio::detail::on_work_started_memfn_helper;
+#if defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS) && defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS_ASSERT)
+  // Static-assert handler check templates are declared only when both
+  // BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS and _ASSERT are active.
   using boost::asio::detail::one_arg_handler_test;
+#endif
   using boost::asio::detail::one_buffer;
   using boost::asio::detail::op_queue;
   using boost::asio::detail::op_queue_access;
@@ -818,28 +993,65 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::query_member_trait;
   using boost::asio::detail::query_static_constexpr_member_trait;
   using boost::asio::detail::range_connect_op;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::detail::reactor;
+#endif
   using boost::asio::detail::reactor_op;
 #if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
+  // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.
   using boost::asio::detail::reactor_op_queue;
 #endif
   using boost::asio::detail::read_at_buffer_sequence;
   using boost::asio::detail::read_at_op;
+#if !defined(BOOST_ASIO_NO_EXTENSIONS) && !defined(BOOST_ASIO_NO_IOSTREAM)
+  // Streambuf random-access read_at/write_at operations require both extensions
+  // and iostreams.
   using boost::asio::detail::read_at_streambuf_op;
+#endif
   using boost::asio::detail::read_buffer_seq;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::read_dynbuf_v1_op;
+#endif
   using boost::asio::detail::read_dynbuf_v2_op;
   using boost::asio::detail::read_op;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::read_until_delim_op_v1;
+#endif
   using boost::asio::detail::read_until_delim_op_v2;
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::read_until_delim_string_op_v1;
+#endif
   using boost::asio::detail::read_until_delim_string_op_v2;
+#if !defined(BOOST_ASIO_NO_EXTENSIONS) && !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic-buffer-v1 regex/match read_until ops require both extensions and
+  // dynamic buffer v1.
   using boost::asio::detail::read_until_expr_op_v1;
+#endif
+#if !defined(BOOST_ASIO_NO_EXTENSIONS)
+  // Regex/match read_until extensions are hidden when BOOST_ASIO_NO_EXTENSIONS is
+  // defined.
   using boost::asio::detail::read_until_expr_op_v2;
+#endif
+#if !defined(BOOST_ASIO_NO_EXTENSIONS) && !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic-buffer-v1 regex/match read_until ops require both extensions and
+  // dynamic buffer v1.
   using boost::asio::detail::read_until_match_op_v1;
+#endif
+#if !defined(BOOST_ASIO_NO_EXTENSIONS)
+  // Regex/match read_until extensions are hidden when BOOST_ASIO_NO_EXTENSIONS is
+  // defined.
   using boost::asio::detail::read_until_match_op_v2;
+#endif
   using boost::asio::detail::recycling_allocator;
   using boost::asio::detail::redirect_disposition_handler;
   using boost::asio::detail::redirect_disposition_signature;
@@ -849,7 +1061,11 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::ref_count_read_acquire;
   using boost::asio::detail::ref_count_up;
   using boost::asio::detail::ref_count_up_release;
+#if !defined(BOOST_ASIO_NO_EXTENSIONS)
+  // Regex/match read_until extensions are hidden when BOOST_ASIO_NO_EXTENSIONS is
+  // defined.
   using boost::asio::detail::regex_match_flags;
+#endif
   using boost::asio::detail::require_concept_free_trait;
   using boost::asio::detail::require_concept_member_trait;
   using boost::asio::detail::require_free_trait;
@@ -860,8 +1076,12 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::resolver_service;
   using boost::asio::detail::resolver_service_base;
   using boost::asio::detail::resolver_thread_pool;
+#if defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS)
+  // Handler type-requirement check helpers are declared only when
+  // BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS is active.
   using boost::asio::detail::rorlvref;
   using boost::asio::detail::rvref;
+#endif
   using boost::asio::detail::scheduler;
   using boost::asio::detail::scheduler_operation;
   using boost::asio::detail::scheduler_task;
@@ -870,16 +1090,25 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::scoped_ptr;
   using boost::asio::detail::select_interrupter;
 #if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
+  // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.
   using boost::asio::detail::select_reactor;
 #endif
   using boost::asio::detail::service_base;
+#if !defined(BOOST_ASIO_NO_DEPRECATED)
+  // Deprecated Asio timers, basic_io_object and service_has_move are hidden when
+  // BOOST_ASIO_NO_DEPRECATED is defined.
   using boost::asio::detail::service_has_move;
+#endif
   using boost::asio::detail::service_id;
   using boost::asio::detail::service_registry;
   using boost::asio::detail::shrink_memfn_helper;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::detail::signal_blocker;
+#endif
   using boost::asio::detail::signal_handler;
   using boost::asio::detail::signal_op;
   using boost::asio::detail::signal_set_service;
@@ -895,15 +1124,26 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::socket_addr_type;
   using boost::asio::detail::socket_error_retval;
   using boost::asio::detail::socket_holder;
+#if !defined(BOOST_ASIO_NO_IOSTREAM)
+  // Asio streambuf, socket iostream helpers, and ip::operator<< are hidden when
+  // BOOST_ASIO_NO_IOSTREAM is defined.
   using boost::asio::detail::socket_iostream_base;
+#endif
 #if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
+  // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.
   using boost::asio::detail::socket_select_interrupter;
 #endif
+#if !defined(BOOST_ASIO_NO_IOSTREAM)
+  // Asio streambuf, socket iostream helpers, and ip::operator<< are hidden when
+  // BOOST_ASIO_NO_IOSTREAM is defined.
   using boost::asio::detail::socket_streambuf_buffers;
   using boost::asio::detail::socket_streambuf_io_context;
+#endif
   using boost::asio::detail::socket_type;
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)
+  // Stackful coroutine spawn() and its Boost.Context fiber helpers are declared
+  // only when BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER is enabled.
   using boost::asio::detail::spawn_cancellation_handler;
   using boost::asio::detail::spawn_cancellation_signal_emitter;
   using boost::asio::detail::spawn_entry_point;
@@ -914,18 +1154,36 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::spawned_thread_base;
   using boost::asio::detail::spawned_thread_destroyer;
   using boost::asio::detail::spawned_thread_resumer;
+#endif
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER) && !defined(BOOST_ASIO_NO_EXCEPTIONS)
+  // spawned_thread_rethrow requires both Boost.Context fiber spawn support and
+  // C++ exceptions.
   using boost::asio::detail::spawned_thread_rethrow;
+#endif
   using boost::asio::detail::start_read_at_op;
   using boost::asio::detail::start_read_op;
   using boost::asio::detail::start_write_at_op;
   using boost::asio::detail::start_write_op;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::detail::static_mutex;
+#endif
   using boost::asio::detail::static_query_trait;
   using boost::asio::detail::static_require_concept_trait;
   using boost::asio::detail::static_require_trait;
+#if defined(BOOST_ASIO_HAS_THREADS) && !defined(BOOST_ASIO_DISABLE_FENCED_BLOCK) && !defined(BOOST_ASIO_HAS_THREAD_SANITIZER)
+  // detail/fenced_block.hpp includes std_fenced_block only when threads are
+  // enabled, fenced blocks are not disabled, and TSan is inactive.
   using boost::asio::detail::std_fenced_block;
+#endif
   using boost::asio::detail::strand_executor_service;
+#if !defined(BOOST_ASIO_NO_EXTENSIONS) && !defined(BOOST_ASIO_NO_TS_EXECUTORS)
+  // io_context::strand and detail::strand_service are hidden when either
+  // BOOST_ASIO_NO_EXTENSIONS or BOOST_ASIO_NO_TS_EXECUTORS is defined.
   using boost::asio::detail::strand_service;
+#endif
   using boost::asio::detail::thread;
   using boost::asio::detail::thread_context;
   using boost::asio::detail::thread_group;
@@ -944,30 +1202,65 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::transfer_at_least_t;
   using boost::asio::detail::transfer_exactly_t;
   using boost::asio::detail::tss_ptr;
+#if defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS) && defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS_ASSERT)
+  // Static-assert handler check templates are declared only when both
+  // BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS and _ASSERT are active.
   using boost::asio::detail::two_arg_handler_test;
   using boost::asio::detail::two_arg_move_handler_test;
+#endif
   using boost::asio::detail::typeid_wrapper;
   using boost::asio::detail::u_long_type;
   using boost::asio::detail::u_short_type;
   using boost::asio::detail::wait_handler;
   using boost::asio::detail::wait_op;
-#if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
-  // POSIX builds the epoll/kqueue backends instead.
+#if defined(_WIN32) && defined(BOOST_ASIO_HAS_THREADS)
+  // Windows thread/synchronization primitives are declared only on Windows when
+  // threads are enabled (not disabled via BOOST_ASIO_DISABLE_THREADS).
   using boost::asio::detail::win_event;
+#endif
+#if defined(_WIN32)
+  // Asio's Windows backend (winsock, select reactor, Windows handles);
+  // POSIX builds the epoll/kqueue backends instead.
   using boost::asio::detail::win_fd_set_adapter;
+#endif
+#if defined(_WIN32) && defined(BOOST_ASIO_HAS_THREADS)
+  // Windows thread/synchronization primitives are declared only on Windows when
+  // threads are enabled (not disabled via BOOST_ASIO_DISABLE_THREADS).
   using boost::asio::detail::win_global;
   using boost::asio::detail::win_global_impl;
+#endif
+#if defined(BOOST_ASIO_HAS_IOCP) && defined(BOOST_ASIO_HAS_FILE)
+  // win_iocp_file_service requires both IOCP and Windows file support (not
+  // disabled via BOOST_ASIO_DISABLE_IOCP, BOOST_ASIO_DISABLE_FILE, or
+  // BOOST_ASIO_DISABLE_WINDOWS_RANDOM_ACCESS_HANDLE).
   using boost::asio::detail::win_iocp_file_service;
+#endif
+#if defined(BOOST_ASIO_HAS_IOCP)
+  // Asio's Windows IOCP backend; absent on POSIX and when BOOST_ASIO_DISABLE_IOCP
+  // is defined on Windows.
   using boost::asio::detail::win_iocp_handle_read_op;
   using boost::asio::detail::win_iocp_handle_service;
   using boost::asio::detail::win_iocp_handle_write_op;
   using boost::asio::detail::win_iocp_io_context;
   using boost::asio::detail::win_iocp_null_buffers_op;
   using boost::asio::detail::win_iocp_operation;
+#endif
+#if defined(BOOST_ASIO_HAS_IOCP) && defined(BOOST_ASIO_HAS_WINDOWS_OVERLAPPED_PTR)
+  // win_iocp_overlapped_op requires both IOCP and Windows overlapped_ptr support.
   using boost::asio::detail::win_iocp_overlapped_op;
+#endif
+#if defined(BOOST_ASIO_HAS_IOCP)
+  // Asio's Windows IOCP backend; absent on POSIX and when BOOST_ASIO_DISABLE_IOCP
+  // is defined on Windows.
   using boost::asio::detail::win_iocp_overlapped_ptr;
+#endif
+#if defined(BOOST_ASIO_HAS_IOCP) && defined(BOOST_ASIO_HAS_SERIAL_PORT)
+  // win_iocp_serial_port_service requires both IOCP and serial port support.
   using boost::asio::detail::win_iocp_serial_port_service;
+#endif
+#if defined(BOOST_ASIO_HAS_IOCP)
+  // Asio's Windows IOCP backend; absent on POSIX and when BOOST_ASIO_DISABLE_IOCP
+  // is defined on Windows.
   using boost::asio::detail::win_iocp_socket_accept_op;
   using boost::asio::detail::win_iocp_socket_connect_op;
   using boost::asio::detail::win_iocp_socket_connect_op_base;
@@ -980,12 +1273,29 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::win_iocp_socket_service_base;
   using boost::asio::detail::win_iocp_thread_info;
   using boost::asio::detail::win_iocp_wait_op;
+#endif
+#if defined(_WIN32) && defined(BOOST_ASIO_HAS_THREADS) && defined(BOOST_ASIO_HAS_WINDOWS_SRWLOCK)
+  // detail/mutex.hpp selects win_mutex only on Windows with threads and SRWLock
+  // enabled (disabled by BOOST_ASIO_DISABLE_THREADS or
+  // BOOST_ASIO_DISABLE_WINDOWS_SRWLOCK).
   using boost::asio::detail::win_mutex;
+#endif
+#if defined(BOOST_ASIO_HAS_WINDOWS_OBJECT_HANDLE)
+  // win_object_handle_service requires Windows object handle support (not disabled
+  // via BOOST_ASIO_DISABLE_WINDOWS_OBJECT_HANDLE).
   using boost::asio::detail::win_object_handle_service;
+#endif
+#if defined(_WIN32) && defined(BOOST_ASIO_HAS_THREADS)
+  // Windows thread/synchronization primitives are declared only on Windows when
+  // threads are enabled (not disabled via BOOST_ASIO_DISABLE_THREADS).
   using boost::asio::detail::win_static_mutex;
   using boost::asio::detail::win_thread;
   using boost::asio::detail::win_thread_base;
   using boost::asio::detail::win_thread_function;
+#endif
+#if defined(_WIN32)
+  // Asio's Windows backend (winsock, select reactor, Windows handles);
+  // POSIX builds the epoll/kqueue backends instead.
   using boost::asio::detail::winsock_init;
   using boost::asio::detail::winsock_init_base;
 #endif
@@ -998,15 +1308,32 @@ export namespace boost { namespace asio { namespace detail {
   using boost::asio::detail::write;
   using boost::asio::detail::write_at_buffer_sequence;
   using boost::asio::detail::write_at_op;
+#if !defined(BOOST_ASIO_NO_EXTENSIONS) && !defined(BOOST_ASIO_NO_IOSTREAM)
+  // Streambuf random-access read_at/write_at operations require both extensions
+  // and iostreams.
   using boost::asio::detail::write_at_streambuf_op;
+#endif
+#if !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)
+  // Dynamic buffer v1 traits and initiating ops are hidden when
+  // BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
   using boost::asio::detail::write_dynbuf_v1_op;
+#endif
   using boost::asio::detail::write_dynbuf_v2_op;
   using boost::asio::detail::write_op;
+#if defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS) && defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS_ASSERT)
+  // Static-assert handler check templates are declared only when both
+  // BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS and _ASSERT are active.
   using boost::asio::detail::zero_arg_copyable_handler_test;
+#endif
   using std::addressof;
   using std::allocate_shared;
   using std::array;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using std::coroutine_handle;
+#endif
   using std::function;
   using std::index_sequence;
   using std::index_sequence_for;
@@ -1014,8 +1341,13 @@ export namespace boost { namespace asio { namespace detail {
   using std::make_shared;
   using std::shared_ptr;
   using std::source_location;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using std::suspend_always;
   using std::suspend_never;
+#endif
   using std::to_address;
   using std::weak_ptr;
 }}}
@@ -1031,6 +1363,10 @@ export namespace boost { namespace asio { namespace detail { namespace socket_op
   using boost::asio::detail::socket_ops::background_getnameinfo;
   using boost::asio::detail::socket_ops::bind;
   using boost::asio::detail::socket_ops::buf;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::detail::socket_ops::call_accept;
   using boost::asio::detail::socket_ops::call_bind;
   using boost::asio::detail::socket_ops::call_connect;
@@ -1041,10 +1377,11 @@ export namespace boost { namespace asio { namespace detail { namespace socket_op
   using boost::asio::detail::socket_ops::call_sendto;
   using boost::asio::detail::socket_ops::call_setsockopt;
   using boost::asio::detail::socket_ops::clear_last_error;
+#endif
   using boost::asio::detail::socket_ops::close;
-#if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
-  // POSIX builds the epoll/kqueue backends instead.
+#if defined(BOOST_ASIO_HAS_IOCP)
+  // Asio's Windows IOCP backend; absent on POSIX and when BOOST_ASIO_DISABLE_IOCP
+  // is defined on Windows.
   using boost::asio::detail::socket_ops::complete_iocp_accept;
   using boost::asio::detail::socket_ops::complete_iocp_connect;
   using boost::asio::detail::socket_ops::complete_iocp_recv;
@@ -1054,7 +1391,12 @@ export namespace boost { namespace asio { namespace detail { namespace socket_op
 #endif
   using boost::asio::detail::socket_ops::connect;
   using boost::asio::detail::socket_ops::freeaddrinfo;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::detail::socket_ops::get_last_error;
+#endif
   using boost::asio::detail::socket_ops::getaddrinfo;
   using boost::asio::detail::socket_ops::gethostname;
   using boost::asio::detail::socket_ops::getnameinfo;
@@ -1066,13 +1408,18 @@ export namespace boost { namespace asio { namespace detail { namespace socket_op
   using boost::asio::detail::socket_ops::inet_ntop;
   using boost::asio::detail::socket_ops::inet_pton;
   using boost::asio::detail::socket_ops::init_buf;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::detail::socket_ops::init_buf_iov_base;
   using boost::asio::detail::socket_ops::init_msghdr_msg_name;
+#endif
   using boost::asio::detail::socket_ops::ioctl;
   using boost::asio::detail::socket_ops::listen;
-#if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
-  // POSIX builds the epoll/kqueue backends instead.
+#if defined(_WIN32) && defined(BOOST_ASIO_HEADER_ONLY)
+  // Windows-only implementation helpers pulled in only via .ipp headers in
+  // header-only mode.
   using boost::asio::detail::socket_ops::msghdr;
 #endif
   using boost::asio::detail::socket_ops::network_to_host_long;
@@ -1114,7 +1461,12 @@ export namespace boost { namespace asio { namespace detail { namespace socket_op
   using boost::asio::detail::socket_ops::sync_send1;
   using boost::asio::detail::socket_ops::sync_sendto;
   using boost::asio::detail::socket_ops::sync_sendto1;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::detail::socket_ops::translate_addrinfo_error;
+#endif
   using boost::asio::detail::socket_ops::weak_cancel_token_type;
 }}}}
 
@@ -1192,7 +1544,12 @@ export namespace boost { namespace asio { namespace error {
 }}}
 
 export namespace boost { namespace asio { namespace error { namespace detail {
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::error::detail::misc_category;
+#endif
 }}}}
 
 export namespace boost { namespace asio { namespace execution {
@@ -1296,44 +1653,84 @@ export namespace boost { namespace asio { namespace experimental {
   using boost::asio::experimental::basic_concurrent_channel;
   using boost::asio::experimental::channel;
   using boost::asio::experimental::channel_traits;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::co_composed;
   using boost::asio::experimental::co_spawn;
+#endif
   using boost::asio::experimental::concurrent_channel;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::coro;
   using boost::asio::experimental::coro_traits;
   using boost::asio::experimental::generator;
   using boost::asio::experimental::is_async_operation_range;
+#endif
   using boost::asio::experimental::is_promise;
   using boost::asio::experimental::is_promise_v;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::make_parallel_group;
   using boost::asio::experimental::parallel_group;
+#endif
   using boost::asio::experimental::promise;
   using boost::asio::experimental::promise_value_type;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::ranged_parallel_group;
   using boost::asio::experimental::task;
   using boost::asio::experimental::use_coro;
   using boost::asio::experimental::use_coro_t;
+#endif
   using boost::asio::experimental::use_promise;
   using boost::asio::experimental::use_promise_t;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::wait_for_all;
   using boost::asio::experimental::wait_for_one;
   using boost::asio::experimental::wait_for_one_error;
   using boost::asio::experimental::wait_for_one_success;
+#endif
 }}}
 
 export namespace boost { namespace asio { namespace experimental { namespace awaitable_operators {
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::awaitable_operators::operator&&;
   using boost::asio::experimental::awaitable_operators::operator||;
+#endif
 }}}}
 
 export namespace boost { namespace asio { namespace experimental { namespace awaitable_operators { namespace detail {
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::awaitable_operators::detail::awaitable_unwrap;
   using boost::asio::experimental::awaitable_operators::detail::awaitable_wrap;
   using boost::asio::experimental::awaitable_operators::detail::widen_variant;
+#endif
 }}}}}
 
 export namespace boost { namespace asio { namespace experimental { namespace detail {
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::allocate_coroutine;
+#endif
   using boost::asio::experimental::detail::as_single_handler;
   using boost::asio::experimental::detail::as_single_signature;
   using boost::asio::experimental::detail::asio_handler_is_continuation;
@@ -1346,6 +1743,10 @@ export namespace boost { namespace asio { namespace experimental { namespace det
   using boost::asio::experimental::detail::channel_service;
   using boost::asio::experimental::detail::channel_type;
   using boost::asio::experimental::detail::concurrent_channel_type;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::convertible_to;
   using boost::asio::experimental::detail::coro_awaited_from;
   using boost::asio::experimental::detail::coro_cancellation_source;
@@ -1369,7 +1770,12 @@ export namespace boost { namespace asio { namespace experimental { namespace det
   using boost::asio::experimental::detail::dispatch_coroutine;
   using boost::asio::experimental::detail::execution_context;
   using boost::asio::experimental::detail::get_variadic;
+#endif
   using boost::asio::experimental::detail::has_signature;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::is_noexcept;
   using boost::asio::experimental::detail::is_noexcept_v;
   using boost::asio::experimental::detail::parallel_group_cancellation_handler;
@@ -1388,8 +1794,13 @@ export namespace boost { namespace asio { namespace experimental { namespace det
   using boost::asio::experimental::detail::partial_promise;
   using boost::asio::experimental::detail::partial_promise_base;
   using boost::asio::experimental::detail::post_coroutine;
+#endif
   using boost::asio::experimental::detail::promise_handler;
   using boost::asio::experimental::detail::promise_impl;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators/parallel_group) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::ranged_parallel_group_cancellation_handler;
   using boost::asio::experimental::detail::ranged_parallel_group_completion_handler;
   using boost::asio::experimental::detail::ranged_parallel_group_launch;
@@ -1401,6 +1812,7 @@ export namespace boost { namespace asio { namespace experimental { namespace det
   using boost::asio::experimental::detail::yield_input;
   using std::coroutine_traits;
   using std::noop_coroutine;
+#endif
 }}}}
 
 export namespace boost { namespace asio { namespace experimental { namespace error {
@@ -1413,7 +1825,12 @@ export namespace boost { namespace asio { namespace experimental { namespace err
 }}}}
 
 export namespace boost { namespace asio { namespace experimental { namespace error { namespace detail {
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::experimental::error::detail::channel_category;
+#endif
 }}}}}
 
 export namespace boost { namespace asio { namespace generic {
@@ -1426,8 +1843,13 @@ export namespace boost { namespace asio { namespace generic {
 
 export namespace boost { namespace asio { namespace generic { namespace detail {
   using boost::asio::generic::detail::endpoint;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::generic::detail::operator<;
   using boost::asio::generic::detail::operator==;
+#endif
 }}}}
 
 export namespace boost { namespace asio { namespace ip {
@@ -1456,9 +1878,23 @@ export namespace boost { namespace asio { namespace ip {
   using boost::asio::ip::make_network_v6;
   using boost::asio::ip::network_v4;
   using boost::asio::ip::network_v6;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::ip::operator<;
+#endif
+#if !defined(BOOST_ASIO_NO_IOSTREAM)
+  // Asio streambuf, socket iostream helpers, and ip::operator<< are hidden when
+  // BOOST_ASIO_NO_IOSTREAM is defined.
   using boost::asio::ip::operator<<;
+#endif
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::ip::operator==;
+#endif
   using boost::asio::ip::port_type;
   using boost::asio::ip::resolver_base;
   using boost::asio::ip::resolver_query_base;
@@ -1472,8 +1908,13 @@ export namespace boost { namespace asio { namespace ip {
 
 export namespace boost { namespace asio { namespace ip { namespace detail {
   using boost::asio::ip::detail::endpoint;
+#if defined(BOOST_ASIO_HEADER_ONLY)
+  // Implementation helpers and out-of-line friend operator definitions live in
+  // boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+  // compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
   using boost::asio::ip::detail::operator<;
   using boost::asio::ip::detail::operator==;
+#endif
 }}}}
 
 export namespace boost { namespace asio { namespace ip { namespace detail { namespace socket_option {
@@ -1498,17 +1939,34 @@ export namespace boost { namespace asio { namespace ip { namespace unicast {
 
 export namespace boost { namespace asio { namespace local {
   using boost::asio::local::basic_endpoint;
+#if defined(BOOST_ASIO_HAS_LOCAL_SOCKETS)
+  // UNIX domain socket helpers and endpoint implementation details are declared
+  // only when BOOST_ASIO_HAS_LOCAL_SOCKETS is enabled.
   using boost::asio::local::connect_pair;
+#endif
   using boost::asio::local::datagram_protocol;
+#if defined(BOOST_ASIO_HAS_LOCAL_SOCKETS)
+  // UNIX domain socket helpers and endpoint implementation details are declared
+  // only when BOOST_ASIO_HAS_LOCAL_SOCKETS is enabled.
   using boost::asio::local::operator<<;
+#endif
   using boost::asio::local::seq_packet_protocol;
   using boost::asio::local::stream_protocol;
 }}}
 
 export namespace boost { namespace asio { namespace local { namespace detail {
+#if defined(BOOST_ASIO_HAS_LOCAL_SOCKETS)
+  // UNIX domain socket helpers and endpoint implementation details are declared
+  // only when BOOST_ASIO_HAS_LOCAL_SOCKETS is enabled.
   using boost::asio::local::detail::endpoint;
+#endif
+#if defined(BOOST_ASIO_HAS_LOCAL_SOCKETS) && defined(BOOST_ASIO_HEADER_ONLY)
+  // UNIX domain socket endpoint comparison operators are defined out-of-line in
+  // local/detail/impl/endpoint.ipp (header-only mode) and only when
+  // BOOST_ASIO_HAS_LOCAL_SOCKETS is enabled.
   using boost::asio::local::detail::operator<;
   using boost::asio::local::detail::operator==;
+#endif
 }}}}
 
 export namespace boost { namespace asio { namespace placeholders {
@@ -1620,7 +2078,7 @@ export namespace boost { namespace asio { namespace traits {
 
 export namespace boost { namespace asio { namespace windows {
 #if defined(_WIN32)
-  // Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
+  // Asio's Windows backend (winsock, select reactor, Windows handles);
   // POSIX builds the epoll/kqueue backends instead.
   using boost::asio::windows::basic_object_handle;
   using boost::asio::windows::basic_overlapped_handle;
@@ -1635,6 +2093,9 @@ export namespace boost { namespace asio { namespace windows {
 }}}
 
 export namespace boost { namespace context {
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)
+  // Stackful coroutine spawn() and its Boost.Context fiber helpers are declared
+  // only when BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER is enabled.
   using boost::context::basic_fixedsize_stack;
   using boost::context::default_stack;
   using boost::context::exec_ontop_arg_t;
@@ -1645,9 +2106,13 @@ export namespace boost { namespace context {
   using boost::context::stack_context;
   using boost::context::stack_traits;
   using boost::context::swap;
+#endif
 }}
 
 export namespace boost { namespace context { namespace detail {
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)
+  // Stackful coroutine spawn() and its Boost.Context fiber helpers are declared
+  // only when BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER is enabled.
   using boost::context::detail::create_fiber1;
   using boost::context::detail::create_fiber2;
   using boost::context::detail::disable_overload;
@@ -1671,4 +2136,5 @@ export namespace boost { namespace context { namespace detail {
   using boost::context::detail::transfer_t;
   using boost::context::detail::tuple_head;
   using boost::context::detail::tuple_tail;
+#endif
 }}}
