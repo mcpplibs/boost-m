@@ -121,6 +121,9 @@ add = [
     "boost::iterators::operator++",
 ]
 
+# --------------------------------------------------------------------------
+# algorithm
+
 [algorithm]
 # gcc 16.1.0 rejects the boost::regex v5 abi-tag surface inside a module
 # interface ("mismatching abi tags for get_catalog_name_inst") although the same
@@ -181,7 +184,7 @@ names  = [
 ]
 
 # --------------------------------------------------------------------------
-# regex
+# container
 
 [[container.extra]]
 namespace = ""
@@ -204,28 +207,6 @@ lines     = [
     "using ::operator new;",
     "using ::operator delete;",
     "#endif",
-]
-
-[[container.guard]]
-if     = "defined(_WIN32)"
-reason = '''
-M11 platform guard: win_critical_section is the non-pthread branch of
-container/detail/thread_mutex.hpp; POSIX uses pthread_mutex.
-'''
-names  = [
-    "boost::container::dtl::win_critical_section",
-]
-
-[[container.guard]]
-if     = "defined(_WIN32)"
-reason = '''
-M11 platform guard: container_winapi DWORD_/BOOL_/SleepEx are declared only
-in the _WIN32 branch of container/detail/mutex.hpp.
-'''
-names  = [
-    "::SleepEx",
-    "boost::container_winapi::BOOL_",
-    "boost::container_winapi::DWORD_",
 ]
 
 [[container.guard]]
@@ -319,9 +300,6 @@ names  = [
     "boost::parameter::aux::tag_if_scalar",
 ]
 
-# --------------------------------------------------------------------------
-# core
-
 [heap]
 # Boost.Parameter names heap's named-parameter API is built on
 # (boost/heap/policies.hpp). convert's GMF reaches boost/parameter first in
@@ -334,48 +312,13 @@ add = [
     "boost::parameter::aux::name_tag_base",
 ]
 
+# --------------------------------------------------------------------------
+# graph
+
 [graph]
 # Same as [heap]: boost::parameter::is_argument_pack backs the named-parameter
 # overloads of the graph algorithms (boost/graph/named_function_params.hpp).
 add = ["boost::parameter::is_argument_pack"]
-
-[[graph.guard]]
-if     = "defined(BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING)"
-reason = '''
-M11 platform guard: proto/detail/template_arity.hpp declares template_arity
-only under BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING (gcc
-extended-template matching).
-'''
-names  = [
-    "boost::proto::detail::template_arity",
-]
-
-[[graph.guard]]
-if     = "defined(BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING)"
-reason = '''
-M11 platform guard: proto/detail/template_arity.hpp declares
-template_arity_helper only under
-BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING (gcc extended-template
-matching).
-'''
-names  = [
-    "boost::proto::detail::template_arity_helper",
-]
-
-[[graph.guard]]
-if     = "defined(BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING)"
-reason = '''
-M11 platform guard: proto/detail/template_arity.hpp declares
-template_arity_impl2 only under
-BOOST_PROTO_EXTENDED_TEMPLATE_PARAMETERS_MATCHING (gcc extended-template
-matching).
-'''
-names  = [
-    "boost::proto::detail::template_arity_impl2",
-]
-
-# --------------------------------------------------------------------------
-# hana
 
 [geometry]
 # The computed set minus geometries/adapted/boost_fusion.hpp. That header
@@ -474,6 +417,9 @@ gmf = [
     "boost/geometry/util/transform_variant.hpp",
     "boost/geometry/views/enumerate_view.hpp",
 ]
+
+# --------------------------------------------------------------------------
+# cobalt
 
 [cobalt]
 # boost/cobalt.hpp includes boost/cobalt/main.hpp, which defines the program's
@@ -641,7 +587,7 @@ names  = [  # any :: segment
 ]
 
 # --------------------------------------------------------------------------
-# config
+# nowide
 
 [nowide]
 # cstdio/stackstring/convert are reached only via Windows-flavored transitive
@@ -703,9 +649,6 @@ names  = [
     "boost::nowide::detail::winconsole_ostream",
 ]
 
-# --------------------------------------------------------------------------
-# numeric
-
 [parser]
 # boost/parser/detail/numeric.hpp selects the inline namespace by macro
 # (std_charconv / boost_charconv / spirit_parsers, depending on <charconv>
@@ -733,6 +676,9 @@ reason = """
 Declared only via boost/utility/string_ref.hpp, which is left out of the
 module GMF (gcc 16.1 buffer_fill enum mismatch); consumers include the header.
 """
+
+# --------------------------------------------------------------------------
+# multiprecision
 
 [[multiprecision.drop]]
 names  = [
@@ -851,9 +797,6 @@ names  = [
     "boost::serialization::cpp_int_detail::uint128_type",
 ]
 
-# --------------------------------------------------------------------------
-# nowide
-
 [[winapi.drop]]
 names  = [
     "boost::winapi::detail::winsdk_condition_variable",
@@ -908,6 +851,9 @@ names  = [
     "boost::type_erasure::detail::safe_placeholder_t",
 ]
 
+# --------------------------------------------------------------------------
+# functional
+
 [functional.deps]
 # boost::overloaded_function takes its targets as boost::function
 # (overloaded_function_detail::base's constructor parameter). The classes that
@@ -928,7 +874,7 @@ names  = [
 ]
 
 # --------------------------------------------------------------------------
-# gil
+# variant
 
 [variant.deps]
 # boost/variant/detail/initializer.hpp uses boost::call_traits, which
@@ -1016,9 +962,6 @@ else   = [
     "using boost::mpl::void_;",
 ]
 
-# --------------------------------------------------------------------------
-# names modules no longer reach (tools/ci/check_reachable.py)
-
 [property_tree.deps]
 # boost::property_tree::basic_ptree stores children in a Boost.MultiIndex
 # container whose bidir_node_iterator relies on ADL finding
@@ -1056,7 +999,7 @@ templates, which are exported directly; none goes through the directive.
 '''
 
 # --------------------------------------------------------------------------
-# algorithm
+# regex
 
 [regex]
 facade-conditional-includes = { "defined(MCPP_FEATURE_BACKEND_REGEX_ICU)" = ["boost/regex/icu.hpp"] }
@@ -1187,9 +1130,6 @@ names  = [  # any :: segment
     "msghdr",
 ]
 
-# --------------------------------------------------------------------------
-# atomic
-
 [[asio.extra]]
 namespace = "boost::asio::ssl"
 if        = "defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)"
@@ -1250,6 +1190,9 @@ lines     = [
     "using boost::asio::error::already_open;",
     "using boost::asio::error::not_found;",
 ]
+
+# --------------------------------------------------------------------------
+# atomic
 
 [[atomic.guard]]
 if     = "defined(__GNUC__)"
@@ -1358,7 +1301,7 @@ names  = [
 ]
 
 # --------------------------------------------------------------------------
-# cobalt
+# config
 
 [[config.guard]]
 if     = "defined(BOOST_HAS_INT128)"
@@ -1435,7 +1378,7 @@ else   = [
 ]
 
 # --------------------------------------------------------------------------
-# container
+# core
 
 [[core.drop]]
 reason = '''
@@ -1549,11 +1492,6 @@ The 128-bit division intrinsics are declared only where
 BOOST_DECIMAL_HAS_FAST_DIV128 (x86-64 gcc/clang).
 '''
 names  = [  # any :: segment
-    "div_mod_intrinsic",
-    "int128_addcarry_u64",
-    "int128_subborrow_u64",
-    "int128_udiv128_intrinsic",
-    "int128_umul128_intrinsic",
     "mg32_div_3by2",
     "mg32_reciprocal_2by1",
     "mg32_u256_by_u128",
@@ -1707,7 +1645,7 @@ lines     = [
 ]
 
 # --------------------------------------------------------------------------
-# functional
+# gil
 
 [[gil.guard]]
 if     = "defined(_WIN32)"
@@ -1719,7 +1657,7 @@ names  = [
 ]
 
 # --------------------------------------------------------------------------
-# graph
+# hana
 
 [[hana.guard]]
 if     = "defined(BOOST_HANA_CONFIG_CLANG) || defined(BOOST_HANA_CONFIG_GCC)"
@@ -1966,8 +1904,6 @@ names  = [
     "boost::interprocess::winapi::lock_file_ex",
     "boost::interprocess::winapi::make_lang_id",
     "boost::interprocess::winapi::map_view_of_file_ex",
-    "boost::interprocess::winapi::nt_query_mem_deleter",
-    "boost::interprocess::winapi::ntquery_mem_t",
     "boost::interprocess::winapi::object_attributes_t",
     "boost::interprocess::winapi::object_information_class",
     "boost::interprocess::winapi::object_information_class::object_all_information",
@@ -2304,7 +2240,7 @@ names  = [
 ]
 
 # --------------------------------------------------------------------------
-# multiprecision
+# numeric
 
 [[numeric.skip-directive]]
 namespace = "boost::numeric::ublas::detail"
@@ -2340,16 +2276,6 @@ M9 platform guard: clang_wrapper_t is the clang-only NTTP wrapper
 '''
 names  = [
     "boost::pfr::detail::clang_wrapper_t",
-]
-
-[[pfr.guard]]
-if     = "BOOST_PFR_USE_CPP26_REFLECTION || BOOST_PFR_USE_CPP26"
-reason = '''
-M9 platform guard: fields_count_dispatch_impl exists only under the C++26
-reflection / structured-bindings branches (fields_count.hpp).
-'''
-names  = [
-    "boost::pfr::detail::fields_count_dispatch_impl",
 ]
 
 [[pfr.guard]]
@@ -3267,7 +3193,7 @@ names  = [
 ]
 
 # --------------------------------------------------------------------------
-# variant
+# names modules no longer reach (tools/ci/check_reachable.py)
 
 [[unreachable]]
 reason = '''
@@ -3479,8 +3405,9 @@ reason = '''
 Boost.Graph 1.93.0 reduced its direct dependencies from 41 to 28 (dropping
 Algorithm, Bimap, Foreach, Math, Multiprecision, NumericConversion,
 PropertyTree, Serialization, Spirit, TTI and Xpressive), removed the Spirit
-GraphViz parser, removed edmunds_karp_max_flow.hpp and use_mpi.hpp (moved to
-Boost.GraphParallel), and refactored internal detail helpers.
+GraphViz parser and edmunds_karp_max_flow.hpp, changed use_mpi.hpp to include
+boost/graph/distributed/... (Boost.GraphParallel) so it was dropped from the
+non-MPI module facade, and refactored internal detail helpers.
 '''
 
 [unreachable.names]
