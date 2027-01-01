@@ -81,12 +81,10 @@ internal linkage and cannot be exported, so the url module lacked them. The
 patch spells them `BOOST_INLINE_CONSTEXPR`, as upstream already does for
 `absolute_uri_rule` and `origin_form_rule`.
 
-`math.patch`: the `float_constants` / `double_constants` /
-`long_double_constants` objects of `BOOST_DEFINE_MATH_CONSTANT` and the
-nonfinite facet flags (`legacy`, `signed_zero`, `trap_infinity`, `trap_nan`) had
-internal linkage (`static constexpr`, `const int`) and were not exported; they
-become `inline constexpr` (the facet header spells it `BOOST_INLINE_CONSTEXPR`
-and now includes `boost/config.hpp`, which Boost.Math leaves out under
+`math.patch`: the nonfinite facet flags (`legacy`, `signed_zero`,
+`trap_infinity`, `trap_nan`) had internal linkage (`const int`) and were not
+exported; they become `BOOST_INLINE_CONSTEXPR` (and the facet header now
+includes `boost/config.hpp`, which Boost.Math leaves out under
 `BOOST_MATH_STANDALONE`). `tools/cubic_roots.hpp` called `sin` and the
 optimizers' line search `fabs` unqualified with no `using std::...`, so they
 found `::sin` / `::fabs` of the C library header, which a module's importers do
@@ -122,11 +120,9 @@ from declaring exports on Windows. On the MSVC ABI, mcpp writes a `.def` for
 a shared library only when none of its objects declares an export (a declared
 one decides the whole surface; GNU ld's auto-export follows the same rule), so
 a single `dllexport` left the shared package DLL publishing nothing but itself
-and `tests/dll` failed to link. There were three of them, none tied to a DLL
+and `tests/dll` failed to link. There were two of them, none tied to a DLL
 build of Boost: the LNK4221 placeholder `foo` in thread's `win32/tss_dll.cpp`,
-now a plain extern function; `codecvt_null<wchar_t>`, `BOOST_SYMBOL_EXPORT`
-in every build, now only under `BOOST_SERIALIZATION_DYN_LINK` /
-`BOOST_ALL_DYN_LINK`; and `BOOST_DLLEXPORT` in
+now a plain extern function; and `BOOST_DLLEXPORT` in
 `boost/serialization/force_include.hpp`, which keeps registration code from
 being dropped. On clang for Windows it is now empty and `BOOST_USED` is
 `__attribute__((used))`, which is what ELF builds already use; cl also leaves
@@ -155,28 +151,22 @@ upstream's direct-CRTP fallback without affecting GCC or Clang (`clang-cl`
 does not define `BOOST_MSVC`); the 13 helper symbols declared only under that
 macro are guarded in `tools/export_policy.toml`.
 
-`bloom.patch`, `charconv.patch`, `decimal.patch`, `histogram.patch`,
-`move.patch`, `sort.patch`, `unordered.patch`, `winapi.patch`, and the
-MSVC-module additions to `accumulators.patch`, `interprocess.patch`,
-`json.patch`, `math.patch`, `mqtt5.patch`, `serialization.patch`,
-`system.patch`, and `url.patch` promote internal-linkage `static inline`
-functions (`mm_testc_si128`, `nbits32`, `nbits64`, `get_singleton_module`),
-internal-linkage namespace-scope `constexpr`/`static const` tables and tags
-(`default_bucket_count`, `default_map_options`, `default_location`,
-`INVALID_HANDLE_VALUE_`, `invalid_handle_value`, `hkey_local_machine`,
-`key_query_value`, `AdaptiveSortInsertionSortThreshold`, `tmsb`,
-`literal_strings`/`literal_sizes`, `lambert_w_lookup::*`, `charconv` /
-`decimal` / `int128` lookup tables, `histogram::axis::option::*`, `mqtt5`
-reason codes / encoder defs, and `url` detail charsets / rules), and
-`BOOST_MSVC`-guarded anonymous-namespace references in
-`boost/accumulators/numeric/functional*.hpp` to `inline` /
+`bloom.patch`, `charconv.patch`, `histogram.patch`, `int128.patch`,
+`sort.patch`, `unordered.patch`, `winapi.patch`, and the MSVC-module additions
+to `accumulators.patch`, `interprocess.patch`, `json.patch`, `mqtt5.patch`,
+`serialization.patch`, `system.patch`, and `url.patch` promote internal-linkage
+`static inline` functions (`mm_testc_si128`, `nbits32`, `nbits64`,
+`get_singleton_module`), internal-linkage namespace-scope
+`constexpr`/`static const` tables and tags (`default_bucket_count`,
+`default_map_options`, `default_location`, `INVALID_HANDLE_VALUE_`,
+`invalid_handle_value`, `hkey_local_machine`, `key_query_value`, `tmsb`,
+`literal_strings`/`literal_sizes`, `charconv` / `int128` lookup tables,
+`histogram::axis::option::*`, `mqtt5` reason codes / encoder defs, and `url`
+detail charsets / rules), and `BOOST_MSVC`-guarded anonymous-namespace
+references in `boost/accumulators/numeric/functional*.hpp` to `inline` /
 `BOOST_INLINE_CONSTEXPR` so native MSVC C++20 modules can emit, initialize, and
 link them from imported templates (`C2129` / `C7631` / `C2039` / `C2065` /
 `LNK2001`).
-
-`openmethod.patch` passes `std::decay_t<decltype(Fn)>` to `override_aux` in
-`boost/openmethod/core.hpp` so MSVC 14.52 matches the function-pointer partial
-specialization.
 
 `asio.patch` also selects `<wolfssl/openssl/...>` directly when
 `BOOST_ASIO_USE_WOLFSSL` is defined. The native wolfSSL include root is already
@@ -189,10 +179,11 @@ the module can export them on C++23.
 
 `asio.patch` and `url.patch` also work around native MSVC 14.52 C++20 module
 IFC bugs: `friend` declarations on GMF classes are not preserved across IFC
-import (breaking `private:` `query`/`require` on Asio executors and `private:`
-constructors/destructors on `url_view_base`/`url_base`/`static_url_base`, so
-the former stay `public:` under `BOOST_ASIO_MSVC` and the latter become
-`protected:`), Asio's `proxy`/`static_proxy` SFINAE wrappers in `require.hpp`,
+import (breaking `private:` `query`/`require`/`prefer` and `friend`-accessed
+members/constructors on Asio executors including `staging_executor` and
+`trampoline`, as well as `private:` constructors/destructors on
+`url_view_base`/`url_base`/`static_url_base`, so the former stay `public:` under
+`BOOST_ASIO_MSVC` and the latter become `protected:`), Asio's `proxy`/`static_proxy` SFINAE wrappers in `require.hpp`,
 `query.hpp`, `prefer.hpp`, `require_concept.hpp`, and `execution/*.hpp` fail
 expression SFINAE after IFC import (so `BOOST_ASIO_MSVC` takes upstream's
 `typedef T type;` fallback), `url_view_base::shared_impl` inheriting from

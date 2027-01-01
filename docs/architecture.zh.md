@@ -248,8 +248,7 @@ feature（两种 Boost.Test 形态绝不能链接在一起）。
 副本。
 
 - profile 的 `NDEBUG` 状态会到达头文件，因此仅 release 生效的声明差异跟随上游条件：
-  Boost.uBLAS tensor 的 `BOOST_UBLAS_INLINE` 顺序由 `patches/numeric.patch` 修正
-  （宏展开为 `inline` 时该写法非法），仅在检查构建中存在的 `same_impl_ex` 导出则由
+  Boost.uBLAS 中仅在检查构建下存在的 `same_impl_ex` 导出由
   `tools/export_policy.toml` 的 `numeric` 规则加上同样的条件。
 
 ## 8. 许可
