@@ -54,6 +54,7 @@ PATCHES = [
     "multi_array",
     "openmethod",
     "parameter",
+    "process",
     "range_adaptors",
     "numeric",
     "regex",

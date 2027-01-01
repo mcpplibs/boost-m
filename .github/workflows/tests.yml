@@ -499,6 +499,7 @@ jobs:
         run: |
           PY="$(command -v python3 || command -v python)"
           cases=(--case asio-default --case asio-config --case asio-separate --case asio-openssl --case regex-default)
+          cases+=(--case asio-callbacks --case cobalt-asio-separate --case process-asio-custom-version)
           cases+=(--case beast-asio-version --case beast-asio-custom-version)
           cases+=(--case mqtt5-asio-version --case mqtt5-asio-custom-version)
           if [ "$RUNNER_OS" = Linux ]; then

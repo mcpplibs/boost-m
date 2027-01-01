@@ -1,0 +1,8 @@
+[package]
+name        = "boost-mutex-process-asio-custom-version"
+version     = "0.1.0"
+description = "Consumer: Process with a custom Asio version namespace"
+license     = "Apache-2.0"
+
+[dependencies]
+mcpplibs.mwrap.boost = { path = "../../..", features = ["process"], defines = { BOOST_ASIO_VERSION_NAMESPACE = "custom_asio" } }

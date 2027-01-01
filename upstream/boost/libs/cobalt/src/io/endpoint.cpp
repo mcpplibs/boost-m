@@ -7,6 +7,7 @@
 
 #include <boost/cobalt/io/endpoint.hpp>
 #include <boost/asio/ip/address.hpp>
+#include <boost/asio/detail/socket_ops.hpp>
 
 namespace boost::cobalt::detail
 {

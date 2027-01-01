@@ -106,3 +106,63 @@ index 2aba8c52..4729cb93 100644
  //end::outline[]
  
  template<typename CancellationSlot = asio::cancellation_slot>
+diff --git a/upstream/boost/boost/cobalt/detail/gather.hpp b/upstream/boost/boost/cobalt/detail/gather.hpp
+index 92f665f0..029b73b4 100644
+--- a/upstream/boost/boost/cobalt/detail/gather.hpp
++++ b/upstream/boost/boost/cobalt/detail/gather.hpp
+@@ -30,6 +30,7 @@
+ #include <array>
+ #include <coroutine>
+ #include <algorithm>
++#include <vector>
+
+ namespace boost::cobalt::detail
+ {
+diff --git a/upstream/boost/boost/cobalt/detail/join.hpp b/upstream/boost/boost/cobalt/detail/join.hpp
+index f412551b..85e027b9 100644
+--- a/upstream/boost/boost/cobalt/detail/join.hpp
++++ b/upstream/boost/boost/cobalt/detail/join.hpp
+@@ -30,6 +30,7 @@
+ #include <array>
+ #include <coroutine>
+ #include <algorithm>
++#include <vector>
+
+ namespace boost::cobalt::detail
+ {
+diff --git a/upstream/boost/boost/cobalt/detail/race.hpp b/upstream/boost/boost/cobalt/detail/race.hpp
+index 006608fc..375d0d9e 100644
+--- a/upstream/boost/boost/cobalt/detail/race.hpp
++++ b/upstream/boost/boost/cobalt/detail/race.hpp
+@@ -32,6 +32,7 @@
+ #include <coroutine>
+ #include <optional>
+ #include <algorithm>
++#include <vector>
+
+
+ namespace boost::cobalt::detail
+diff --git a/upstream/boost/libs/cobalt/src/detail/exception.cpp b/upstream/boost/libs/cobalt/src/detail/exception.cpp
+index f51a9c06..26eb8d3a 100644
+--- a/upstream/boost/libs/cobalt/src/detail/exception.cpp
++++ b/upstream/boost/libs/cobalt/src/detail/exception.cpp
+@@ -9,6 +9,7 @@
+ #include <boost/cobalt/error.hpp>
+
+ #include <boost/asio/executor.hpp>
++#include <boost/system/system_error.hpp>
+
+ namespace boost::cobalt::detail
+ {
+diff --git a/upstream/boost/libs/cobalt/src/io/endpoint.cpp b/upstream/boost/libs/cobalt/src/io/endpoint.cpp
+index 96c4f110..72005afa 100644
+--- a/upstream/boost/libs/cobalt/src/io/endpoint.cpp
++++ b/upstream/boost/libs/cobalt/src/io/endpoint.cpp
+@@ -7,6 +7,7 @@
+
+ #include <boost/cobalt/io/endpoint.hpp>
+ #include <boost/asio/ip/address.hpp>
++#include <boost/asio/detail/socket_ops.hpp>
+
+ namespace boost::cobalt::detail
+ {

@@ -516,6 +516,11 @@ itself.
 '''
 
 [[cobalt.guard]]
+if     = "defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)"
+reason = "The free await overloads in experimental/yield_context.hpp require Asio spawn support."
+names  = ["boost::cobalt::experimental::await"]
+
+[[cobalt.guard]]
 if     = "defined(IPPROTO_SCTP)"
 reason = '''
 boost/cobalt/io/endpoint.hpp declares the SCTP protocol constants only where
@@ -1069,6 +1074,8 @@ lines     = [
 # asio
 
 [asio]
+# Callback-based groups remain available without awaitable_operators.hpp.
+facade-includes = ["boost/asio/experimental/parallel_group.hpp"]
 # The baseline AST bundle does not load a TLS provider.
 facade-conditional-includes = { "defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)" = ["boost/asio/ssl.hpp"] }
 
@@ -1403,7 +1410,7 @@ names  = [
 if     = "defined(BOOST_ASIO_HAS_CO_AWAIT)"
 reason = '''
 C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-coro/awaitable_operators/parallel_group) is declared only when
+coro/awaitable_operators) is declared only when
 BOOST_ASIO_HAS_CO_AWAIT is enabled.
 '''
 names  = [
@@ -1458,17 +1465,9 @@ names  = [
     "boost::asio::experimental::coro",
     "boost::asio::experimental::coro_traits",
     "boost::asio::experimental::generator",
-    "boost::asio::experimental::is_async_operation_range",
-    "boost::asio::experimental::make_parallel_group",
-    "boost::asio::experimental::parallel_group",
-    "boost::asio::experimental::ranged_parallel_group",
     "boost::asio::experimental::task",
     "boost::asio::experimental::use_coro",
     "boost::asio::experimental::use_coro_t",
-    "boost::asio::experimental::wait_for_all",
-    "boost::asio::experimental::wait_for_one",
-    "boost::asio::experimental::wait_for_one_error",
-    "boost::asio::experimental::wait_for_one_success",
     "awaitable_operators",
     "boost::asio::experimental::detail::allocate_coroutine",
     "boost::asio::experimental::detail::convertible_to",
@@ -1496,29 +1495,10 @@ names  = [
     "boost::asio::experimental::detail::get_variadic",
     "boost::asio::experimental::detail::is_noexcept",
     "boost::asio::experimental::detail::is_noexcept_v",
-    "boost::asio::experimental::detail::parallel_group_cancellation_handler",
-    "boost::asio::experimental::detail::parallel_group_completion_handler",
-    "boost::asio::experimental::detail::parallel_group_has_iterator_helper",
-    "boost::asio::experimental::detail::parallel_group_has_iterator_typedef",
-    "boost::asio::experimental::detail::parallel_group_launch",
-    "boost::asio::experimental::detail::parallel_group_op_handler",
-    "boost::asio::experimental::detail::parallel_group_op_handler_with_executor",
-    "boost::asio::experimental::detail::parallel_group_op_launcher",
-    "boost::asio::experimental::detail::parallel_group_op_result",
-    "boost::asio::experimental::detail::parallel_group_signature",
-    "boost::asio::experimental::detail::parallel_group_state",
-    "boost::asio::experimental::detail::parallel_op_signature_as_tuple",
     "boost::asio::experimental::detail::partial_coro",
     "boost::asio::experimental::detail::partial_promise",
     "boost::asio::experimental::detail::partial_promise_base",
     "boost::asio::experimental::detail::post_coroutine",
-    "boost::asio::experimental::detail::ranged_parallel_group_cancellation_handler",
-    "boost::asio::experimental::detail::ranged_parallel_group_completion_handler",
-    "boost::asio::experimental::detail::ranged_parallel_group_launch",
-    "boost::asio::experimental::detail::ranged_parallel_group_op_handler",
-    "boost::asio::experimental::detail::ranged_parallel_group_op_handler_with_executor",
-    "boost::asio::experimental::detail::ranged_parallel_group_signature",
-    "boost::asio::experimental::detail::ranged_parallel_group_state",
     "boost::asio::experimental::detail::variadic_first",
     "boost::asio::experimental::detail::yield_input",
 ]
@@ -2882,6 +2862,12 @@ names  = [
 
 # --------------------------------------------------------------------------
 # process
+
+[[process.inline-namespace-macro]]
+namespace = "boost::asio"
+begin     = "BOOST_ASIO_INLINE_NAMESPACE_BEGIN"
+end       = "BOOST_ASIO_INLINE_NAMESPACE_END"
+reason    = "Reopen Asio's version namespace for Process v1 declarations and Windows handles."
 
 [[process.guard]]
 if     = "defined(_WIN32)"

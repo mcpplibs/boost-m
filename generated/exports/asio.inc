@@ -49,7 +49,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN
   using boost::asio::async_write_at;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::awaitable;
 #endif
@@ -148,7 +148,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN
   using boost::asio::cancellation_type_t;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::co_composed;
   using boost::asio::co_spawn;
@@ -385,7 +385,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN
   using boost::asio::type_identity_t;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::use_awaitable;
   using boost::asio::use_awaitable_t;
@@ -553,7 +553,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::detail::atomic_count;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::detail::awaitable_as_function;
   using boost::asio::detail::awaitable_async_op;
@@ -631,7 +631,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
 #endif
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::detail::co_composed_completion;
   using boost::asio::detail::co_composed_handler;
@@ -838,7 +838,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::detail::initiate_cancel_at_timer;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::detail::initiate_co_composed;
   using boost::asio::detail::initiate_co_spawn;
@@ -903,7 +903,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::detail::make_composed_io_executors;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::detail::make_initiate_co_composed;
 #endif
@@ -1338,7 +1338,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using std::array;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using std::coroutine_handle;
 #endif
@@ -1351,7 +1351,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using std::source_location;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using std::suspend_always;
   using std::suspend_never;
@@ -1663,7 +1663,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::experimental::channel_traits;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::co_composed;
   using boost::asio::experimental::co_spawn;
@@ -1671,50 +1671,40 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::experimental::concurrent_channel;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::coro;
   using boost::asio::experimental::coro_traits;
   using boost::asio::experimental::generator;
-  using boost::asio::experimental::is_async_operation_range;
 #endif
+  using boost::asio::experimental::is_async_operation_range;
   using boost::asio::experimental::is_promise;
   using boost::asio::experimental::is_promise_v;
-#if defined(BOOST_ASIO_HAS_CO_AWAIT)
-  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
-  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::make_parallel_group;
   using boost::asio::experimental::parallel_group;
-#endif
   using boost::asio::experimental::promise;
   using boost::asio::experimental::promise_value_type;
+  using boost::asio::experimental::ranged_parallel_group;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
-  using boost::asio::experimental::ranged_parallel_group;
   using boost::asio::experimental::task;
   using boost::asio::experimental::use_coro;
   using boost::asio::experimental::use_coro_t;
 #endif
   using boost::asio::experimental::use_promise;
   using boost::asio::experimental::use_promise_t;
-#if defined(BOOST_ASIO_HAS_CO_AWAIT)
-  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
-  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::wait_for_all;
   using boost::asio::experimental::wait_for_one;
   using boost::asio::experimental::wait_for_one_error;
   using boost::asio::experimental::wait_for_one_success;
-#endif
 } BOOST_ASIO_INLINE_NAMESPACE_END }}
 
 export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace experimental { namespace awaitable_operators {
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::awaitable_operators::operator&&;
   using boost::asio::experimental::awaitable_operators::operator||;
@@ -1724,7 +1714,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
 export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace experimental { namespace awaitable_operators { namespace detail {
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::awaitable_operators::detail::awaitable_unwrap;
   using boost::asio::experimental::awaitable_operators::detail::awaitable_wrap;
@@ -1735,7 +1725,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
 export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace experimental { namespace detail {
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::allocate_coroutine;
 #endif
@@ -1753,7 +1743,7 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::experimental::detail::concurrent_channel_type;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::convertible_to;
   using boost::asio::experimental::detail::coro_awaited_from;
@@ -1782,10 +1772,11 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::experimental::detail::has_signature;
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
   // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
+  // coro/awaitable_operators) is declared only when
   // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::is_noexcept;
   using boost::asio::experimental::detail::is_noexcept_v;
+#endif
   using boost::asio::experimental::detail::parallel_group_cancellation_handler;
   using boost::asio::experimental::detail::parallel_group_completion_handler;
   using boost::asio::experimental::detail::parallel_group_has_iterator_helper;
@@ -1798,6 +1789,10 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::experimental::detail::parallel_group_signature;
   using boost::asio::experimental::detail::parallel_group_state;
   using boost::asio::experimental::detail::parallel_op_signature_as_tuple;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::partial_coro;
   using boost::asio::experimental::detail::partial_promise;
   using boost::asio::experimental::detail::partial_promise_base;
@@ -1805,10 +1800,6 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
 #endif
   using boost::asio::experimental::detail::promise_handler;
   using boost::asio::experimental::detail::promise_impl;
-#if defined(BOOST_ASIO_HAS_CO_AWAIT)
-  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
-  // coro/awaitable_operators/parallel_group) is declared only when
-  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::ranged_parallel_group_cancellation_handler;
   using boost::asio::experimental::detail::ranged_parallel_group_completion_handler;
   using boost::asio::experimental::detail::ranged_parallel_group_launch;
@@ -1816,6 +1807,10 @@ export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN name
   using boost::asio::experimental::detail::ranged_parallel_group_op_handler_with_executor;
   using boost::asio::experimental::detail::ranged_parallel_group_signature;
   using boost::asio::experimental::detail::ranged_parallel_group_state;
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
+  // C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+  // coro/awaitable_operators) is declared only when
+  // BOOST_ASIO_HAS_CO_AWAIT is enabled.
   using boost::asio::experimental::detail::variadic_first;
   using boost::asio::experimental::detail::yield_input;
   using std::coroutine_traits;

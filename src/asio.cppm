@@ -13,6 +13,7 @@ module;
 #include <boost/asio/experimental/co_spawn.hpp>
 #endif
 #include <boost/asio/experimental/concurrent_channel.hpp>
+#include <boost/asio/experimental/parallel_group.hpp>
 #include <boost/asio/experimental/promise.hpp>
 #if defined(BOOST_ASIO_HAS_CO_AWAIT)
 #include <boost/asio/experimental/use_coro.hpp>
