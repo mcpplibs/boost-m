@@ -1075,7 +1075,7 @@ lines     = [
 
 [asio]
 # Callback-based groups remain available without awaitable_operators.hpp.
-facade-includes = ["boost/asio/experimental/parallel_group.hpp"]
+facade-includes             = ["boost/asio/experimental/parallel_group.hpp"]
 # The baseline AST bundle does not load a TLS provider.
 facade-conditional-includes = { "defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)" = ["boost/asio/ssl.hpp"] }
 
