@@ -121,9 +121,6 @@ add = [
     "boost::iterators::operator++",
 ]
 
-# --------------------------------------------------------------------------
-# algorithm
-
 [algorithm]
 # gcc 16.1.0 rejects the boost::regex v5 abi-tag surface inside a module
 # interface ("mismatching abi tags for get_catalog_name_inst") although the same
@@ -182,9 +179,6 @@ names  = [
     "boost::is_blank",
     "boost::algorithm::is_blank",
 ]
-
-# --------------------------------------------------------------------------
-# container
 
 [[container.extra]]
 namespace = ""
@@ -260,9 +254,6 @@ names  = [
     "boost::container::winapi::uintptr_type",
 ]
 
-# --------------------------------------------------------------------------
-# convert
-
 [convert]
 # The converter headers are not self-contained (they use uint8_t without
 # <cstdint> and boost::optional without its header, relying on
@@ -311,9 +302,6 @@ add = [
     "boost::parameter::aux::name_tag",
     "boost::parameter::aux::name_tag_base",
 ]
-
-# --------------------------------------------------------------------------
-# graph
 
 [graph]
 # Same as [heap]: boost::parameter::is_argument_pack backs the named-parameter
@@ -417,9 +405,6 @@ gmf = [
     "boost/geometry/util/transform_variant.hpp",
     "boost/geometry/views/enumerate_view.hpp",
 ]
-
-# --------------------------------------------------------------------------
-# cobalt
 
 [cobalt]
 # boost/cobalt.hpp includes boost/cobalt/main.hpp, which defines the program's
@@ -586,9 +571,6 @@ names  = [  # any :: segment
     "msghdr",
 ]
 
-# --------------------------------------------------------------------------
-# nowide
-
 [nowide]
 # cstdio/stackstring/convert are reached only via Windows-flavored transitive
 # includes in the MinGW snapshot; the facade includes the cross-platform
@@ -676,9 +658,6 @@ reason = """
 Declared only via boost/utility/string_ref.hpp, which is left out of the
 module GMF (gcc 16.1 buffer_fill enum mismatch); consumers include the header.
 """
-
-# --------------------------------------------------------------------------
-# multiprecision
 
 [[multiprecision.drop]]
 names  = [
@@ -851,9 +830,6 @@ names  = [
     "boost::type_erasure::detail::safe_placeholder_t",
 ]
 
-# --------------------------------------------------------------------------
-# functional
-
 [functional.deps]
 # boost::overloaded_function takes its targets as boost::function
 # (overloaded_function_detail::base's constructor parameter). The classes that
@@ -872,9 +848,6 @@ names  = [
     "boost::mpl::v_item",
     "boost::mpl::v_mask",
 ]
-
-# --------------------------------------------------------------------------
-# variant
 
 [variant.deps]
 # boost/variant/detail/initializer.hpp uses boost::call_traits, which
@@ -973,9 +946,6 @@ add = ["multi_index"]
 # mapping module, where the constants live (one export owner).
 add = ["macros"]
 
-# --------------------------------------------------------------------------
-# accumulators
-
 [[accumulators.skip-directive]]
 namespace = "boost::numeric::functional"
 reason    = '''
@@ -997,9 +967,6 @@ the accumulator implementations apply the numeric operators unqualified.
 accumulators::impl::X is spelled upstream only for impl's own accumulator
 templates, which are exported directly; none goes through the directive.
 '''
-
-# --------------------------------------------------------------------------
-# regex
 
 [regex]
 facade-conditional-includes = { "defined(MCPP_FEATURE_BACKEND_REGEX_ICU)" = ["boost/regex/icu.hpp"] }
@@ -1028,9 +995,6 @@ lines     = [
     "using boost::make_u32regex_iterator;",
     "using boost::make_u32regex_token_iterator;",
 ]
-
-# --------------------------------------------------------------------------
-# asio
 
 [asio]
 # The baseline AST bundle does not load a TLS provider.
@@ -1191,9 +1155,6 @@ lines     = [
     "using boost::asio::error::not_found;",
 ]
 
-# --------------------------------------------------------------------------
-# atomic
-
 [[atomic.guard]]
 if     = "defined(__GNUC__)"
 reason = '''
@@ -1228,9 +1189,6 @@ names  = [
     "boost::atomics::detail::wait_operations_windows",
 ]
 
-# --------------------------------------------------------------------------
-# beast
-
 [[beast.guard]]
 if     = "defined(_WIN32)"
 reason = '''
@@ -1263,9 +1221,6 @@ lines     = [
     "namespace errc = ::boost::system::errc;",
 ]
 
-# --------------------------------------------------------------------------
-# bloom
-
 [[bloom.guard]]
 if     = "defined(BOOST_BLOOM_SSE2)"
 reason = '''
@@ -1276,9 +1231,6 @@ names  = [
     "boost::bloom::detail::m128ix2",
     "boost::bloom::detail::mm_testc_si128",
 ]
-
-# --------------------------------------------------------------------------
-# charconv
 
 [[charconv.guard]]
 if     = "LDBL_MANT_DIG == 64 && LDBL_MAX_EXP == 16384"
@@ -1300,9 +1252,6 @@ names  = [
     "boost::charconv::detail::to_chars128",
 ]
 
-# --------------------------------------------------------------------------
-# config
-
 [[config.guard]]
 if     = "defined(BOOST_HAS_INT128)"
 reason = '''
@@ -1322,9 +1271,6 @@ only where BOOST_HAS_INT128.
 names  = [
     "boost::uint128_type",
 ]
-
-# --------------------------------------------------------------------------
-# concept_check
 
 [[concept_check.guard]]
 if     = "!defined(BOOST_MSVC)"
@@ -1377,9 +1323,6 @@ else   = [
     "using boost::concepts::detail::constraint;",
 ]
 
-# --------------------------------------------------------------------------
-# core
-
 [[core.drop]]
 reason = '''
 boost/core/size.hpp is `namespace boost { using std::size; }` under C++17.
@@ -1416,9 +1359,6 @@ else   = [
     "using boost::core::sp_thread_yield;",
 ]
 
-# --------------------------------------------------------------------------
-# date_time
-
 [[date_time.guard]]
 if     = "defined(_WIN32)"
 reason = '''
@@ -1429,9 +1369,6 @@ names  = [  # any :: segment
     "time_from_ftime",
     "from_ftime",
 ]
-
-# --------------------------------------------------------------------------
-# decimal
 
 [[decimal.guard]]
 if     = "defined(BOOST_DECIMAL_HAS_INT128)"
@@ -1497,9 +1434,6 @@ names  = [  # any :: segment
     "mg32_u256_by_u128",
 ]
 
-# --------------------------------------------------------------------------
-# int128
-
 [[int128.guard]]
 if     = "defined(BOOST_INT128_HAS_INT128) || defined(BOOST_INT128_HAS_MSVC_INT128)"
 reason = '''
@@ -1520,9 +1454,6 @@ inline assembly).
 names  = [
     "boost::int128::detail::udiv_2by1_divq",
 ]
-
-# --------------------------------------------------------------------------
-# dll
 
 [[dll.guard]]
 if     = "defined(_WIN32)"
@@ -1644,9 +1575,6 @@ lines     = [
     "#endif",
 ]
 
-# --------------------------------------------------------------------------
-# gil
-
 [[gil.guard]]
 if     = "defined(_WIN32)"
 reason = '''
@@ -1655,9 +1583,6 @@ Boost.GIL 1.93.0 io/path_spec.hpp defines wide_to_utf8 only under _WIN32.
 names  = [
     "boost::gil::detail::wide_to_utf8",
 ]
-
-# --------------------------------------------------------------------------
-# hana
 
 [[hana.guard]]
 if     = "defined(BOOST_HANA_CONFIG_CLANG) || defined(BOOST_HANA_CONFIG_GCC)"
@@ -1672,9 +1597,6 @@ names  = [
     "boost::hana::experimental::detail::type_name_impl1",
     "boost::hana::experimental::detail::type_name_impl2",
 ]
-
-# --------------------------------------------------------------------------
-# hof
 
 [[hof.guard]]
 if     = "!defined(_MSC_VER)"
@@ -1746,9 +1668,6 @@ names  = [
     "boost::hof::operators::increment",
 ]
 
-# --------------------------------------------------------------------------
-# icl
-
 [[icl.skip-directive]]
 namespace = "boost::icl::Interval_Set"
 reason    = '''
@@ -1768,9 +1687,6 @@ Interval_Set (`namespace Interval_Map { using namespace segmental; }`), with
 the same reasoning: an implementation namespace, spelled only inside icl's
 headers and only for its own members.
 '''
-
-# --------------------------------------------------------------------------
-# interprocess
 
 [[interprocess.guard]]
 if     = "defined(_WIN32)"
@@ -2038,9 +1954,6 @@ names  = [  # any :: segment
     "mutex_traits",
 ]
 
-# --------------------------------------------------------------------------
-# intrusive
-
 [intrusive.facade]
 omit-imports = ["assert"]
 reason       = '''
@@ -2060,9 +1973,6 @@ names  = [
     "boost::intrusive::detail::builtin_clz_dispatch",
 ]
 
-# --------------------------------------------------------------------------
-# iostreams
-
 [[iostreams.guard]]
 if     = '''defined(BOOST_IOSTREAMS_NO_PRIMARY_CODECVT_DEFINITION) || \
     defined(BOOST_IOSTREAMS_EMPTY_PRIMARY_CODECVT_DEFINITION) || \
@@ -2076,9 +1986,6 @@ names  = [
     "boost::iostreams::detail::codecvt_impl",
 ]
 
-# --------------------------------------------------------------------------
-# lambda
-
 [[lambda.guard]]
 if     = "!defined(BOOST_NO_CXX98_RANDOM_SHUFFLE)"
 reason = '''
@@ -2088,9 +1995,6 @@ of algorithm.hpp (MSVC STL/libc++ under C++17 removed std::random_shuffle).
 names  = [
     "boost::lambda::ll::random_shuffle",
 ]
-
-# --------------------------------------------------------------------------
-# leaf
 
 [[leaf.extra]]
 namespace = "boost::leaf::detail"
@@ -2105,9 +2009,6 @@ port/leaf_extras.cpp (same pattern as thread's clone_impl, cf. M7c).
 lines     = [
     "extern template class boost::leaf::detail::exception<boost::leaf::bad_result>;",
 ]
-
-# --------------------------------------------------------------------------
-# math
 
 [[math.guard]]
 if     = "!defined(BOOST_MSVC)"
@@ -2210,9 +2111,6 @@ names  = [
     "boost::math::detail::prime_sieve::presieve_detail::tables",
 ]
 
-# --------------------------------------------------------------------------
-# move
-
 [[move.guard]]
 if     = "!(defined(_MSC_VER) && (_MSC_VER >= 1400))"
 reason = '''
@@ -2225,9 +2123,6 @@ names  = [
     "boost::move_detail::is_convertible_declval",
 ]
 
-# --------------------------------------------------------------------------
-# mp11
-
 [[mp11.guard]]
 if     = "!defined(__GNUC__)"
 reason = '''
@@ -2238,9 +2133,6 @@ names  = [
     "boost::mp11::detail::mpmf_unwrap",
     "boost::mp11::detail::mpmf_wrap",
 ]
-
-# --------------------------------------------------------------------------
-# numeric
 
 [[numeric.skip-directive]]
 namespace = "boost::numeric::ublas::detail"
@@ -2265,9 +2157,6 @@ names  = [  # any :: segment
     "same_impl_ex",
 ]
 
-# --------------------------------------------------------------------------
-# pfr
-
 [[pfr.guard]]
 if     = "defined(__clang__)"
 reason = '''
@@ -2289,9 +2178,6 @@ names  = [
     "boost::pfr::detail::do_structured_bindings_work",
 ]
 
-# --------------------------------------------------------------------------
-# poly_collection
-
 [[poly_collection.skip-directive]]
 namespace = "boost::poly_collection::common_impl"
 reason    = '''
@@ -2310,9 +2196,6 @@ M9 platform guard: gcc-preprocessed mpl map headers only.
 names  = [
     "boost::mpl::item_by_order_impl",
 ]
-
-# --------------------------------------------------------------------------
-# process
 
 [[process.guard]]
 if     = "defined(_WIN32)"
@@ -2762,9 +2645,6 @@ names  = [  # any :: segment
     "boost::asio::windows::basic_object_handle",
 ]
 
-# --------------------------------------------------------------------------
-# program_options
-
 [[program_options.guard]]
 if     = "defined(_WIN32)"
 reason = '''
@@ -2773,9 +2653,6 @@ M6 platform guard: winmain.hpp (split_winmain) is Windows-only.
 names  = [
     "boost::program_options::split_winmain",
 ]
-
-# --------------------------------------------------------------------------
-# qvm
 
 [[qvm.guard]]
 if     = "defined(__GNUC__) && defined(__SSE2__)"
@@ -2786,9 +2663,6 @@ under __GNUC__ && __SSE2__ (gcc vector_size ext_vector_traits).
 names  = [
     "boost::qvm::qvm_detail::vec_traits_gnuc_impl",
 ]
-
-# --------------------------------------------------------------------------
-# range
 
 [[range.guard]]
 if     = "defined(__GLIBCXX__)"
@@ -2809,9 +2683,6 @@ inside a module interface (see [algorithm]), so the edge stays out of the
 facade.
 '''
 
-# --------------------------------------------------------------------------
-# scope
-
 [scope.facade]
 omit-imports = ["core"]
 reason       = '''
@@ -2820,9 +2691,6 @@ GMF (unique_fd.hpp, whose entities depend on core) is combined with re-exporting
 mcpplibs.mwrap.boost.core; clang has no such issue (see src/scope.cppm).
 Consumers import mcpplibs.mwrap.boost.core on their own.
 '''
-
-# --------------------------------------------------------------------------
-# signals2
 
 [[signals2.guard]]
 if     = "defined(BOOST_HAS_WINTHREADS)"
@@ -2835,9 +2703,6 @@ names  = [  # any :: segment
     "critical_section_debug",
     "rtl_critical_section",
 ]
-
-# --------------------------------------------------------------------------
-# sort
 
 [[sort.skip-directive]]
 namespace = "boost::sort::blk_detail"
@@ -2860,9 +2725,6 @@ which collides with namespace boost::sort: re-exporting range makes every
 `boost::sort::...` in sort.inc ambiguous. The body references to range stay a
 .deps edge only.
 '''
-
-# --------------------------------------------------------------------------
-# system
 
 [[system.guard]]
 if     = "defined(BOOST_WINDOWS_API)"
@@ -2940,9 +2802,6 @@ names  = [
     "boost::system::windows_error::windows_error_code::write_protect",
     "boost::system::windows_error::windows_error_code::wrong_disk",
 ]
-
-# --------------------------------------------------------------------------
-# thread
 
 [[thread.guard]]
 if     = "defined(_WIN32)"
@@ -3029,9 +2888,6 @@ lines     = [
     "extern template class boost::exception_detail::clone_impl<boost::exception_detail::std_exception_ptr_wrapper>;",
 ]
 
-# --------------------------------------------------------------------------
-# tuple
-
 [[tuple.guard]]
 if     = "!defined(__GNUC__)"
 reason = '''
@@ -3041,9 +2897,6 @@ internal linkage.
 names  = [
     "boost::tuples::detail::ignore_t",
 ]
-
-# --------------------------------------------------------------------------
-# type_traits
 
 [[type_traits.guard]]
 if     = "!defined(BOOST_IS_NOTHROW_MOVE_ASSIGN)"
@@ -3106,9 +2959,6 @@ names  = [
     "boost::type_traits::detail::sized_type_for_promotion",
 ]
 
-# --------------------------------------------------------------------------
-# units
-
 [[units.guard]]
 if     = "!defined(BOOST_UNITS_NO_PASCAL)"
 reason = '''
@@ -3118,9 +2968,6 @@ BOOST_MSVC and omits boost::units::si::pascal.
 names  = [
     "boost::units::si::pascal",
 ]
-
-# --------------------------------------------------------------------------
-# url
 
 [[url.guard]]
 if     = "defined(BOOST_URL_USE_SSE2)"
@@ -3132,9 +2979,6 @@ names  = [
     "boost::urls::grammar::detail::find_if_not_pred",
     "boost::urls::grammar::detail::find_if_pred",
 ]
-
-# --------------------------------------------------------------------------
-# uuid
 
 [[uuid.guard]]
 if     = "defined(BOOST_UUID_USE_SSE2)"
@@ -3194,7 +3038,6 @@ names  = [
 
 # --------------------------------------------------------------------------
 # names modules no longer reach (tools/ci/check_reachable.py)
-
 [[unreachable]]
 reason = '''
 Boost.Asio 1.93.0 refactored internal detail helpers (scheduler, reactor,
