@@ -1,4 +1,6 @@
 #include <cassert>
+#include <cerrno>
+#include <stdlib.h>
 import std;
 import mcpplibs.mwrap.boost.asio;
 
@@ -14,16 +16,24 @@ int main() {
     io.run();
     assert(posted);
 
-    const fs::path tmp =
-        fs::temp_directory_path() / "boost_mwrap_asio_io_uring_test.txt";
-    std::error_code fs_ec;
-    fs::remove(tmp, fs_ec);
+    auto pattern = (fs::temp_directory_path() / "boost-mwrap-asio-XXXXXX").string();
+    if (!::mkdtemp(pattern.data()))
+        throw std::system_error(errno, std::generic_category(), "mkdtemp");
+
+    struct temporary_file {
+        fs::path path;
+        ~temporary_file() {
+            std::error_code ignored;
+            fs::remove(path, ignored);
+            fs::remove(path.parent_path(), ignored);
+        }
+    } tmp{fs::path(pattern) / "payload.txt"};
 
     try {
         asio::io_context file_io;
         asio::stream_file writer(
             file_io,
-            tmp.string(),
+            tmp.path.string(),
             asio::file_base::write_only | asio::file_base::create |
                 asio::file_base::truncate);
         const std::string payload = "hello io_uring";
@@ -39,7 +49,7 @@ int main() {
         writer.close();
 
         asio::io_context  read_io;
-        asio::stream_file reader(read_io, tmp.string(), asio::file_base::read_only);
+        asio::stream_file reader(read_io, tmp.path.string(), asio::file_base::read_only);
         std::string       buf(payload.size(), '\0');
         std::size_t       got = 0;
         asio::async_read(
@@ -52,10 +62,8 @@ int main() {
         assert(got == payload.size());
         assert(buf == payload);
         reader.close();
-        fs::remove(tmp, fs_ec);
         std::println("asio-io-uring OK: async file round-trip='{}'", buf);
     } catch (const boost::system::system_error& ex) {
-        fs::remove(tmp, fs_ec);
         // Sandboxed kernels/containers may block io_uring_setup with EPERM/ENOSYS.
         const int code = ex.code().value();
         if (code == static_cast<int>(std::errc::operation_not_permitted) ||
