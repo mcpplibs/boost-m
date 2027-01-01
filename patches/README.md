@@ -51,7 +51,9 @@ namespace; they become `inline constexpr`, as `boost::lambda::_1` did.
 `use_task` and the awaitable tags `this_coro::allocator`, `cancelled` and
 `initial`, and the protocol constants of `cobalt::io` (`tcp_v4`, `udp`,
 `local_stream`, ...) are namespace-scope `constexpr` objects; they become
-`inline constexpr`.
+`inline constexpr`. The patch also includes `<vector>`, Boost.System's
+`system_error` and Asio's socket operations where Cobalt uses them, since
+separate Asio compilation removes transitive includes.
 
 `interprocess.patch` is the same case: the creation tags (`create_only`,
 `open_or_create`, ...), the lock options (`defer_lock`, `try_to_lock`,
@@ -171,6 +173,29 @@ only by `compat.wolfssl[asio]`. Remove the SSL-header hunk once
 and the index descriptor uses feature-gated `include_dirs`.
 The SSL verification-mode constants use Asio's inline-variable macro so
 the module can export them on C++23.
+
+`asio.patch` also fixes upstream configuration-macro edge cases so Asio's
+module facade compiles cleanly under optional `[defines.*]` flags:
+`boost/asio/fwd.hpp` guards `typedef basic_streambuf<> streambuf;` with
+`!defined(BOOST_ASIO_NO_IOSTREAM)` (matching `basic_streambuf_fwd.hpp`);
+`boost/asio/experimental/use_coro.hpp` matches `fwd.hpp`'s
+`BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT` branch instead of unconditionally
+forward-declaring `class any_io_executor;` (which conflicts with
+`typedef executor any_io_executor;`). The guard in
+`boost/asio/posix/descriptor_base.hpp` matches the POSIX descriptor operations
+because serial ports and separately compiled services need the base even
+when both stream descriptors and pipes are disabled. The platform defaults
+in `boost/asio/detail/config.hpp` preserve a user-defined
+`BOOST_ASIO_THREAD_KEYWORD`.
+
+`process.patch` uses Asio's own forward declaration for `io_context` and
+puts the remaining Process v1 declarations inside Asio's optional inline
+version namespace on POSIX and Windows.
+
+`beast.patch` places the `immediate_executor` trait specializations inside
+Asio's optional inline version namespace. Otherwise native MSVC opens a
+separate `boost::asio::traits` namespace and cannot find the primary templates
+when Asio versioning is enabled.
 
 `asio.patch` and `url.patch` also work around native MSVC 14.52 C++20 module
 IFC bugs: `friend` declarations on GMF classes are not preserved across IFC

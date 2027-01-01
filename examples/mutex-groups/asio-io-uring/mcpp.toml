@@ -1,0 +1,8 @@
+[package]
+name        = "boost-mutex-asio-io-uring"
+version     = "0.1.0"
+description = "Consumer: Boost.Asio Linux io_uring backend (backend-asio-io-uring via compat.liburing)"
+license     = "Apache-2.0"
+
+[dependencies]
+mcpplibs.mwrap.boost = { path = "../../..", features = ["asio", "backend-asio-io-uring"] }

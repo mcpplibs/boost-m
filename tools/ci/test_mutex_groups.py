@@ -16,14 +16,28 @@ PACKAGE = "mcpplibs.mwrap.boost"
 # Expected member suffix and source for asio.backend and regex.backend.
 CASES = {
     "asio-default": (("none", "default"), ("none", "default")),
+    "asio-config": (("none", "default"), ("none", "default")),
+    "asio-separate": (("none", "default"), ("none", "default")),
+    "asio-io-uring": (("none", "default"), ("none", "default")),
+    "asio-io-uring-default": (("none", "default"), ("none", "default")),
+    "asio-io-uring-default-separate": (("none", "default"), ("none", "default")),
     "asio-openssl": (("openssl", "request"), ("none", "default")),
     "asio-wolfssl": (("wolfssl", "request"), ("none", "default")),
+    "beast-asio-version": (("none", "default"), ("none", "default")),
+    "beast-asio-custom-version": (("none", "default"), ("none", "default")),
+    "mqtt5-asio-version": (("none", "default"), ("none", "default")),
+    "mqtt5-asio-custom-version": (("none", "default"), ("none", "default")),
+    "asio-callbacks": (("none", "default"), ("none", "default")),
+    "cobalt-asio-separate": (("none", "default"), ("none", "default")),
+    "process-asio-custom-version": (("none", "default"), ("none", "default")),
     "regex-default": ((None, "dormant"), ("none", "default")),
     "regex-icu": ((None, "dormant"), ("icu", "request")),
     "transitive-gate": (("wolfssl", "request"), ("none", "default")),
     "diamond/app-override": (("wolfssl", "decision"), ("icu", "decision")),
     "diamond/app-decisions": (("openssl", "decision"), ("none", "decision")),
 }
+DEFAULT_URING_CASES = {"asio-io-uring-default", "asio-io-uring-default-separate"}
+LINUX_ONLY_CASES = {"asio-io-uring", *DEFAULT_URING_CASES}
 REFUSALS = {
     "gate-refusal": ("feature-mutex-group-gate", {"asio.backend": "gate"}),
     "diamond/app-conflict": (
@@ -32,7 +46,7 @@ REFUSALS = {
     ),
 }
 TLS_PACKAGES = {"compat.openssl", "compat.wolfssl"}
-BACKEND_PACKAGES = TLS_PACKAGES | {"compat.icu"}
+BACKEND_PACKAGES = TLS_PACKAGES | {"compat.icu", "compat.liburing"}
 
 
 def why(directory, toolchain, *args, exit_code=0):
@@ -57,7 +71,7 @@ def why(directory, toolchain, *args, exit_code=0):
     return json.loads(result.stdout)
 
 
-def check_selection(report, expected):
+def check_selection(report, expected, extra_packages=()):
     data = report["data"]
     groups = {
         g["group"]: g
@@ -75,6 +89,7 @@ def check_selection(report, expected):
     selected = {"compat." + tls} if tls in ("openssl", "wolfssl") else set()
     if expected[1][0] == "icu":
         selected.add("compat.icu")
+    selected.update(extra_packages)
     assert packages.keys() & BACKEND_PACKAGES == selected, packages.keys()
     if tls == "wolfssl":
         assert "asio" in packages["compat.wolfssl"]["features"]["active"]
@@ -83,6 +98,46 @@ def check_selection(report, expected):
         members = set(groups[gate + ".backend"]["members"])
         assert active & members == ({f"backend-{gate}-{member}"} if member else set())
     return selected
+
+
+def supports_io_uring(directory, toolchain):
+    # Asio checks the target's linux/version.h. The ARM64 musl sysroot can
+    # have older headers than the running kernel or the host compiler.
+    commands = json.loads(
+        subprocess.check_output(
+            [
+                "mcpp",
+                "emit",
+                "build-database",
+                "--spec",
+                "compile-commands",
+                "--toolchain",
+                toolchain,
+            ],
+            cwd=directory,
+        )
+    )
+    args = next(c["arguments"] for c in commands if Path(c["file"]).name == "asio.cppm")
+    # Keep the driver's target and include paths, without requiring built BMIs.
+    flags = [
+        arg
+        for arg in args[: args.index("-c")]
+        if not arg.startswith(("@", "-fmodule", "-fprebuilt-module-path"))
+    ]
+    supported = subprocess.check_output(
+        [*flags, "-E", "-P", "-x", "c++", "-"],
+        input="""\
+#include <linux/version.h>
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
+0
+#else
+1
+#endif
+""",
+        cwd=directory,
+        text=True,
+    )
+    return bool(int(supported))
 
 
 def run_case(case, toolchain):
@@ -109,7 +164,40 @@ def run_case(case, toolchain):
         return
 
     expected = CASES[case]
-    selected = check_selection(why(directory, toolchain), expected)
+    extra_packages = ("compat.liburing",) if case in LINUX_ONLY_CASES else ()
+    report = why(directory, toolchain)
+    selected = check_selection(report, expected, extra_packages=extra_packages)
+    if case in DEFAULT_URING_CASES:
+        groups = {
+            g["group"]: g["active"]
+            for g in report["data"]["groups"]
+            if g["package"] == PACKAGE and g["instance"] == "target"
+        }
+        assert groups["asio.io-uring"] == "backend-asio-io-uring-default", groups
+        assert groups["asio.compilation"] == (
+            "backend-asio-separate-compilation"
+            if case.endswith("-separate")
+            else "backend-asio-header-only"
+        ), groups
+    if case in LINUX_ONLY_CASES and not supports_io_uring(directory, toolchain):
+        print("Skipping io_uring build: target Linux headers predate 5.10", flush=True)
+        return
+    if case == "asio-config":
+        why_defs = subprocess.check_output(
+            ["mcpp", "why", "defines", "--toolchain", toolchain],
+            cwd=directory,
+            text=True,
+        )
+        for expected_line in (
+            "BOOST_ASIO_NO_DEPRECATED = 1  (decision)",
+            "BOOST_ASIO_CONCURRENCY_HINT_1 = BOOST_ASIO_CONCURRENCY_HINT_UNSAFE  (decision)",
+            "BOOST_ASIO_STRAND_IMPLEMENTATIONS = 67  (decision)",
+            "BOOST_ASIO_RECYCLING_ALLOCATOR_CACHE_SIZE = 4  (decision)",
+            "BOOST_ASIO_HASH_MAP_BUCKETS = 3,13,23,53  (decision)",
+            "BOOST_ASIO_DISABLE_ERROR_LOCATION = 1  (decision)",
+            "BOOST_ASIO_ENABLE_VERSION_NAMESPACE = 1  (decision)",
+        ):
+            assert expected_line in why_defs, why_defs
     subprocess.run(["mcpp", "run", "--toolchain", toolchain], cwd=directory, check=True)
     lock_path = directory / "mcpp.lock"
     lock = (
@@ -184,6 +272,81 @@ def check_log_group(toolchain):
             assert any(d["code"] == reason for d in report["diagnostics"]), report
 
 
+def check_asio_extra_groups(toolchain):
+    for features, active, source, status, code in (
+        ("optional", None, "dormant", "dormant", 0),
+        ("asio", "backend-asio-header-only", "default", "ok", 0),
+        (
+            "asio,backend-asio-separate-compilation",
+            "backend-asio-separate-compilation",
+            "request",
+            "ok",
+            0,
+        ),
+        ("backend-asio-separate-compilation", None, None, "gate", 2),
+        (
+            "asio,backend-asio-header-only,backend-asio-separate-compilation",
+            None,
+            None,
+            "conflict",
+            2,
+        ),
+    ):
+        report = why(ROOT, toolchain, "--features", features, exit_code=code)
+        group = next(
+            g
+            for g in report["data"]["groups"]
+            if g["package"] == PACKAGE and g["group"] == "asio.compilation"
+        )
+        assert group["status"] == status, group
+        if code == 0:
+            assert (group["active"], group["source"]) == (active, source), group
+        else:
+            reason = "prepare.feature-mutex-group-" + status
+            assert any(d["code"] == reason for d in report["diagnostics"]), report
+
+    for features, active, source, status, code in (
+        ("optional", None, "dormant", "dormant", 0),
+        ("asio", None, "none", "ok", 0),
+        ("asio,backend-asio-io-uring", "backend-asio-io-uring", "request", "ok", 0),
+        (
+            "asio,backend-asio-io-uring-default",
+            "backend-asio-io-uring-default",
+            "request",
+            "ok",
+            0,
+        ),
+        ("backend-asio-io-uring", None, None, "gate", 2),
+        (
+            "asio,backend-asio-io-uring,backend-asio-io-uring-default",
+            None,
+            None,
+            "conflict",
+            2,
+        ),
+    ):
+        if active is not None and sys.platform != "linux":
+            report = why(ROOT, toolchain, "--features", features, exit_code=2)
+            assert any(
+                d["code"] == "prepare.failed"
+                and "only valid on os 'linux'" in d["message"]
+                for d in report["diagnostics"]
+            ), report
+            continue
+        report = why(ROOT, toolchain, "--features", features, exit_code=code)
+        group = next(
+            g
+            for g in report["data"]["groups"]
+            if g["package"] == PACKAGE and g["group"] == "asio.io-uring"
+        )
+        assert group["status"] == status, group
+        if code == 0:
+            assert (group["active"], group["source"]) == (active, source), group
+        else:
+            reason = "prepare.feature-mutex-group-" + status
+            assert any(d["code"] == reason for d in report["diagnostics"]), report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--toolchain", required=True)
@@ -202,7 +365,13 @@ def main():
         (("none", "request"), ("none", "default")),
     )
     check_log_group(args.toolchain)
-    for case in args.case or [*CASES, *REFUSALS]:
+    check_asio_extra_groups(args.toolchain)
+    default_cases = [
+        c
+        for c in (*CASES, *REFUSALS)
+        if sys.platform == "linux" or c not in LINUX_ONLY_CASES
+    ]
+    for case in args.case or default_cases:
         run_case(case, args.toolchain)
     print("mutex groups OK", flush=True)
 

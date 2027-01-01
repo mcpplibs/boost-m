@@ -10,10 +10,7 @@
 #include <boost/process/v1/detail/config.hpp>
 #include <boost/process/v1/detail/traits/decl.hpp>
 
-namespace boost { namespace asio {
-
-class io_context;
-}}
+#include <boost/asio/ts/netfwd.hpp>
 
 namespace boost { namespace process { BOOST_PROCESS_V1_INLINE namespace v1 { namespace detail {
 

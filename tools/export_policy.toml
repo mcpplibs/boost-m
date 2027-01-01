@@ -13,6 +13,10 @@
 #                     supplied only when an optional backend is enabled
 #   inline-namespaces = inline namespaces whose members are exported through
 #                       the enclosing namespace (macro-selected inline names)
+#   [[<lib>.inline-namespace-macro]] namespace = "boost::asio",
+#                     begin = "...", end = "...", reason = "..." — insert
+#                     begin/end macros inside `namespace` so sub-namespaces
+#                     reopen inside an optional inline version namespace on MSVC
 #   add               = names no collector reaches that consumers need
 #
 #   [[<lib>.guard]]   if = "<preprocessor condition>", names = [...],
@@ -510,6 +514,11 @@ re-declares the names, following the documented outline of
 boost/cobalt/this_coro.hpp; the generator does not follow the directive
 itself.
 '''
+
+[[cobalt.guard]]
+if     = "defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)"
+reason = "The free await overloads in experimental/yield_context.hpp require Asio spawn support."
+names  = ["boost::cobalt::experimental::await"]
 
 [[cobalt.guard]]
 if     = "defined(IPPROTO_SCTP)"
@@ -1065,8 +1074,22 @@ lines     = [
 # asio
 
 [asio]
+# Callback-based groups remain available without awaitable_operators.hpp.
+facade-includes             = ["boost/asio/experimental/parallel_group.hpp"]
 # The baseline AST bundle does not load a TLS provider.
 facade-conditional-includes = { "defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)" = ["boost/asio/ssl.hpp"] }
+
+[[asio.inline-namespace-macro]]
+namespace = "boost::asio"
+begin     = "BOOST_ASIO_INLINE_NAMESPACE_BEGIN"
+end       = "BOOST_ASIO_INLINE_NAMESPACE_END"
+reason    = """
+When BOOST_ASIO_ENABLE_VERSION_NAMESPACE or BOOST_ASIO_VERSION_NAMESPACE is
+defined, Boost.Asio places every boost::asio entity and sub-namespace inside an
+inline version namespace via BOOST_ASIO_INLINE_NAMESPACE_BEGIN/END. Reopening
+sub-namespaces directly inside boost::asio without entering that inline
+namespace makes MSVC declare conflicting sibling namespaces (C2872).
+"""
 
 [[asio.extra]]
 namespace = "boost::asio::ssl"
@@ -1145,28 +1168,474 @@ names  = [  # any :: segment
 ]
 
 [[asio.guard]]
-if     = "defined(_WIN32)"
+if     = "!defined(BOOST_ASIO_NO_DEPRECATED)"
 reason = '''
-Asio's Windows backend (IOCP, winsock, select reactor, Windows handles);
-POSIX builds the epoll/kqueue backends instead.
+Deprecated Asio timers, basic_io_object and service_has_move are hidden when
+BOOST_ASIO_NO_DEPRECATED is defined.
+'''
+names  = [
+    "boost::asio::basic_deadline_timer",
+    "boost::asio::basic_io_object",
+    "boost::asio::deadline_timer",
+    "boost::asio::time_traits",
+    "boost::asio::detail::service_has_move",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_THREADS) && !defined(BOOST_ASIO_DISABLE_FENCED_BLOCK) && !defined(BOOST_ASIO_HAS_THREAD_SANITIZER)"
+reason = '''
+detail/fenced_block.hpp includes std_fenced_block only when threads are
+enabled, fenced blocks are not disabled, and TSan is inactive.
+'''
+names  = [
+    "boost::asio::detail::std_fenced_block",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_THREADS) && defined(BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION)"
+reason = '''
+detail/tss_ptr.hpp includes keyword_tss_ptr only when threads and the
+thread-local keyword extension are enabled.
+'''
+names  = [
+    "boost::asio::detail::keyword_tss_ptr",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_PIPE)"
+reason = '''
+Pipe operations and native handle aliases are declared only when
+BOOST_ASIO_HAS_PIPE is enabled (not disabled via BOOST_ASIO_DISABLE_PIPE or
+BOOST_ASIO_DISABLE_IOCP on Windows).
+'''
+names  = [
+    "boost::asio::connect_pipe",
+    "boost::asio::detail::close_pipe",
+    "boost::asio::detail::create_pipe",
+    "boost::asio::detail::native_pipe_handle",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_SERIAL_PORT)"
+reason = '''
+serial_port_base is declared only when BOOST_ASIO_HAS_SERIAL_PORT is enabled.
+'''
+names  = [
+    "boost::asio::serial_port_base",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_LOCAL_SOCKETS) && defined(BOOST_ASIO_HEADER_ONLY)"
+reason = '''
+UNIX domain socket endpoint comparison operators are defined out-of-line in
+local/detail/impl/endpoint.ipp (header-only mode) and only when
+BOOST_ASIO_HAS_LOCAL_SOCKETS is enabled.
+'''
+names  = [
+    "boost::asio::local::detail::operator<",
+    "boost::asio::local::detail::operator==",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_LOCAL_SOCKETS)"
+reason = '''
+UNIX domain socket helpers and endpoint implementation details are declared
+only when BOOST_ASIO_HAS_LOCAL_SOCKETS is enabled.
+'''
+names  = [
+    "boost::asio::local::connect_pair",
+    "boost::asio::local::operator<<",
+    "boost::asio::local::detail::endpoint",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HEADER_ONLY)"
+reason = '''
+Implementation helpers and out-of-line friend operator definitions live in
+boost/asio/**/impl/*.ipp and are only visible in the GMF under header-only
+compilation (absent when BOOST_ASIO_SEPARATE_COMPILATION is defined).
+'''
+names  = [
+    "boost::asio::detail::config_from_concurrency_hint_service",
+    "boost::asio::detail::config_from_env_service",
+    "boost::asio::detail::config_from_string_service",
+    "boost::asio::detail::reactor",
+    "boost::asio::detail::signal_blocker",
+    "boost::asio::detail::static_mutex",
+    "boost::asio::detail::socket_ops::call_accept",
+    "boost::asio::detail::socket_ops::call_bind",
+    "boost::asio::detail::socket_ops::call_connect",
+    "boost::asio::detail::socket_ops::call_getpeername",
+    "boost::asio::detail::socket_ops::call_getsockname",
+    "boost::asio::detail::socket_ops::call_getsockopt",
+    "boost::asio::detail::socket_ops::call_recvfrom",
+    "boost::asio::detail::socket_ops::call_sendto",
+    "boost::asio::detail::socket_ops::call_setsockopt",
+    "boost::asio::detail::socket_ops::clear_last_error",
+    "boost::asio::detail::socket_ops::get_last_error",
+    "boost::asio::detail::socket_ops::init_buf_iov_base",
+    "boost::asio::detail::socket_ops::init_msghdr_msg_name",
+    "boost::asio::detail::socket_ops::translate_addrinfo_error",
+    "boost::asio::error::detail::misc_category",
+    "boost::asio::experimental::error::detail::channel_category",
+    "boost::asio::generic::detail::operator<",
+    "boost::asio::generic::detail::operator==",
+    "boost::asio::ip::operator<",
+    "boost::asio::ip::operator==",
+    "boost::asio::ip::detail::operator<",
+    "boost::asio::ip::detail::operator==",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS)"
+reason = '''
+Handler type-requirement check helpers are declared only when
+BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS is active.
+'''
+names  = [
+    "boost::asio::detail::argbyv",
+    "boost::asio::detail::clvref",
+    "boost::asio::detail::handler_type_requirements",
+    "boost::asio::detail::lvref",
+    "boost::asio::detail::rorlvref",
+    "boost::asio::detail::rvref",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS) && defined(BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS_ASSERT)"
+reason = '''
+Static-assert handler check templates are declared only when both
+BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS and _ASSERT are active.
+'''
+names  = [
+    "boost::asio::detail::one_arg_handler_test",
+    "boost::asio::detail::two_arg_handler_test",
+    "boost::asio::detail::two_arg_move_handler_test",
+    "boost::asio::detail::zero_arg_copyable_handler_test",
+]
+
+[[asio.guard]]
+if     = "!defined(BOOST_ASIO_NO_EXTENSIONS) && !defined(BOOST_ASIO_NO_TS_EXECUTORS)"
+reason = '''
+io_context::strand and detail::strand_service are hidden when either
+BOOST_ASIO_NO_EXTENSIONS or BOOST_ASIO_NO_TS_EXECUTORS is defined.
+'''
+names  = [
+    "boost::asio::detail::strand_service",
+]
+
+[[asio.guard]]
+if     = "!defined(BOOST_ASIO_NO_EXTENSIONS) && !defined(BOOST_ASIO_NO_IOSTREAM)"
+reason = '''
+Streambuf random-access read_at/write_at operations require both extensions
+and iostreams.
+'''
+names  = [
+    "boost::asio::detail::read_at_streambuf_op",
+    "boost::asio::detail::write_at_streambuf_op",
+]
+
+[[asio.guard]]
+if     = "!defined(BOOST_ASIO_NO_EXTENSIONS) && !defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)"
+reason = '''
+Dynamic-buffer-v1 regex/match read_until ops require both extensions and
+dynamic buffer v1.
+'''
+names  = [
+    "boost::asio::detail::read_until_expr_op_v1",
+    "boost::asio::detail::read_until_match_op_v1",
+]
+
+[[asio.guard]]
+if     = "!defined(BOOST_ASIO_NO_EXTENSIONS)"
+reason = '''
+Regex/match read_until extensions are hidden when BOOST_ASIO_NO_EXTENSIONS is
+defined.
+'''
+names  = [
+    "boost::asio::detail::read_until_expr_op_v2",
+    "boost::asio::detail::read_until_match_op_v2",
+    "boost::asio::detail::regex_match_flags",
+]
+
+[[asio.guard]]
+if     = "!defined(BOOST_ASIO_NO_TS_EXECUTORS)"
+reason = '''
+Networking TS polymorphic executor types are hidden when
+BOOST_ASIO_NO_TS_EXECUTORS is defined.
+'''
+names  = [
+    "boost::asio::bad_executor",
+]
+
+[[asio.guard]]
+if     = "!defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)"
+reason = '''
+Dynamic buffer v1 traits and initiating ops are hidden when
+BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is defined.
+'''
+names  = [
+    "boost::asio::is_dynamic_buffer_v1",
+    "boost::asio::detail::initiate_async_read_dynbuf_v1",
+    "boost::asio::detail::initiate_async_read_until_delim_string_v1",
+    "boost::asio::detail::initiate_async_read_until_delim_v1",
+    "boost::asio::detail::initiate_async_read_until_expr_v1",
+    "boost::asio::detail::initiate_async_read_until_match_v1",
+    "boost::asio::detail::initiate_async_write_dynbuf_v1",
+    "boost::asio::detail::read_dynbuf_v1_op",
+    "boost::asio::detail::read_until_delim_op_v1",
+    "boost::asio::detail::read_until_delim_string_op_v1",
+    "boost::asio::detail::write_dynbuf_v1_op",
+]
+
+[[asio.guard]]
+if     = "!defined(BOOST_ASIO_NO_IOSTREAM)"
+reason = '''
+Asio streambuf, socket iostream helpers, and ip::operator<< are hidden when
+BOOST_ASIO_NO_IOSTREAM is defined.
+'''
+names  = [
+    "boost::asio::basic_streambuf",
+    "boost::asio::basic_streambuf_ref",
+    "boost::asio::streambuf",
+    "boost::asio::detail::initiate_async_read_at_streambuf",
+    "boost::asio::detail::initiate_async_write_at_streambuf",
+    "boost::asio::detail::socket_iostream_base",
+    "boost::asio::detail::socket_streambuf_buffers",
+    "boost::asio::detail::socket_streambuf_io_context",
+    "boost::asio::ip::operator<<",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_CO_AWAIT)"
+reason = '''
+C++20 coroutine support (awaitable, co_spawn, co_composed, experimental
+coro/awaitable_operators) is declared only when
+BOOST_ASIO_HAS_CO_AWAIT is enabled.
+'''
+names  = [
+    "boost::asio::awaitable",
+    "boost::asio::co_composed",
+    "boost::asio::co_spawn",
+    "boost::asio::use_awaitable",
+    "boost::asio::use_awaitable_t",
+    "boost::asio::detail::awaitable_as_function",
+    "boost::asio::detail::awaitable_async_op",
+    "boost::asio::detail::awaitable_async_op_handler",
+    "boost::asio::detail::awaitable_frame",
+    "boost::asio::detail::awaitable_frame_base",
+    "boost::asio::detail::awaitable_handler",
+    "boost::asio::detail::awaitable_handler_base",
+    "boost::asio::detail::awaitable_launch_context",
+    "boost::asio::detail::awaitable_signature",
+    "boost::asio::detail::awaitable_thread",
+    "boost::asio::detail::awaitable_thread_entry_point",
+    "boost::asio::detail::awaitable_thread_is_launching",
+    "boost::asio::detail::co_composed_completion",
+    "boost::asio::detail::co_composed_handler",
+    "boost::asio::detail::co_composed_handler_base",
+    "boost::asio::detail::co_composed_handler_cancellation",
+    "boost::asio::detail::co_composed_on_suspend",
+    "boost::asio::detail::co_composed_promise",
+    "boost::asio::detail::co_composed_promise_return",
+    "boost::asio::detail::co_composed_promise_return_overload",
+    "boost::asio::detail::co_composed_returns",
+    "boost::asio::detail::co_composed_state",
+    "boost::asio::detail::co_composed_state_cancellation",
+    "boost::asio::detail::co_composed_state_default_cancellation_on_suspend",
+    "boost::asio::detail::co_composed_state_default_cancellation_on_suspend_impl",
+    "boost::asio::detail::co_composed_state_return",
+    "boost::asio::detail::co_composed_state_return_overload",
+    "boost::asio::detail::co_spawn_cancellation_handler",
+    "boost::asio::detail::co_spawn_dispatch",
+    "boost::asio::detail::co_spawn_entry_point",
+    "boost::asio::detail::co_spawn_post",
+    "boost::asio::detail::co_spawn_state",
+    "boost::asio::detail::co_spawn_work_guard",
+    "boost::asio::detail::initiate_co_composed",
+    "boost::asio::detail::initiate_co_spawn",
+    "boost::asio::detail::make_initiate_co_composed",
+    "std::coroutine_handle",
+    "std::suspend_always",
+    "std::suspend_never",
+    "std::coroutine_traits",
+    "std::noop_coroutine",
+    "boost::asio::experimental::co_composed",
+    "boost::asio::experimental::co_spawn",
+    "boost::asio::experimental::coro",
+    "boost::asio::experimental::coro_traits",
+    "boost::asio::experimental::generator",
+    "boost::asio::experimental::task",
+    "boost::asio::experimental::use_coro",
+    "boost::asio::experimental::use_coro_t",
+    "awaitable_operators",
+    "boost::asio::experimental::detail::allocate_coroutine",
+    "boost::asio::experimental::detail::convertible_to",
+    "boost::asio::experimental::detail::coro_awaited_from",
+    "boost::asio::experimental::detail::coro_cancellation_source",
+    "boost::asio::experimental::detail::coro_completion_handler",
+    "boost::asio::experimental::detail::coro_completion_handler_type",
+    "boost::asio::experimental::detail::coro_completion_handler_type_t",
+    "boost::asio::experimental::detail::coro_error",
+    "boost::asio::experimental::detail::coro_handler",
+    "boost::asio::experimental::detail::coro_handler_t",
+    "boost::asio::experimental::detail::coro_interpret_result",
+    "boost::asio::experimental::detail::coro_promise",
+    "boost::asio::experimental::detail::coro_promise_allocator",
+    "boost::asio::experimental::detail::coro_promise_error",
+    "boost::asio::experimental::detail::coro_promise_exchange",
+    "boost::asio::experimental::detail::coro_result",
+    "boost::asio::experimental::detail::coro_result_t",
+    "boost::asio::experimental::detail::coro_spawn_op",
+    "boost::asio::experimental::detail::coro_with_arg",
+    "boost::asio::experimental::detail::deallocate_coroutine",
+    "boost::asio::experimental::detail::decays_to_executor",
+    "boost::asio::experimental::detail::dispatch_coroutine",
+    "boost::asio::experimental::detail::execution_context",
+    "boost::asio::experimental::detail::get_variadic",
+    "boost::asio::experimental::detail::is_noexcept",
+    "boost::asio::experimental::detail::is_noexcept_v",
+    "boost::asio::experimental::detail::partial_coro",
+    "boost::asio::experimental::detail::partial_promise",
+    "boost::asio::experimental::detail::partial_promise_base",
+    "boost::asio::experimental::detail::post_coroutine",
+    "boost::asio::experimental::detail::variadic_first",
+    "boost::asio::experimental::detail::yield_input",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER) && !defined(BOOST_ASIO_NO_EXCEPTIONS)"
+reason = '''
+spawned_thread_rethrow requires both Boost.Context fiber spawn support and
+C++ exceptions.
+'''
+names  = [
+    "boost::asio::detail::spawned_thread_rethrow",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER)"
+reason = '''
+Stackful coroutine spawn() and its Boost.Context fiber helpers are declared
+only when BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER is enabled.
+'''
+names  = [
+    "boost::asio::basic_yield_context",
+    "boost::asio::spawn",
+    "boost::asio::yield_context",
+    "boost::asio::detail::default_spawned_thread_type",
+    "boost::asio::detail::initiate_spawn",
+    "boost::asio::detail::spawn_cancellation_handler",
+    "boost::asio::detail::spawn_cancellation_signal_emitter",
+    "boost::asio::detail::spawn_entry_point",
+    "boost::asio::detail::spawn_handler",
+    "boost::asio::detail::spawn_handler_base",
+    "boost::asio::detail::spawn_signature",
+    "boost::asio::detail::spawned_fiber_thread",
+    "boost::asio::detail::spawned_thread_base",
+    "boost::asio::detail::spawned_thread_destroyer",
+    "boost::asio::detail::spawned_thread_resumer",
+    "boost::context::basic_fixedsize_stack",
+    "boost::context::default_stack",
+    "boost::context::exec_ontop_arg_t",
+    "boost::context::fiber",
+    "boost::context::fiber_context",
+    "boost::context::fixedsize_stack",
+    "boost::context::preallocated",
+    "boost::context::stack_context",
+    "boost::context::stack_traits",
+    "boost::context::swap",
+    "boost::context::detail::create_fiber1",
+    "boost::context::detail::create_fiber2",
+    "boost::context::detail::disable_overload",
+    "boost::context::detail::fcontext_t",
+    "boost::context::detail::fiber_entry",
+    "boost::context::detail::fiber_exit",
+    "boost::context::detail::fiber_ontop",
+    "boost::context::detail::fiber_record",
+    "boost::context::detail::fiber_unwind",
+    "boost::context::detail::forced_unwind",
+    "boost::context::detail::head",
+    "boost::context::detail::head_impl",
+    "boost::context::detail::index_sequence",
+    "boost::context::detail::index_sequence_for",
+    "boost::context::detail::jump_fcontext",
+    "boost::context::detail::make_fcontext",
+    "boost::context::detail::make_index_sequence",
+    "boost::context::detail::ontop_fcontext",
+    "boost::context::detail::tail",
+    "boost::context::detail::tail_impl",
+    "boost::context::detail::transfer_t",
+    "boost::context::detail::tuple_head",
+    "boost::context::detail::tuple_tail",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_IOCP) && defined(BOOST_ASIO_HAS_FILE)"
+reason = '''
+win_iocp_file_service requires both IOCP and Windows file support (not
+disabled via BOOST_ASIO_DISABLE_IOCP, BOOST_ASIO_DISABLE_FILE, or
+BOOST_ASIO_DISABLE_WINDOWS_RANDOM_ACCESS_HANDLE).
+'''
+names  = [
+    "win_iocp_file_service",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_IOCP) && defined(BOOST_ASIO_HAS_SERIAL_PORT)"
+reason = '''
+win_iocp_serial_port_service requires both IOCP and serial port support.
+'''
+names  = [
+    "win_iocp_serial_port_service",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_IOCP) && defined(BOOST_ASIO_HAS_WINDOWS_OVERLAPPED_PTR)"
+reason = '''
+win_iocp_overlapped_op requires both IOCP and Windows overlapped_ptr support.
+'''
+names  = [
+    "win_iocp_overlapped_op",
+]
+
+[[asio.guard]]
+if     = "!defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT)"
+reason = '''
+The default io_uring backend selects null_reactor, which does not include
+select_interrupter.
+'''
+names  = [
+    "boost::asio::detail::select_interrupter",
+]
+
+[[asio.guard]]
+if     = "!defined(BOOST_ASIO_HAS_IO_URING_AS_DEFAULT) || defined(BOOST_ASIO_HEADER_ONLY)"
+reason = '''
+With io_uring as the default reactor, only the header-only implementation
+includes reactor_op via detail/impl/io_uring_service.ipp.
+'''
+names  = [
+    "boost::asio::detail::reactor_op",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_IOCP) && defined(BOOST_ASIO_HEADER_ONLY)"
+reason = '''
+null_reactor is pulled into the GMF via IOCP implementation headers only in
+header-only mode.
+'''
+names  = [
+    "null_reactor",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_IOCP)"
+reason = '''
+Asio's Windows IOCP backend; absent on POSIX and when BOOST_ASIO_DISABLE_IOCP
+is defined on Windows.
 '''
 names  = [  # any :: segment
-    "apc_function",
-    "calculate_hash_value",
-    "random_access_handle",
-    "stream_handle",
-    "fd_set_adapter",
-    "hash_map",
-    "null_reactor",
-    "select_reactor",
-    "null_signal_blocker",
-    "socket_select_interrupter",
-    "reactor_op_queue",
-    "win_event",
-    "win_fd_set_adapter",
-    "win_global",
-    "win_global_impl",
-    "win_iocp_file_service",
     "win_iocp_handle_read_op",
     "win_iocp_handle_service",
     "win_iocp_handle_write_op",
@@ -1174,7 +1643,6 @@ names  = [  # any :: segment
     "win_iocp_null_buffers_op",
     "win_iocp_operation",
     "win_iocp_overlapped_ptr",
-    "win_iocp_serial_port_service",
     "win_iocp_socket_accept_op",
     "win_iocp_socket_connect_op",
     "win_iocp_socket_connect_op_base",
@@ -1187,13 +1655,79 @@ names  = [  # any :: segment
     "win_iocp_socket_service_base",
     "win_iocp_thread_info",
     "win_iocp_wait_op",
-    "win_iocp_overlapped_op",
+    "complete_iocp_accept",
+    "complete_iocp_connect",
+    "complete_iocp_recv",
+    "complete_iocp_recvfrom",
+    "complete_iocp_recvmsg",
+    "complete_iocp_send",
+]
+
+[[asio.guard]]
+if     = "defined(BOOST_ASIO_HAS_WINDOWS_OBJECT_HANDLE)"
+reason = '''
+win_object_handle_service requires Windows object handle support (not disabled
+via BOOST_ASIO_DISABLE_WINDOWS_OBJECT_HANDLE).
+'''
+names  = [
     "win_object_handle_service",
+]
+
+[[asio.guard]]
+if     = "defined(_WIN32) && defined(BOOST_ASIO_HAS_THREADS) && defined(BOOST_ASIO_HAS_WINDOWS_SRWLOCK)"
+reason = '''
+detail/mutex.hpp selects win_mutex only on Windows with threads and SRWLock
+enabled (disabled by BOOST_ASIO_DISABLE_THREADS or
+BOOST_ASIO_DISABLE_WINDOWS_SRWLOCK).
+'''
+names  = [
     "win_mutex",
+]
+
+[[asio.guard]]
+if     = "defined(_WIN32) && defined(BOOST_ASIO_HAS_THREADS)"
+reason = '''
+Windows thread/synchronization primitives are declared only on Windows when
+threads are enabled (not disabled via BOOST_ASIO_DISABLE_THREADS).
+'''
+names  = [
+    "apc_function",
+    "win_event",
+    "win_global",
+    "win_global_impl",
     "win_static_mutex",
     "win_thread",
     "win_thread_base",
     "win_thread_function",
+]
+
+[[asio.guard]]
+if     = "defined(_WIN32) && defined(BOOST_ASIO_HEADER_ONLY)"
+reason = '''
+Windows-only implementation helpers pulled in only via .ipp headers in
+header-only mode.
+'''
+names  = [  # any :: segment
+    "null_signal_blocker",
+    "msghdr",
+]
+
+[[asio.guard]]
+if     = "defined(_WIN32)"
+reason = '''
+Asio's Windows backend (winsock, select reactor, Windows handles);
+POSIX builds the epoll/kqueue backends instead.
+'''
+names  = [  # any :: segment
+    "calculate_hash_value",
+    "random_access_handle",
+    "stream_handle",
+    "fd_set_adapter",
+    "hash_map",
+    "select_reactor",
+    "socket_select_interrupter",
+    "reactor_op_queue",
+    "win_fd_set_adapter",
     "winsock_init",
     "winsock_init_base",
     "basic_object_handle",
@@ -1203,13 +1737,6 @@ names  = [  # any :: segment
     "object_handle",
     "overlapped_handle",
     "overlapped_ptr",
-    "complete_iocp_accept",
-    "complete_iocp_connect",
-    "complete_iocp_recv",
-    "complete_iocp_recvfrom",
-    "complete_iocp_recvmsg",
-    "complete_iocp_send",
-    "msghdr",
 ]
 
 # --------------------------------------------------------------------------
@@ -1251,6 +1778,37 @@ names  = [
 
 # --------------------------------------------------------------------------
 # beast
+
+[[beast.inline-namespace-macro]]
+namespace = "boost::asio"
+begin     = "BOOST_ASIO_INLINE_NAMESPACE_BEGIN"
+end       = "BOOST_ASIO_INLINE_NAMESPACE_END"
+reason    = """
+beast.inc re-exports boost::asio::ssl::stream; enter the same Asio inline
+version namespace macro so MSVC does not declare a conflicting sibling
+boost::asio::ssl namespace under BOOST_ASIO_ENABLE_VERSION_NAMESPACE.
+"""
+
+[[beast.guard]]
+if     = "!defined(BOOST_ASIO_VERSION_NAMESPACE)"
+reason = '''
+Beast forward-declares stream in unversioned asio::ssl. With versioning,
+use the canonical stream already exported by the Asio module instead.
+'''
+names  = [
+    "boost::asio::ssl::stream",
+]
+
+[[beast.guard]]
+if     = "!defined(BOOST_ASIO_NO_DYNAMIC_BUFFER_V1)"
+reason = '''
+boost/beast/core/buffer_ref.hpp declares buffer_ref and ref only when
+BOOST_ASIO_NO_DYNAMIC_BUFFER_V1 is not defined.
+'''
+names  = [
+    "boost::beast::buffer_ref",
+    "boost::beast::ref",
+]
 
 [[beast.guard]]
 if     = "defined(_WIN32)"
@@ -2168,6 +2726,28 @@ names  = [
 ]
 
 # --------------------------------------------------------------------------
+# mqtt5
+
+[[mqtt5.inline-namespace-macro]]
+namespace = "boost::asio"
+begin     = "BOOST_ASIO_INLINE_NAMESPACE_BEGIN"
+end       = "BOOST_ASIO_INLINE_NAMESPACE_END"
+reason    = """
+Keep the generated ssl namespace inside Asio's optional inline namespace,
+as in the Asio and Beast modules.
+"""
+
+[[mqtt5.guard]]
+if     = "!defined(BOOST_ASIO_VERSION_NAMESPACE)"
+reason = '''
+MQTT5 forward-declares stream in unversioned asio::ssl. With versioning,
+use the canonical stream already exported by the Asio module instead.
+'''
+names  = [
+    "boost::asio::ssl::stream",
+]
+
+# --------------------------------------------------------------------------
 # numeric (compatibility aggregate facade + split sub-libraries)
 
 [numeric.deps]
@@ -2282,6 +2862,12 @@ names  = [
 
 # --------------------------------------------------------------------------
 # process
+
+[[process.inline-namespace-macro]]
+namespace = "boost::asio"
+begin     = "BOOST_ASIO_INLINE_NAMESPACE_BEGIN"
+end       = "BOOST_ASIO_INLINE_NAMESPACE_END"
+reason    = "Reopen Asio's version namespace for Process v1 declarations and Windows handles."
 
 [[process.guard]]
 if     = "defined(_WIN32)"

@@ -1,0 +1,56 @@
+diff --git a/upstream/boost/boost/process/v1/detail/posix/asio_fwd.hpp b/upstream/boost/boost/process/v1/detail/posix/asio_fwd.hpp
+index 48c22de4..c3654a56 100644
+--- a/upstream/boost/boost/process/v1/detail/posix/asio_fwd.hpp
++++ b/upstream/boost/boost/process/v1/detail/posix/asio_fwd.hpp
+@@ -10,6 +10,7 @@
+ #include <boost/asio/ts/netfwd.hpp>
+
+ namespace boost { namespace asio {
++BOOST_ASIO_INLINE_NAMESPACE_BEGIN
+
+ class mutable_buffer;
+ class mutable_buffers_1;
+@@ -36,6 +37,7 @@ class basic_stream_descriptor;
+ typedef basic_stream_descriptor<any_io_executor> stream_descriptor;
+
+ } //posix
++BOOST_ASIO_INLINE_NAMESPACE_END
+ } //asio
+
+ namespace process { BOOST_PROCESS_V1_INLINE namespace v1 { namespace detail { namespace posix {
+diff --git a/upstream/boost/boost/process/v1/detail/traits/async.hpp b/upstream/boost/boost/process/v1/detail/traits/async.hpp
+index 1e02e388..5a0ebcf2 100644
+--- a/upstream/boost/boost/process/v1/detail/traits/async.hpp
++++ b/upstream/boost/boost/process/v1/detail/traits/async.hpp
+@@ -10,10 +10,7 @@
+ #include <boost/process/v1/detail/config.hpp>
+ #include <boost/process/v1/detail/traits/decl.hpp>
+
+-namespace boost { namespace asio {
+-
+-class io_context;
+-}}
++#include <boost/asio/ts/netfwd.hpp>
+
+ namespace boost { namespace process { BOOST_PROCESS_V1_INLINE namespace v1 { namespace detail {
+
+diff --git a/upstream/boost/boost/process/v1/detail/windows/asio_fwd.hpp b/upstream/boost/boost/process/v1/detail/windows/asio_fwd.hpp
+index 8a3e6d5a..b4017e36 100644
+--- a/upstream/boost/boost/process/v1/detail/windows/asio_fwd.hpp
++++ b/upstream/boost/boost/process/v1/detail/windows/asio_fwd.hpp
+@@ -11,6 +11,7 @@
+ #include <memory>
+
+ namespace boost { namespace asio {
++BOOST_ASIO_INLINE_NAMESPACE_BEGIN
+
+ class mutable_buffer;
+ class mutable_buffers_1;
+@@ -36,6 +37,7 @@ class basic_object_handle;
+ typedef basic_object_handle<any_io_executor> object_handle;
+
+ } //windows
++BOOST_ASIO_INLINE_NAMESPACE_END
+ } //asio
+
+ namespace process { BOOST_PROCESS_V1_INLINE namespace v1 { namespace detail { namespace windows {

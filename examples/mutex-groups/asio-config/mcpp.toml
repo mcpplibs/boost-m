@@ -1,0 +1,8 @@
+[package]
+name        = "boost-mutex-asio-config"
+version     = "0.1.0"
+description = "Consumer: Boost.Asio assignable [defines.*] configuration (NO_DEPRECATED, concurrency hint, allocator cache, version namespace)"
+license     = "Apache-2.0"
+
+[dependencies]
+mcpplibs.mwrap.boost = { path = "../../..", features = ["asio"], defines = { BOOST_ASIO_NO_DEPRECATED = 1, BOOST_ASIO_CONCURRENCY_HINT_1 = "BOOST_ASIO_CONCURRENCY_HINT_UNSAFE", BOOST_ASIO_STRAND_IMPLEMENTATIONS = 67, BOOST_ASIO_RECYCLING_ALLOCATOR_CACHE_SIZE = 4, BOOST_ASIO_HASH_MAP_BUCKETS = "3,13,23,53", BOOST_ASIO_DISABLE_ERROR_LOCATION = 1, BOOST_ASIO_ENABLE_VERSION_NAMESPACE = 1 } }

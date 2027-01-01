@@ -17,7 +17,9 @@
 
 #include <boost/asio/detail/config.hpp>
 
-#if defined(BOOST_ASIO_HAS_POSIX_STREAM_DESCRIPTOR) \
+#if (!defined(BOOST_ASIO_WINDOWS) \
+  && !defined(BOOST_ASIO_WINDOWS_RUNTIME) \
+  && !defined(BOOST_ASIO_CYGWIN_W32_SOCKETS)) \
   || defined(GENERATING_DOCUMENTATION)
 
 #include <boost/asio/detail/io_control.hpp>
@@ -88,7 +90,6 @@ BOOST_ASIO_INLINE_NAMESPACE_END
 
 #include <boost/asio/detail/pop_options.hpp>
 
-#endif // defined(BOOST_ASIO_HAS_POSIX_STREAM_DESCRIPTOR)
-       //   || defined(GENERATING_DOCUMENTATION)
+#endif // POSIX descriptor services or GENERATING_DOCUMENTATION
 
 #endif // BOOST_ASIO_POSIX_DESCRIPTOR_BASE_HPP

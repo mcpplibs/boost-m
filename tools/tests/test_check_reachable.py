@@ -64,6 +64,12 @@ class ExportedNamesTests(unittest.TestCase):
             "export namespace boost::asio {\n"
             "  using boost::asio::any;\n"
             "}\n"
+            "export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN\n"
+            "  using boost::asio::io_context;\n"
+            "BOOST_ASIO_INLINE_NAMESPACE_END }}\n"
+            "export namespace boost { namespace asio { BOOST_ASIO_INLINE_NAMESPACE_BEGIN namespace ip {\n"
+            "  using boost::asio::ip::tcp;\n"
+            "} BOOST_ASIO_INLINE_NAMESPACE_END }}\n"
             "using boost::outside;"
         )
         self.assertEqual(
@@ -79,6 +85,8 @@ class ExportedNamesTests(unittest.TestCase):
                 "boost::dll::errc",
                 "boost_container_new_t",
                 "boost::asio::any",
+                "boost::asio::io_context",
+                "boost::asio::ip::tcp",
             },
         )
 

@@ -37,7 +37,7 @@
 # The examples, the template smoke test and the release-page check run in the
 # `examples` job in parallel with `test` (gated only on `coverage`).
 #
-# mcpp comes from the repository's own pin: xlings installs `mcpp 2026.12.18.1`
+# mcpp comes from the repository's own pin: xlings installs `mcpp 2026.12.24.1`
 # (only that entry of `xlings.toml`; its `llvm` pin is the generator's), and
 # the job asserts that CI's MCPP_VERSION and the manifest pin are the same
 # build. Toolchains install fresh in seconds; actions/cache retains only
@@ -64,7 +64,7 @@ env:
   XLINGS_VERSION: "2026.12.20.2"
   XLINGS_NON_INTERACTIVE: '1'
   # Must match [dependencies].mcpp in xlings.toml — checked on every leg.
-  MCPP_VERSION: "2026.12.18.1"
+  MCPP_VERSION: "2026.12.24.1"
   # Pinned MSVC toolset and Windows SDK on windows-latest (setup-msvc-dev).
   MSVC_TOOLSET: "14.52"
   WINDOWS_SDK: "10.0.26100.0"
@@ -157,7 +157,8 @@ jobs:
           pinned=$(python -c 'import tomllib; print(tomllib.load(open("xlings.toml", "rb"))["dependencies"]["mcpp"])')
           test "$pinned" = "$MCPP_VERSION"
           mcpp --version | grep -F "$MCPP_VERSION"
-          echo "MCPP_VENDORED_XLINGS=$XLINGS_EXECUTABLE" >> "$GITHUB_ENV"
+          echo "MCPP_XLINGS_PROVIDER=xlings" >> "$GITHUB_ENV"
+          echo "MCPP_XLINGS_HOME=$(dirname "$(dirname "$XLINGS_EXECUTABLE")")" >> "$GITHUB_ENV"
 
       # setup-xlings updates the xlings index; mcpp has its own cached
       # package index. Refresh it so newer package versions (such as
@@ -454,7 +455,8 @@ jobs:
           pinned=$(python -c 'import tomllib; print(tomllib.load(open("xlings.toml", "rb"))["dependencies"]["mcpp"])')
           test "$pinned" = "$MCPP_VERSION"
           mcpp --version | grep -F "$MCPP_VERSION"
-          echo "MCPP_VENDORED_XLINGS=$XLINGS_EXECUTABLE" >> "$GITHUB_ENV"
+          echo "MCPP_XLINGS_PROVIDER=xlings" >> "$GITHUB_ENV"
+          echo "MCPP_XLINGS_HOME=$(dirname "$(dirname "$XLINGS_EXECUTABLE")")" >> "$GITHUB_ENV"
 
       # setup-xlings updates the xlings index; mcpp has its own cached
       # package index. Refresh it so same-version recipe updates (such as
@@ -496,7 +498,14 @@ jobs:
         shell: bash
         run: |
           PY="$(command -v python3 || command -v python)"
-          "$PY" tools/ci/test_mutex_groups.py --toolchain "${{ matrix.toolchain }}" --case asio-default --case asio-openssl --case regex-default
+          cases=(--case asio-default --case asio-config --case asio-separate --case asio-openssl --case regex-default)
+          cases+=(--case asio-callbacks --case cobalt-asio-separate --case process-asio-custom-version)
+          cases+=(--case beast-asio-version --case beast-asio-custom-version)
+          cases+=(--case mqtt5-asio-version --case mqtt5-asio-custom-version)
+          if [ "$RUNNER_OS" = Linux ]; then
+            cases+=(--case asio-io-uring-default --case asio-io-uring-default-separate)
+          fi
+          "$PY" tools/ci/test_mutex_groups.py --toolchain "${{ matrix.toolchain }}" "${cases[@]}"
 
       - name: Test Asio and Regex feature mutex groups
         if: matrix.name == 'linux-gcc' && matrix.arch == 'x86_64'

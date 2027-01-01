@@ -32,6 +32,7 @@
 #include <coroutine>
 #include <optional>
 #include <algorithm>
+#include <vector>
 
 
 namespace boost::cobalt::detail

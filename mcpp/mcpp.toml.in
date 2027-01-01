@@ -16,7 +16,7 @@
 # constants and <mwrap/boost/macros.hpp> is the include entry for the rest.
 #
 # tools/gen_features.py assembles ./mcpp.toml from mcpp/mcpp.toml.in,
-# mcpp/generated/*.toml and mcpp/features/*.toml. CI verifies it with --check.
+# mcpp/generated/*.toml, mcpp/features/*.toml and mcpp/defines/*.toml. CI verifies it with --check.
 # `mcpp build` compiles only the sources of the active features;
 # `mcpp test` also compiles the base list.
 #
@@ -27,7 +27,7 @@
 namespace   = "mcpplibs.mwrap"
 name        = "boost"
 version     = "1.92.0.1"
-mcpp        = ">=2026.12.18.1"
+mcpp        = ">=2026.12.20.1"
 description = "Boost 1.92.0 C++23 named module wrapper — import mcpplibs.mwrap.boost.optional; API spelling unchanged"
 license     = "Apache-2.0"
 authors     = ["mcpp-community"]
@@ -82,8 +82,7 @@ cxxflags = ["-Wno-invalid-specialization"]
 # Boost headers that test __cplusplus (e.g. hana/traits.hpp) to take C++98
 # branches and reference traits removed in C++20 (such as std::is_literal_type).
 # Heavy template test TUs (geometry, math) exceed COFF's 65535-section limit
-# without /bigobj. link.exe takes foo.lib rather than -lfoo (it ignores -lfoo
-# from [target.windows.build] with LNK4044).
+# without /bigobj.
 # Without DOCTEST_CONFIG_IMPLEMENT, doctest 2.4.12 forward-declares
 # std::char_traits<char>, std::basic_istream, and std::basic_string in
 # namespace std; native MSVC 14.52 fails to merge those with `import std;`
@@ -93,7 +92,6 @@ cxxflags = ["-Wno-invalid-specialization"]
 [target.'cfg(compiler = "msvc")'.build]
 defines  = ["DOCTEST_CONFIG_USE_STD_HEADERS"]
 cxxflags = ["/Zc:__cplusplus", "/bigobj"]
-ldflags  = ["ws2_32.lib", "ntdll.lib", "shell32.lib", "advapi32.lib", "secur32.lib", "user32.lib", "synchronization.lib"]
 
 # Per-OS TU exclusion: the feature sources glob both platform directories and
 # the target table removes the other one (same symbol names in log's
@@ -104,11 +102,12 @@ sources = [
     "!upstream/boost/libs/thread/src/pthread/**",
     "!upstream/boost/libs/log/src/posix/**",
 ]
-# System libraries the Windows TUs need, mirroring upstream's WIN32 link set
-# (cobalt/process sockets and process info, log's object_name, atomic's
-# WaitOnAddress). clang++ on Windows takes -lfoo; native MSVC also passes
-# *.lib in [target.'cfg(compiler = "msvc")'.build].
-ldflags = ["-lws2_32", "-lntdll", "-lshell32", "-ladvapi32", "-lsecur32", "-luser32", "-lsynchronization"]
+
+# Propagate Windows system libraries to consumers in the linker's own syntax
+# (foo.lib for MSVC, -lfoo for GNU). Process needs ntdll and shell32 even
+# when the consumer only imports the module.
+[target.windows.runtime]
+libraries = ["ws2_32", "ntdll", "shell32", "advapi32", "secur32", "user32", "synchronization"]
 
 [target.unix.build]
 sources = [
@@ -198,3 +197,5 @@ members = [
 ##@include "mcpp/generated/features.toml"
 
 ##@include "mcpp/features/*.toml"
+
+##@include "mcpp/defines/*.toml"
