@@ -14,6 +14,74 @@ archived pre-mwrap history of `ZheFeng7110.boost`, see
 
 ## [Unreleased]
 
+## [1.92.0.2] - 2027-01-01
+
+### Added
+
+- Assignable Boost.Asio compile-time configuration macros (`[defines.*]`) in
+  `mcpp/defines/asio.toml` (69 macros: 9 value-configured macros and 60
+  boolean/presence switches with `default = false` and `min = 1, max = 1`
+  validation so default builds emit no extra `-D` flags), assembled into
+  `mcpp.toml` via `##@include "mcpp/defines/*.toml"` with manifest validation
+  in `tools/gen_features.py` (identifier, type, range, define-owner uniqueness,
+  and `[target.*.feature-deps.*]` checks) (#32).
+- Gated feature mutex groups for Boost.Asio `io_uring` and compilation mode in
+  `mcpp/features/asio.toml` (#32):
+  - `asio.io-uring` (optional, off by default): `backend-asio-io-uring`
+    (`BOOST_ASIO_HAS_IO_URING`) and `backend-asio-io-uring-default`
+    (`BOOST_ASIO_HAS_IO_URING_AS_DEFAULT`), pulling `compat.liburing` 2.15 on
+    Linux and explicitly rejected on non-Linux hosts by `build.mcpp`.
+  - `asio.compilation`: `backend-asio-header-only` (default) and
+    `backend-asio-separate-compilation` (`BOOST_ASIO_SEPARATE_COMPILATION`,
+    compiling `port/asio_src.cpp`).
+- Declarative `[[<lib>.inline-namespace-macro]]` export-generation policy in
+  `tools/gen_exports.py` (with `_CLOSE_BLOCK` support in
+  `tools/ci/check_reachable.py`) so `asio`, `beast`, and `mqtt5` exports enter
+  `BOOST_ASIO_INLINE_NAMESPACE_BEGIN/END` cleanly when Asio inline version
+  namespaces are enabled (#32).
+- Expanded consumer verification examples under
+  [examples/mutex-groups](examples/mutex-groups) covering Asio `[defines.*]`,
+  separate compilation, `io_uring` / default `io_uring`, callback parallel
+  groups without `co_await`, `cobalt` separate compilation, and automatic /
+  custom Asio version namespaces across `beast`, `mqtt5`, and `process`, wired
+  into `tools/ci/test_mutex_groups.py`, along with updated usage documentation
+  in [docs/usage.md](docs/usage.md) (#32).
+
+### Changed
+
+- Raised the minimum `mcpp` requirement to `>=2026.12.20.1` and upgraded the
+  pinned `mcpp` version in `xlings.toml` and CI workflows from `2026.12.18.1`
+  to `2026.12.24.1` (#32).
+- Propagated Windows system libraries (`ws2_32`, `ntdll`, `shell32`,
+  `advapi32`, `secur32`, `user32`, `synchronization`) via
+  `[target.windows.runtime].libraries` instead of per-compiler `ldflags` so
+  `mcpp` renders linker-native flags (`*.lib` for MSVC, `-l*` for GNU) for
+  downstream consumers (#32).
+- Replaced deprecated `MCPP_VENDORED_XLINGS` with `MCPP_XLINGS_PROVIDER` /
+  `MCPP_XLINGS_HOME` in CI workflows and updated `tools/ci/test_template.py`
+  for `mcpp 2026.12.24.1`'s `$MCPP_HOME/xpkgs` layout (#32).
+- Updated `examples/git-dep` to consume `mwrap-1.92.0.2`, and refreshed
+  [README.md](README.md), [docs/usage.md](docs/usage.md), and
+  [docs/architecture.md](docs/architecture.md) for `1.92.0.2`.
+
+### Fixed
+
+- Added conditional export and facade guards across `asio`, `beast`, `cobalt`,
+  `mqtt5`, and `process` so optional Asio `[defines.*]`, `io_uring`-as-default,
+  separate compilation, and inline version namespaces build cleanly across GCC,
+  Clang, and native MSVC (including reusing Asio's versioned `ssl::stream`
+  export in `beast`/`mqtt5`, keeping `reactor_op` visible in header-only builds
+  and skipping `select_interrupter` under default `io_uring`, and preserving
+  callback parallel groups without `co_await`) (#32).
+- Fixed vendored upstream compatibility edge cases in `patches/asio.patch`,
+  `patches/beast.patch`, `patches/cobalt.patch`, and `patches/process.patch`:
+  `streambuf` guard under `BOOST_ASIO_NO_IOSTREAM`, `use_coro.hpp` under
+  `BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT`, POSIX `descriptor_base` guard and
+  `BOOST_ASIO_THREAD_KEYWORD` override preservation, `beast`
+  `immediate_executor` trait specializations inside Asio's inline version
+  namespace, `cobalt` header/fiber independence under separate compilation, and
+  `process` v1 Asio forward declarations under Asio version namespaces (#32).
+
 ## [1.92.0.1] - 2026-12-30
 
 ### Added
@@ -139,6 +207,7 @@ archived pre-mwrap history of `ZheFeng7110.boost`, see
   and LLVM, Linux arm64 GCC 16.1, macOS arm64 LLVM with Apple linker, Windows
   x86_64 clang-msvc).
 
-[Unreleased]: https://github.com/mcpplibs/boost-m/compare/mwrap-1.92.0.1...boost-1.92.0
+[Unreleased]: https://github.com/mcpplibs/boost-m/compare/mwrap-1.92.0.2...boost-1.92.0
+[1.92.0.2]: https://github.com/mcpplibs/boost-m/compare/mwrap-1.92.0.1...mwrap-1.92.0.2
 [1.92.0.1]: https://github.com/mcpplibs/boost-m/compare/mwrap-1.92.0...mwrap-1.92.0.1
 [1.92.0]: https://github.com/mcpplibs/boost-m/releases/tag/mwrap-1.92.0

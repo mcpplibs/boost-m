@@ -1,6 +1,6 @@
 # Usage and API
 
-> `mcpplibs.mwrap.boost@1.92.0.1` · English · [简体中文](usage.zh.md)
+> `mcpplibs.mwrap.boost@1.92.0.2` · English · [简体中文](usage.zh.md)
 > Design and generation: [architecture.md](architecture.md) · Changelog: [CHANGELOG.md](../CHANGELOG.md)
 
 Boost 1.92.0 is wrapped as C++23 named modules. Importing a module replaces the
@@ -14,15 +14,15 @@ namespace exists only for the macro mappings described below.
 ```toml
 # The libraries you import (their `implies` closure comes along)
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["optional", "json"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["optional", "json"] }
 
 # Everything with a module interface
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["all-modules"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["all-modules"] }
 
 # From the repository at the immutable release tag
 [dependencies]
-mcpplibs.mwrap.boost = { git = "https://github.com/mcpplibs/boost-m", tag = "mwrap-1.92.0.1", features = ["optional"] }
+mcpplibs.mwrap.boost = { git = "https://github.com/mcpplibs/boost-m", tag = "mwrap-1.92.0.2", features = ["optional"] }
 ```
 
 Starting with `1.92.0.1`, the package has no `default` feature set: list the
@@ -101,7 +101,7 @@ interface. Enable the feature and include the upstream headers:
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["log"] }
 ```
 
 ```cpp
@@ -205,7 +205,7 @@ requests during resolution, and `build.mcpp` restricts both members to x86_64.
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"], backend = "log-avx2" }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["log"], backend = "log-avx2" }
 ```
 
 ### 4.2 Asio and Regex backend selection
@@ -237,7 +237,7 @@ toolchain and embeds its Unicode data.
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["asio", "regex", "backend-asio-wolfssl", "backend-regex-icu"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["asio", "regex", "backend-asio-wolfssl", "backend-regex-icu"] }
 ```
 
 For a single backend, `backend = "asio-wolfssl"` or `backend = "regex-icu"`
@@ -299,7 +299,7 @@ default builds emit no extra `-D` flags):
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["asio"], defines = { BOOST_ASIO_NO_DEPRECATED = 1, BOOST_ASIO_CONCURRENCY_HINT_1 = "BOOST_ASIO_CONCURRENCY_HINT_UNSAFE" } }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["asio"], defines = { BOOST_ASIO_NO_DEPRECATED = 1, BOOST_ASIO_CONCURRENCY_HINT_1 = "BOOST_ASIO_CONCURRENCY_HINT_UNSAFE" } }
 ```
 
 Use `mcpp why defines` to inspect resolved values and their sources.
@@ -401,7 +401,7 @@ BMI. Configurations outside this set must use header-only consumption
 
 | Old | New |
 |---|---|
-| `[dependencies.ZheFeng7110] boost = "1.92.0.0.0.1"` | `[dependencies] mcpplibs.mwrap.boost = { version = "1.92.0.1", features = [...] }` |
+| `[dependencies.ZheFeng7110] boost = "1.92.0.0.0.1"` | `[dependencies] mcpplibs.mwrap.boost = { version = "1.92.0.2", features = [...] }` |
 | `import boost.optional;` | `import mcpplibs.mwrap.boost.optional;` |
 | `import boost;` | `import mcpplibs.mwrap.boost;` |
 | `features = ["type_traits"]` | `features = ["type-traits"]` |

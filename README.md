@@ -30,7 +30,7 @@ implementation — no second copy is linked.
 ## Getting started
 
 ```sh
-mcpp new boost-app --template mcpplibs.mwrap.boost@1.92.0.1
+mcpp new boost-app --template mcpplibs.mwrap.boost@1.92.0.2
 cd boost-app
 mcpp run
 ```
@@ -39,7 +39,7 @@ In an existing project:
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["optional"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["optional"] }
 ```
 
 ```cpp
@@ -64,11 +64,13 @@ grouping spelling (`type-traits` enables `mcpplibs.mwrap.boost.type_traits`).
 | `log`, `unit-test-framework` | Compiled libraries with no module: include the upstream headers |
 | `backend-log-avx2`, `backend-log-ssse3` | Build-time Boost.Log dump implementation (x86_64 only, mutually exclusive) |
 | `backend-asio-none`, `backend-asio-openssl`, `backend-asio-wolfssl` | Asio SSL/TLS backend (default: no SSL/TLS) |
+| `backend-asio-io-uring`, `backend-asio-io-uring-default` | Optional Linux Asio `io_uring` backend (`compat.liburing`, off by default) |
+| `backend-asio-header-only`, `backend-asio-separate-compilation` | Asio compilation mode (header-only by default, or separate compilation) |
 | `backend-regex-none`, `backend-regex-icu` | Regex Unicode backend (default no ICU, optional ICU) |
 
 List the libraries you import; each brings its `implies` closure. Library features are
-additive across dependency edges. Asio and Regex backend selection uses gated mutex groups
-in mcpp 2026.12.18.1+, described in [the usage guide](docs/usage.md#42-asio-and-regex-backend-selection).
+additive across dependency edges. Asio and Regex backend selection and Asio compile-time
+`[defines.*]` configuration require mcpp 2026.12.20.1+, described in [the usage guide](docs/usage.md#42-asio-and-regex-backend-selection).
 
 ## Tests and platforms
 

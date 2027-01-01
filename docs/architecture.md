@@ -1,6 +1,6 @@
 # Architecture
 
-> `mcpplibs.mwrap.boost@1.92.0.1` · English · [简体中文](architecture.zh.md)
+> `mcpplibs.mwrap.boost@1.92.0.2` · English · [简体中文](architecture.zh.md)
 > Consumer guide: [usage.md](usage.md) · Changelog: [CHANGELOG.md](../CHANGELOG.md)
 
 ## 1. What this repository is
@@ -20,12 +20,12 @@ new namespace, and does not link a second Boost implementation.
 ```text
 boost-m/
 ├── mcpp.toml                    generated root manifest (assembled from mcpp/ by tools/gen_features.py)
-├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/
+├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/ and defines/
 ├── build.mcpp                   root-closure partition generator
 ├── upstream/boost/              pinned official Boost tree (pruned) + SOURCE.md
 ├── upstream/boost-module/       retained pre-mwrap wrapper licence/README/history
 ├── patches/                     vendored adaptations of upstream/boost (apply_patches.py)
-├── port/                        wrapper TUs (system/thread/leaf extras)
+├── port/                        wrapper TUs (asio/system/thread/leaf extras)
 ├── port/include/mwrap/boost/    <mwrap/boost/macros.hpp> include entry
 ├── src/                         hand-maintained module facades, root module, macros module
 ├── generated/exports/           export lists (.inc) and edges (.deps) — generator output only
@@ -100,8 +100,9 @@ root stays read-only. The file is written only when its content changes, so an
 unchanged feature set does not rebuild the module.
 
 mcpp resolves the gated backend mutex groups and rejects conflicting requests.
-`build.mcpp` validates the x86_64 architecture requirement of the two Log dump
-backends before the module graph is scanned.
+`build.mcpp` validates platform constraints before the module graph is scanned:
+the x86_64 architecture requirement of the two Log dump backends and the Linux
+OS requirement of the two Asio `io_uring` backends.
 
 Known aggregate limits are reported, not hidden: under GCC (BMI ICE) and under
 native MSVC when `range` is active (C2757 conflict between function
@@ -205,6 +206,7 @@ written reason and applied by the generator, never patched into its output:
 | `add` | names no collector reaches (body-only or ADL-only references) |
 | `gmf`, `defines`, `facade-includes` | the bundle's include set and macros; facade-only includes |
 | `inline-namespaces` | export a macro-selected inline namespace through its parent |
+| `[[<lib>.inline-namespace-macro]]` | wrap matching namespace export blocks with upstream begin/end macros (e.g. `BOOST_ASIO_INLINE_NAMESPACE_BEGIN/END`) so optional inline version namespaces stay consistent across compilers |
 | `[<lib>.deps]` | module edge corrections; edges of the hand-written special modules |
 
 `generated/meta/skipped.txt` lists every name a rule guards, drops, adds or
@@ -241,13 +243,16 @@ generator change, not as an unexplained API change.
 - `gen_features.py` generates `mcpp/generated/{sources,features}.toml` and
   `generated/meta/{features.lst,modules.lst}`, then expands
   `##@include "<path>"` directives in `mcpp/mcpp.toml.in` (incorporating
-  `mcpp/generated/*.toml` and the hand-maintained `mcpp/features/*.toml`
-  backend/mutex-group definitions) to write `./mcpp.toml` as a fully generated
-  file. It is byte- and mtime-idempotent and validates the rendered manifest
-  with `tomllib`. Feature names are kebab-case; `implies` lists feature names
-  (never internal keys), derived from each interface's `export import` lines
-  plus the generated body edges. `modules.lst` is the feature → module map
-  `build.mcpp` reads; `all-modules` expands to the 122 module entries.
+  `mcpp/generated/*.toml`, the hand-maintained `mcpp/features/*.toml`
+  backend/mutex-group definitions, and `mcpp/defines/*.toml` assignable macro
+  definitions) to write `./mcpp.toml` as a fully generated file. It is byte-
+  and mtime-idempotent and validates the rendered manifest with `tomllib`
+  (including `[defines.*]` schema, define-owner uniqueness, and
+  `[target.*.feature-deps.*]` references). Feature names are kebab-case;
+  `implies` lists feature names (never internal keys), derived from each
+  interface's `export import` lines plus the generated body edges. `modules.lst`
+  is the feature → module map `build.mcpp` reads; `all-modules` expands to the
+  122 module entries.
 - `gen_audit.py` reports internal-linkage functions, anonymous-namespace
   entities and explicit specializations per library from the same AST; its
   report is reviewed with the committed tree, not treated as "not public API".

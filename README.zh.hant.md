@@ -28,7 +28,7 @@
 ## 快速開始
 
 ```sh
-mcpp new boost-app --template mcpplibs.mwrap.boost@1.92.0.1
+mcpp new boost-app --template mcpplibs.mwrap.boost@1.92.0.2
 cd boost-app
 mcpp run
 ```
@@ -37,7 +37,7 @@ mcpp run
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["optional"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["optional"] }
 ```
 
 ```cpp
@@ -62,9 +62,11 @@ feature 名一律小寫 kebab-case；模組後綴保留 Boost 自己的分組拼
 | `log`、`unit-test-framework` | 無模組的編譯庫：直接 include 上游標頭檔 |
 | `backend-log-avx2`、`backend-log-ssse3` | 建置期 Boost.Log dump 實作（僅 x86_64，同軸互斥） |
 | `backend-asio-none`、`backend-asio-openssl`、`backend-asio-wolfssl` | Asio SSL/TLS 後端（預設無 SSL/TLS） |
+| `backend-asio-io-uring`、`backend-asio-io-uring-default` | 可選的 Linux 專用 Asio `io_uring` 後端（`compat.liburing`，預設關閉） |
+| `backend-asio-header-only`、`backend-asio-separate-compilation` | Asio 編譯模式（預設僅標頭檔，或分離編譯） |
 | `backend-regex-none`、`backend-regex-icu` | Regex Unicode 後端（預設無 ICU，可選 ICU） |
 
-列出要匯入的庫即可，各庫會帶上自己的 `implies` 閉包。庫特徵在多條依賴邊上做加法聯集。Asio 與 Regex 的後端選擇使用 mcpp 2026.12.18.1+ 的門控互斥組，詳見[使用指南](docs/usage.zh.md#42-asio-与-regex-后端选择)。
+列出要匯入的庫即可，各庫會帶上自己的 `implies` 閉包。庫特徵在多條依賴邊上做加法聯集。Asio 與 Regex 的後端選擇以及 Asio 編譯期 `[defines.*]` 配置需要 mcpp 2026.12.20.1+，詳見[使用指南](docs/usage.zh.md#42-asio-与-regex-后端选择)。
 
 ## 測試與平台
 

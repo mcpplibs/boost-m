@@ -13,6 +13,65 @@ tag 为 `mwrap-1.92.0`）；仅涉及封装层的修订追加 `.1`、`.2` 等后
 
 ## [未发布]
 
+## [1.92.0.2] - 2027-01-01
+
+### 新增
+
+- 在 `mcpp/defines/asio.toml` 中新增 Boost.Asio 编译期可赋值宏配置
+  （`[defines.*]`，共 69 个宏：9 个值配置型宏与 60 个 `default = false`、
+  `min = 1, max = 1` 布尔开关宏，默认构建不发射额外 `-D`），通过
+  `##@include "mcpp/defines/*.toml"` 装配进 `mcpp.toml`，并在
+  `tools/gen_features.py` 中补充宏标识符、类型、范围、宏归属唯一性与
+  `[target.*.feature-deps.*]` 清单校验（#32）。
+- 在 `mcpp/features/asio.toml` 中新增 Boost.Asio `io_uring` 与编译模式门控
+  互斥特性组（#32）：
+  - `asio.io-uring`（可选，默认关闭）：`backend-asio-io-uring`
+    （`BOOST_ASIO_HAS_IO_URING`）与 `backend-asio-io-uring-default`
+    （`BOOST_ASIO_HAS_IO_URING_AS_DEFAULT`），Linux 下自动引入
+    `compat.liburing` 2.15，非 Linux 平台由 `build.mcpp` 显式拒绝。
+  - `asio.compilation`：`backend-asio-header-only`（默认）与
+    `backend-asio-separate-compilation`（`BOOST_ASIO_SEPARATE_COMPILATION`，
+    编译 `port/asio_src.cpp`）。
+- 在 `tools/gen_exports.py` 中新增声明式 `[[<lib>.inline-namespace-macro]]`
+  导出策略（并在 `tools/ci/check_reachable.py` 中支持带宏闭合块解析），使
+  `asio`、`beast` 与 `mqtt5` 的导出在启用 Asio 内联版本命名空间时经由
+  `BOOST_ASIO_INLINE_NAMESPACE_BEGIN/END` 正确进入版本命名空间（#32）。
+- 在 [examples/mutex-groups](examples/mutex-groups) 下扩展消费者验证工程，
+  覆盖 Asio `[defines.*]`、分离编译、`io_uring` / 默认 `io_uring`、关闭
+  `co_await` 时的回调并行组、`cobalt` 分离编译以及 `beast`/`mqtt5`/`process`
+  在自动与自定义 Asio 版本命名空间下的集成并接入
+  `tools/ci/test_mutex_groups.py`，同步更新 [docs/usage.zh.md](docs/usage.zh.md)（#32）。
+
+### 变更
+
+- 将最低 `mcpp` 版本要求提升至 `>=2026.12.20.1`，并将 `xlings.toml` 与 CI
+  工作流中固定的 `mcpp` 版本由 `2026.12.18.1` 升级至 `2026.12.24.1`（#32）。
+- 将 Windows 系统库（`ws2_32`、`ntdll`、`shell32`、`advapi32`、`secur32`、
+  `user32`、`synchronization`）由按编译器区分的 `ldflags` 迁移至
+  `[target.windows.runtime].libraries`，由 `mcpp` 按链接器语法（MSVC 为
+  `*.lib`，GNU 为 `-l*`）向消费者传播（#32）。
+- 将 CI 工作流中已废弃的 `MCPP_VENDORED_XLINGS` 替换为 `MCPP_XLINGS_PROVIDER`
+  / `MCPP_XLINGS_HOME`，并更新 `tools/ci/test_template.py` 以适配
+  `mcpp 2026.12.24.1` 的 `$MCPP_HOME/xpkgs` 目录布局（#32）。
+- 更新 `examples/git-dep` 以指向 `mwrap-1.92.0.2`，同步刷新
+  [README.zh.md](README.zh.md)、[docs/usage.zh.md](docs/usage.zh.md) 与
+  [docs/architecture.zh.md](docs/architecture.zh.md)。
+
+### 修复
+
+- 为 `asio`、`beast`、`cobalt`、`mqtt5` 与 `process` 补齐条件导出守卫与门面
+  守卫，使可选 Asio `[defines.*]`、默认 `io_uring`、分离编译与内联版本命名空间
+  在 GCC、Clang 与原生 MSVC 上均正常编译（包括在 `beast`/`mqtt5` 中复用 Asio
+  的版本化 `ssl::stream` 导出、在仅头文件构建保留 `reactor_op` 并在默认
+  `io_uring` 下跳过 `select_interrupter`，以及在禁用 `co_await` 时保留回调并行组）（#32）。
+- 修复 `patches/asio.patch`、`patches/beast.patch`、`patches/cobalt.patch` 与
+  `patches/process.patch` 中的上游配置宏兼容边界问题：`BOOST_ASIO_NO_IOSTREAM`
+  下的 `streambuf` 守卫、`BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT` 下的
+  `use_coro.hpp`、POSIX `descriptor_base` 守卫与 `BOOST_ASIO_THREAD_KEYWORD`
+  覆盖保留、`beast` 的 `immediate_executor` 特性特化进入 Asio 内联版本命名空间、
+  `cobalt` 分离编译下的头文件与 fiber 独立性，以及 `process` v1 前置声明适配
+  Asio 版本命名空间（#32）。
+
 ## [1.92.0.1] - 2026-12-30
 
 ### 新增
@@ -124,6 +183,7 @@ tag 为 `mwrap-1.92.0`）；仅涉及封装层的修订追加 `.1`、`.2` 等后
   x86_64 GCC 16.1 与 LLVM、Linux arm64 GCC 16.1、macOS arm64 LLVM + Apple 链接
   器、Windows x86_64 clang-msvc）。
 
-[未发布]: https://github.com/mcpplibs/boost-m/compare/mwrap-1.92.0.1...boost-1.92.0
+[未发布]: https://github.com/mcpplibs/boost-m/compare/mwrap-1.92.0.2...boost-1.92.0
+[1.92.0.2]: https://github.com/mcpplibs/boost-m/compare/mwrap-1.92.0.1...mwrap-1.92.0.2
 [1.92.0.1]: https://github.com/mcpplibs/boost-m/compare/mwrap-1.92.0...mwrap-1.92.0.1
 [1.92.0]: https://github.com/mcpplibs/boost-m/releases/tag/mwrap-1.92.0

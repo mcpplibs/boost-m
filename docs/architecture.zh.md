@@ -1,6 +1,6 @@
 # 架构
 
-> `mcpplibs.mwrap.boost@1.92.0.1` · [English](architecture.md) · 简体中文
+> `mcpplibs.mwrap.boost@1.92.0.2` · [English](architecture.md) · 简体中文
 > 消费者指南：[usage.zh.md](usage.zh.md) · 更新日志：[CHANGELOG.zh.md](../CHANGELOG.zh.md)
 
 ## 1. 本仓库是什么
@@ -19,12 +19,12 @@
 ```text
 boost-m/
 ├── mcpp.toml                    generated root manifest (assembled from mcpp/ by tools/gen_features.py)
-├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/
+├── mcpp/                        manifest template (mcpp.toml.in), generated/ fragments, manual features/ and defines/
 ├── build.mcpp                   root-closure partition generator
 ├── upstream/boost/              pinned official Boost tree (pruned) + SOURCE.md
 ├── upstream/boost-module/       retained pre-mwrap wrapper licence/README/history
 ├── patches/                     vendored adaptations of upstream/boost (apply_patches.py)
-├── port/                        wrapper TUs (system/thread/leaf extras)
+├── port/                        wrapper TUs (asio/system/thread/leaf extras)
 ├── port/include/mwrap/boost/    <mwrap/boost/macros.hpp> include entry
 ├── src/                         hand-maintained module facades, root module, macros module
 ├── generated/exports/           export lists (.inc) and edges (.deps) — generator output only
@@ -91,7 +91,8 @@ export import :closure;
 就不会重建模块。
 
 mcpp 在解析阶段处理门控后端互斥组并拒绝冲突请求。`build.mcpp` 在扫描模块图之前
-校验两个 Log dump 后端的 x86_64 架构限制。
+校验平台约束：两个 Log dump 后端的 x86_64 架构限制，以及两个 Asio `io_uring` 后端
+的 Linux 操作系统限制。
 
 已知的聚合限制会如实报告而非隐藏：在 GCC 下（聚合重新导出触发 BMI ICE）以及原生
 MSVC 启用 `range` 时（`boost::sort` 函数与命名空间发生 C2757 冲突），闭包会排除
@@ -177,6 +178,7 @@ clang++ -std=c++23 --target=x86_64-w64-mingw32 --sysroot=<pinned MinGW> \
 | `add` | 没有收集器能到达的名字（只在函数体或 ADL 中出现的引用） |
 | `gmf`、`defines`、`facade-includes` | bundle 的 include 集合与宏；仅门面使用的 include |
 | `inline-namespaces` | 经由父命名空间导出由宏选择的 inline 命名空间 |
+| `[[<lib>.inline-namespace-macro]]` | 用上游 begin/end 宏（如 `BOOST_ASIO_INLINE_NAMESPACE_BEGIN/END`）包裹匹配的命名空间导出块，使可选内联版本命名空间在各编译器上保持一致 |
 | `[[<lib>.skip-directive]]` | 该命名空间中的 `using namespace X;` 只是实现上的便利，不是公开写法（`namespace ublas { namespace detail { using namespace boost::numeric::ublas; } }`）：不跟随，并记录原因 |
 | `[[<lib>.drop-import]]` | `<lib>` 有意不再 `export import` 的模块（例如聚合模块拆分后收窄到单个子模块），附原因；见 §5.4 的 `check_reachable.py` |
 | `[<lib>.deps]` | 模块边修正；手写特殊模块的边 |
@@ -207,11 +209,12 @@ clang++ -std=c++23 --target=x86_64-w64-mingw32 --sysroot=<pinned MinGW> \
   它从不触碰生成文件或门面。
 - `gen_features.py` 生成 `mcpp/generated/{sources,features}.toml` 与
   `generated/meta/{features.lst,modules.lst}`，再展开 `mcpp/mcpp.toml.in` 中的
-  `##@include "<path>"` 指令（合并 `mcpp/generated/*.toml` 与手写维护的
-  `mcpp/features/*.toml` 后端及互斥组定义），完整写出 `./mcpp.toml`。它在字节和
-  mtime 上都是幂等的，并通过 `tomllib` 校验最终清单合法性。feature 名使用
-  kebab-case；`implies` 列出的是 feature 名（绝不是内部键），由各接口的
-  `export import` 行加上生成的函数体边推导而来。`modules.lst` 是 `build.mcpp`
+  `##@include "<path>"` 指令（合并 `mcpp/generated/*.toml`、手写维护的
+  `mcpp/features/*.toml` 后端及互斥组定义以及 `mcpp/defines/*.toml` 可赋值宏定义），
+  完整写出 `./mcpp.toml`。它在字节和 mtime 上都是幂等的，并通过 `tomllib` 校验最终
+  清单合法性（含 `[defines.*]` 模式、宏归属唯一性与 `[target.*.feature-deps.*]`
+  引用）。feature 名使用 kebab-case；`implies` 列出的是 feature 名（绝不是内部键），
+  由各接口的 `export import` 行加上生成的函数体边推导而来。`modules.lst` 是 `build.mcpp`
   读取的 feature → 模块映射；`all-modules` 展开为 122 个模块条目。
 - `gen_audit.py` 从同一份 AST 报告每个库的内部链接函数、匿名命名空间实体和显式
   特化；其报告要结合已提交的代码树审阅，不能当成“不属于公共 API”。

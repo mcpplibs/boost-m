@@ -1,6 +1,6 @@
 # 使用与 API
 
-> `mcpplibs.mwrap.boost@1.92.0.1` · [English](usage.md) · 简体中文
+> `mcpplibs.mwrap.boost@1.92.0.2` · [English](usage.md) · 简体中文
 > 设计与生成链：[architecture.zh.md](architecture.zh.md) · 更新日志：[CHANGELOG.zh.md](../CHANGELOG.zh.md)
 
 Boost 1.92.0 被封装为 C++23 具名模块。导入模块即可替代该库的 `#include`，模块导出的一切保持上游拼写：`boost::optional`、`boost::filesystem::path`、`boost::json::value`、自由运算符、ADL。封装层不新增任何 `mcpplibs::mwrap::boost` 类型——该命名空间仅为下文所述的宏映射而存在。
@@ -10,15 +10,15 @@ Boost 1.92.0 被封装为 C++23 具名模块。导入模块即可替代该库的
 ```toml
 # The libraries you import (their `implies` closure comes along)
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["optional", "json"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["optional", "json"] }
 
 # Everything with a module interface
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["all-modules"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["all-modules"] }
 
 # From the repository at the immutable release tag
 [dependencies]
-mcpplibs.mwrap.boost = { git = "https://github.com/mcpplibs/boost-m", tag = "mwrap-1.92.0.1", features = ["optional"] }
+mcpplibs.mwrap.boost = { git = "https://github.com/mcpplibs/boost-m", tag = "mwrap-1.92.0.2", features = ["optional"] }
 ```
 
 自 `1.92.0.1` 起，本包不再声明 `default` 特性集：请显式列出要导入的特征（不再需要填写 `default-features = false`）。
@@ -77,7 +77,7 @@ BOOST_SCOPE_EXIT(void) { /* ... */ } BOOST_SCOPE_EXIT_END
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["log"] }
 ```
 
 ```cpp
@@ -155,7 +155,7 @@ static_assert(mcpplibs::mwrap::boost::macros::BOOST_VERSION == raw_version);
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["log"], backend = "log-avx2" }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["log"], backend = "log-avx2" }
 ```
 
 ### 4.2 Asio 与 Regex 后端选择
@@ -173,7 +173,7 @@ Asio 默认无 TLS 依赖、无 `io_uring` 依赖，并采用仅头文件模式�
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["asio", "regex", "backend-asio-wolfssl", "backend-regex-icu"] }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["asio", "regex", "backend-asio-wolfssl", "backend-regex-icu"] }
 ```
 
 单独选择一个后端时，也可写 `backend = "asio-wolfssl"` 或 `backend = "regex-icu"`。请求成员时须激活其父库特征。显式选择会替换默认成员及其依赖。不同依赖请求同组的不同成员时，mcpp 在解析阶段拒绝构建。根工程可以在依赖声明中使用 `override = true` 仲裁，也可以通过下列表直接裁定传递依赖的特征。
@@ -198,7 +198,7 @@ features = ["backend-asio-openssl", "backend-regex-none"]
 
 ```toml
 [dependencies]
-mcpplibs.mwrap.boost = { version = "1.92.0.1", features = ["asio"], defines = { BOOST_ASIO_NO_DEPRECATED = 1, BOOST_ASIO_CONCURRENCY_HINT_1 = "BOOST_ASIO_CONCURRENCY_HINT_UNSAFE" } }
+mcpplibs.mwrap.boost = { version = "1.92.0.2", features = ["asio"], defines = { BOOST_ASIO_NO_DEPRECATED = 1, BOOST_ASIO_CONCURRENCY_HINT_1 = "BOOST_ASIO_CONCURRENCY_HINT_UNSAFE" } }
 ```
 
 使用 `mcpp why defines` 查看已解析的宏值及来源。归属互斥组的宏（`BOOST_ASIO_USE_WOLFSSL`、`BOOST_ASIO_HAS_IO_URING`、`BOOST_ASIO_HAS_IO_URING_AS_DEFAULT`、`BOOST_ASIO_SEPARATE_COMPILATION`）请按 §4.2 通过特征选择；函数式宏（`BOOST_ASIO_ERROR_LOCATION(e)`、`BOOST_ASIO_ASSUME(expr)`）及与 Boost 模块不兼容的宏（`BOOST_ASIO_STANDALONE`、`BOOST_ASIO_NO_WIN32_LEAN_AND_MEAN`）有意不纳入。
@@ -246,7 +246,7 @@ clang-msvc 上有两个影响模块的 clang 缺陷（llvm 22.1.8 与 23.1.3 均
 
 | 旧 | 新 |
 |---|---|
-| `[dependencies.ZheFeng7110] boost = "1.92.0.0.0.1"` | `[dependencies] mcpplibs.mwrap.boost = { version = "1.92.0.1", features = [...] }` |
+| `[dependencies.ZheFeng7110] boost = "1.92.0.0.0.1"` | `[dependencies] mcpplibs.mwrap.boost = { version = "1.92.0.2", features = [...] }` |
 | `import boost.optional;` | `import mcpplibs.mwrap.boost.optional;` |
 | `import boost;` | `import mcpplibs.mwrap.boost;` |
 | `features = ["type_traits"]` | `features = ["type-traits"]` |
