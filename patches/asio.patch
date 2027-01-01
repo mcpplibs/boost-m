@@ -507,7 +507,7 @@ diff --git a/upstream/boost/boost/asio/ssl/impl/context.ipp b/upstream/boost/boo
    }
  #endif // (OPENSSL_VERSION_NUMBER >= 0x30000000L)
 diff --git a/upstream/boost/boost/asio/execution/staging_executor.hpp b/upstream/boost/boost/asio/execution/staging_executor.hpp
-index 7c5526fd..c884762e 100644
+index 7c5526fd..1fcd5817 100644
 --- a/upstream/boost/boost/asio/execution/staging_executor.hpp
 +++ b/upstream/boost/boost/asio/execution/staging_executor.hpp
 @@ -1123,12 +1123,12 @@ public:
@@ -525,8 +525,24 @@ index 7c5526fd..c884762e 100644
  
    /// Query the recorded @c blocking property.
    /**
+@@ -1281,6 +1281,7 @@ public:
+   }
+ 
+ #if !defined(GENERATING_DOCUMENTATION)
++#if !defined(BOOST_ASIO_MSVC)
+ private:
+   template <typename, typename...>
+   friend class staging_executor;
+@@ -1290,6 +1291,7 @@ private:
+ 
+   template <typename, typename, typename>
+   friend struct detail::staging_prefer;
++#endif // !defined(BOOST_ASIO_MSVC)
+ 
+   template <typename Function>
+   void execute_impl(Function&& f, false_type) const
 diff --git a/upstream/boost/boost/asio/trampoline.hpp b/upstream/boost/boost/asio/trampoline.hpp
-index f9136da9..1d690b65 100644
+index f9136da9..090e1a49 100644
 --- a/upstream/boost/boost/asio/trampoline.hpp
 +++ b/upstream/boost/boost/asio/trampoline.hpp
 @@ -278,11 +278,11 @@ public:
@@ -559,3 +575,15 @@ index f9136da9..1d690b65 100644
  
    /// Query the current value of the @c blocking property.
    /**
+@@ -557,9 +557,11 @@ public:
+     return !(a == b);
+   }
+ 
++#if !defined(BOOST_ASIO_MSVC)
+ private:
+   template <typename, typename, typename>
+   friend class trampoline;
++#endif // !defined(BOOST_ASIO_MSVC)
+ 
+   // Tag type used to for constructor disambiguation.
+   struct carry_id

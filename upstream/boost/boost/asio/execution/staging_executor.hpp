@@ -1281,6 +1281,7 @@ public:
   }
 
 #if !defined(GENERATING_DOCUMENTATION)
+#if !defined(BOOST_ASIO_MSVC)
 private:
   template <typename, typename...>
   friend class staging_executor;
@@ -1290,6 +1291,7 @@ private:
 
   template <typename, typename, typename>
   friend struct detail::staging_prefer;
+#endif // !defined(BOOST_ASIO_MSVC)
 
   template <typename Function>
   void execute_impl(Function&& f, false_type) const

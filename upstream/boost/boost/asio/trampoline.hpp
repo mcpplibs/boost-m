@@ -557,9 +557,11 @@ public:
     return !(a == b);
   }
 
+#if !defined(BOOST_ASIO_MSVC)
 private:
   template <typename, typename, typename>
   friend class trampoline;
+#endif // !defined(BOOST_ASIO_MSVC)
 
   // Tag type used to for constructor disambiguation.
   struct carry_id
