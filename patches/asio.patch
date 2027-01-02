@@ -1,16 +1,15 @@
 diff --git a/upstream/boost/boost/asio/detail/call_stack.hpp b/upstream/boost/boost/asio/detail/call_stack.hpp
-index 12afdfcf..4c21c88b 100644
 --- a/upstream/boost/boost/asio/detail/call_stack.hpp
 +++ b/upstream/boost/boost/asio/detail/call_stack.hpp
-@@ -116,7 +116,7 @@ private:
+@@ -125,7 +125,7 @@
  };
  
- template <typename Key, typename Value>
--tss_ptr<typename call_stack<Key, Value>::context>
-+inline tss_ptr<typename call_stack<Key, Value>::context>
- call_stack<Key, Value>::top_;
+ template <typename T>
+-tss_ptr<call_frame<T> >
++inline tss_ptr<call_frame<T> >
+ call_stack<T>::top_;
  
- } // namespace detail
+ // A minimal T for stacks with no value beyond presence. contains() returns
 diff --git a/upstream/boost/boost/asio/detail/keyword_tss_ptr.hpp b/upstream/boost/boost/asio/detail/keyword_tss_ptr.hpp
 index 908c6f6d..4a53a8b8 100644
 --- a/upstream/boost/boost/asio/detail/keyword_tss_ptr.hpp
@@ -133,10 +132,9 @@ index 58ad3228..3b02c227 100644
    friend struct BOOST_ASIO_VERSIONED_NAME(query_fn)::impl;
    friend struct boost::asio::execution::detail::blocking_t<0>;
 diff --git a/upstream/boost/boost/asio/thread_pool.hpp b/upstream/boost/boost/asio/thread_pool.hpp
-index 61a9c242..2cdd3147 100644
 --- a/upstream/boost/boost/asio/thread_pool.hpp
 +++ b/upstream/boost/boost/asio/thread_pool.hpp
-@@ -274,11 +274,11 @@ public:
+@@ -281,11 +281,11 @@
    /// Move assignment operator.
    basic_executor_type& operator=(basic_executor_type&& other) noexcept;
  
@@ -150,8 +148,8 @@ index 61a9c242..2cdd3147 100644
  
    /// Obtain an executor with the @c blocking.possibly property.
    /**
-@@ -439,7 +439,7 @@ private:
-         pool_, std::allocator<void>(), bits_);
+@@ -447,7 +447,7 @@
+         context_ptr(), std::allocator<void>(), bits());
    }
  
 -#if !defined(GENERATING_DOCUMENTATION)
@@ -443,13 +441,12 @@ index fb605fe1..693599b3 100644
 
  } // namespace ssl
 diff --git a/upstream/boost/boost/asio/ssl/impl/context.ipp b/upstream/boost/boost/asio/ssl/impl/context.ipp
-index c16c9876..0778a11d 100644
 --- a/upstream/boost/boost/asio/ssl/impl/context.ipp
 +++ b/upstream/boost/boost/asio/ssl/impl/context.ipp
-@@ -31,6 +31,31 @@ namespace asio {
+@@ -31,6 +31,31 @@
  BOOST_ASIO_INLINE_NAMESPACE_BEGIN
  namespace ssl {
-
+ 
 +// Native MSVC cannot deserialize OpenSSL 3's static inline error-code
 +// accessors from the global module fragment. Use the same public masks
 +// directly in externally linked inline helpers on that compiler.
@@ -478,7 +475,7 @@ index c16c9876..0778a11d 100644
  struct context::bio_cleanup
  {
    BIO* p;
-@@ -580,8 +605,8 @@ BOOST_ASIO_SYNC_OP_VOID context::add_certificate_authority(
+@@ -580,8 +605,8 @@
          if (!cert.p)
          {
            unsigned long err = ::ERR_get_error();
@@ -487,11 +484,11 @@ index c16c9876..0778a11d 100644
 +          if (added && context_error_library(err) == ERR_LIB_PEM
 +              && context_error_reason(err) == PEM_R_NO_START_LINE)
              break;
-
+ 
            ec = translate_error(err);
-@@ -802,8 +827,8 @@ BOOST_ASIO_SYNC_OP_VOID context::use_certificate_chain(
+@@ -802,8 +827,8 @@
      }
-
+ 
      result = ::ERR_peek_last_error();
 -    if ((ERR_GET_LIB(result) == ERR_LIB_PEM)
 -        && (ERR_GET_REASON(result) == PEM_R_NO_START_LINE))
@@ -499,8 +496,8 @@ index c16c9876..0778a11d 100644
 +        && (context_error_reason(result) == PEM_R_NO_START_LINE))
      {
        ::ERR_clear_error();
-       ec = boost::system::error_code();
-@@ -1308,7 +1333,7 @@ boost::system::error_code context::translate_error(long error)
+       boost::asio::error::clear(ec);
+@@ -1308,7 +1333,7 @@
    if (ERR_SYSTEM_ERROR(error))
    {
      return boost::system::error_code(
@@ -509,3 +506,186 @@ index c16c9876..0778a11d 100644
          boost::asio::error::get_system_category());
    }
  #endif // (OPENSSL_VERSION_NUMBER >= 0x30000000L)
+diff --git a/upstream/boost/boost/asio/execution/staging_executor.hpp b/upstream/boost/boost/asio/execution/staging_executor.hpp
+index 7c5526fd..1fcd5817 100644
+--- a/upstream/boost/boost/asio/execution/staging_executor.hpp
++++ b/upstream/boost/boost/asio/execution/staging_executor.hpp
+@@ -1123,12 +1123,12 @@ public:
+   }
+ #endif // defined(GENERATING_DOCUMENTATION)
+ 
+-#if !defined(GENERATING_DOCUMENTATION)
++#if !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
+ private:
+   friend struct BOOST_ASIO_VERSIONED_NAME(query_fn)::impl;
+   friend struct boost::asio::execution::detail::blocking_t<0>;
+   friend struct boost::asio::execution::detail::relationship_t<0>;
+-#endif // !defined(GENERATING_DOCUMENTATION)
++#endif // !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
+ 
+   /// Query the recorded @c blocking property.
+   /**
+@@ -1281,6 +1281,7 @@ public:
+   }
+ 
+ #if !defined(GENERATING_DOCUMENTATION)
++#if !defined(BOOST_ASIO_MSVC)
+ private:
+   template <typename, typename...>
+   friend class staging_executor;
+@@ -1290,6 +1291,7 @@ private:
+ 
+   template <typename, typename, typename>
+   friend struct detail::staging_prefer;
++#endif // !defined(BOOST_ASIO_MSVC)
+ 
+   template <typename Function>
+   void execute_impl(Function&& f, false_type) const
+diff --git a/upstream/boost/boost/asio/trampoline.hpp b/upstream/boost/boost/asio/trampoline.hpp
+index f9136da9..090e1a49 100644
+--- a/upstream/boost/boost/asio/trampoline.hpp
++++ b/upstream/boost/boost/asio/trampoline.hpp
+@@ -278,11 +278,11 @@ public:
+    */
+   bool running_in_this_thread() const noexcept;
+ 
+-#if !defined(GENERATING_DOCUMENTATION)
++#if !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
+ private:
+   friend struct BOOST_ASIO_VERSIONED_NAME(require_fn)::impl;
+   friend struct BOOST_ASIO_VERSIONED_NAME(prefer_fn)::impl;
+-#endif // !defined(GENERATING_DOCUMENTATION)
++#endif // !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
+ 
+   /// Obtain an executor with the @c blocking.possibly property.
+   /**
+@@ -385,13 +385,13 @@ private:
+       > = 0) const
+     noexcept(is_nothrow_prefer<const Executor&, Property>::value);
+ 
+-#if !defined(GENERATING_DOCUMENTATION)
++#if !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
+ private:
+   friend struct BOOST_ASIO_VERSIONED_NAME(query_fn)::impl;
+   friend struct boost::asio::execution::detail::blocking_t<0>;
+   friend struct boost::asio::execution::detail::relationship_t<0>;
+   friend struct boost::asio::execution::detail::inline_exception_handling_t<0>;
+-#endif // !defined(GENERATING_DOCUMENTATION)
++#endif // !defined(GENERATING_DOCUMENTATION) && !defined(BOOST_ASIO_MSVC)
+ 
+   /// Query the current value of the @c blocking property.
+   /**
+@@ -557,9 +557,11 @@ public:
+     return !(a == b);
+   }
+ 
++#if !defined(BOOST_ASIO_MSVC)
+ private:
+   template <typename, typename, typename>
+   friend class trampoline;
++#endif // !defined(BOOST_ASIO_MSVC)
+ 
+   // Tag type used to for constructor disambiguation.
+   struct carry_id
+diff --git a/upstream/boost/boost/asio/detail/config.hpp b/upstream/boost/boost/asio/detail/config.hpp
+index fd2f7fec..b2cd6e6c 100644
+--- a/upstream/boost/boost/asio/detail/config.hpp
++++ b/upstream/boost/boost/asio/detail/config.hpp
+@@ -1568,7 +1568,9 @@
+ #    if !defined(__INTEL_COMPILER) && !defined(__ICL) \
+        && !(defined(__clang__) && defined(__ANDROID__))
+ #     define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+-#     define BOOST_ASIO_THREAD_KEYWORD __thread
++#     if !defined(BOOST_ASIO_THREAD_KEYWORD)
++#      define BOOST_ASIO_THREAD_KEYWORD __thread
++#     endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
+ #    elif defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1100)
+ #     define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+ #    endif // defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1100)
+@@ -1579,14 +1581,18 @@
+ # if defined(BOOST_ASIO_MSVC) && defined(BOOST_ASIO_WINDOWS_RUNTIME)
+ #  if (_MSC_VER >= 1700)
+ #   define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+-#   define BOOST_ASIO_THREAD_KEYWORD __declspec(thread)
++#   if !defined(BOOST_ASIO_THREAD_KEYWORD)
++#    define BOOST_ASIO_THREAD_KEYWORD __declspec(thread)
++#   endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
+ #  endif // (_MSC_VER >= 1700)
+ # endif // defined(BOOST_ASIO_MSVC) && defined(BOOST_ASIO_WINDOWS_RUNTIME)
+ # if defined(__APPLE__)
+ #  if defined(__clang__)
+ #   if defined(__apple_build_version__)
+ #    define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+-#    define BOOST_ASIO_THREAD_KEYWORD __thread
++#    if !defined(BOOST_ASIO_THREAD_KEYWORD)
++#     define BOOST_ASIO_THREAD_KEYWORD __thread
++#    endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
+ #   endif // defined(__apple_build_version__)
+ #  endif // defined(__clang__)
+ # endif // defined(__APPLE__)
+@@ -1594,7 +1600,9 @@
+ #  if defined(BOOST_ASIO_HAS_BOOST_CONFIG)
+ #   if !defined(BOOST_NO_CXX11_THREAD_LOCAL)
+ #    define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+-#    define BOOST_ASIO_THREAD_KEYWORD thread_local
++#    if !defined(BOOST_ASIO_THREAD_KEYWORD)
++#     define BOOST_ASIO_THREAD_KEYWORD thread_local
++#    endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
+ #   endif // !defined(BOOST_NO_CXX11_THREAD_LOCAL)
+ #  endif // defined(BOOST_ASIO_HAS_BOOST_CONFIG)
+ # endif // !defined(BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION)
+diff --git a/upstream/boost/boost/asio/experimental/use_coro.hpp b/upstream/boost/boost/asio/experimental/use_coro.hpp
+index 785b3d4c..6cd93cfa 100644
+--- a/upstream/boost/boost/asio/experimental/use_coro.hpp
++++ b/upstream/boost/boost/asio/experimental/use_coro.hpp
+@@ -27,7 +27,12 @@ namespace boost {
+ namespace asio {
+ BOOST_ASIO_INLINE_NAMESPACE_BEGIN
+ 
++#if defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
++class executor;
++typedef executor any_io_executor;
++#else // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+ class any_io_executor;
++#endif // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+ 
+ namespace experimental {
+ 
+diff --git a/upstream/boost/boost/asio/fwd.hpp b/upstream/boost/boost/asio/fwd.hpp
+index ff0b74bd..6110f304 100644
+--- a/upstream/boost/boost/asio/fwd.hpp
++++ b/upstream/boost/boost/asio/fwd.hpp
+@@ -270,7 +270,9 @@ typedef basic_waitable_timer<chrono::steady_clock> steady_timer;
+ typedef basic_waitable_timer<chrono::high_resolution_clock>
+   high_resolution_timer;
+ 
++#if !defined(BOOST_ASIO_NO_IOSTREAM)
+ typedef basic_streambuf<> streambuf;
++#endif // !defined(BOOST_ASIO_NO_IOSTREAM)
+ 
+ class mutable_buffer;
+ 
+diff --git a/upstream/boost/boost/asio/posix/descriptor_base.hpp b/upstream/boost/boost/asio/posix/descriptor_base.hpp
+index beee465d..51a5f902 100644
+--- a/upstream/boost/boost/asio/posix/descriptor_base.hpp
++++ b/upstream/boost/boost/asio/posix/descriptor_base.hpp
+@@ -17,7 +17,9 @@
+ 
+ #include <boost/asio/detail/config.hpp>
+ 
+-#if defined(BOOST_ASIO_HAS_POSIX_STREAM_DESCRIPTOR) \
++#if (!defined(BOOST_ASIO_WINDOWS) \
++  && !defined(BOOST_ASIO_WINDOWS_RUNTIME) \
++  && !defined(BOOST_ASIO_CYGWIN_W32_SOCKETS)) \
+   || defined(GENERATING_DOCUMENTATION)
+ 
+ #include <boost/asio/detail/io_control.hpp>
+@@ -120,7 +122,6 @@ BOOST_ASIO_INLINE_NAMESPACE_END
+ 
+ #include <boost/asio/detail/pop_options.hpp>
+ 
+-#endif // defined(BOOST_ASIO_HAS_POSIX_STREAM_DESCRIPTOR)
+-       //   || defined(GENERATING_DOCUMENTATION)
++#endif // POSIX descriptor services or GENERATING_DOCUMENTATION
+ 
+ #endif // BOOST_ASIO_POSIX_DESCRIPTOR_BASE_HPP

@@ -516,8 +516,9 @@ int example_main()
     // 2) fixed_format_max_chars
     // 3) hex_format_max_chars
     // 4) cohort_preserving_scientific_max_chars
-    // 5) general_format_max_chars
-    // 6) max_chars - Equal to the maximum value of 1 to 5 to allow to_chars of any format
+    // 5) cohort_preserving_fixed_max_chars
+    // 6) general_format_max_chars
+    // 7) max_chars - Equal to the maximum value of 1 to 6 to allow to_chars of any format
     //
     // Each of these will give you one additional character so you can write a null terminator to the end
     // NOTE: to_chars IS NOT default null terminated
@@ -736,6 +737,120 @@ Successful Roundtrip of value: 3.000000e+02
 )ex"));
 }
 }  // namespace ex_charconv_cohort_preservation
+
+// libs/decimal/example/charconv_cohort_preservation_fixed.cpp
+namespace ex_charconv_cohort_preservation_fixed {
+static constexpr std::size_t N {5};
+
+// All the following decimal values compare equal, but since they have different numbers
+// of trailing zeros in the significand they are not bitwise equal. Each has an exponent
+// that is not positive, so each can be rendered in fixed notation without adding zeros.
+constexpr std::array<boost::decimal::decimal32_t, N> decimals = {
+    boost::decimal::decimal32_t{300, 0},
+    boost::decimal::decimal32_t{3000, -1},
+    boost::decimal::decimal32_t{30000, -2},
+    boost::decimal::decimal32_t{300000, -3},
+    boost::decimal::decimal32_t{3000000, -4},
+};
+
+// These strings represent the same values as the constructed ones shown above
+constexpr std::array<const char*, N> strings = {
+    "300",
+    "300.0",
+    "300.00",
+    "300.000",
+    "300.0000",
+};
+
+int example_main()
+{
+    using boost::decimal::decimal32_t;      // For type decimal32_t
+    using boost::decimal::to_chars;         // decimal specific to_chars
+    using boost::decimal::from_chars;       // decimal specific from_chars
+    using boost::decimal::chars_format;     // chars_format enum with decimal specific option shown here
+    using boost::decimal::formatting_limits;// Allows the user to correctly size buffers
+
+    for (std::size_t i = 0; i < N; ++i)
+    {
+        decimal32_t string_val;
+        const auto r_from = from_chars(strings[i], string_val, chars_format::cohort_preserving_fixed);
+
+        if (!r_from)
+        {
+            // Unexpected failure
+            return 1;
+        }
+
+        // The parsed value is bitwise identical to the constructed cohort member,
+        // not merely equal under operator==
+        std::uint32_t string_val_bits;
+        std::uint32_t constructed_val_bits;
+        std::memcpy(&string_val_bits, &string_val, sizeof(string_val_bits));
+        std::memcpy(&constructed_val_bits, &decimals[i], sizeof(constructed_val_bits));
+
+        if (string_val != decimals[i] || string_val_bits != constructed_val_bits)
+        {
+            ex_out << "Failed to preserve the cohort\n";
+            return 1;
+        }
+
+        // Roundtrip the value back out with the same format
+        char buffer[formatting_limits<decimal32_t>::cohort_preserving_fixed_max_chars] {};
+        const auto r_to = to_chars(buffer, buffer + sizeof(buffer), string_val, chars_format::cohort_preserving_fixed);
+
+        if (!r_to)
+        {
+            // Unexpected failure
+            return 1;
+        }
+
+        *r_to.ptr = '\0'; // charconv does not null terminate per the C++ specification
+
+        if (std::strcmp(strings[i], buffer) == 0)
+        {
+            ex_out << "Successful Roundtrip of value: " << buffer << '\n';
+        }
+        else
+        {
+            ex_out << "Failed\n";
+            return 1;
+        }
+    }
+
+    // A cohort member with a positive exponent (here 3 x 10^2, which also equals 300) can not
+    // be written in fixed notation without appending trailing zeros, so to_chars rejects it.
+    const decimal32_t positive_exponent_value {3, 2};
+    char buffer[formatting_limits<decimal32_t>::cohort_preserving_fixed_max_chars] {};
+    const auto r_reject = to_chars(buffer, buffer + sizeof(buffer), positive_exponent_value, chars_format::cohort_preserving_fixed);
+
+    if (!r_reject)
+    {
+        ex_out << "\nA value with a positive exponent was correctly rejected\n";
+    }
+    else
+    {
+        ex_out << "\nExpected rejection did not occur\n";
+        return 1;
+    }
+
+    return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: charconv_cohort_preservation_fixed") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    int rc = example_main();
+    CHECK(rc == 0);
+    CHECK(ex_out.str() == std::string_view(R"ex(Successful Roundtrip of value: 300
+Successful Roundtrip of value: 300.0
+Successful Roundtrip of value: 300.00
+Successful Roundtrip of value: 300.000
+Successful Roundtrip of value: 300.0000
+
+A value with a positive exponent was correctly rejected
+)ex"));
+}
+}  // namespace ex_charconv_cohort_preservation_fixed
 
 // libs/decimal/example/debugger.cpp
 namespace ex_debugger {
@@ -1615,7 +1730,6 @@ TEST_CASE("example: promotion") {
 decimal64_t value (b): 3.9
 a is greater than b
 5.2 is less than 1e+385
-1e+385 is less than inf
 The result of a + b is a decimal64_t: 9.1
 The result of 2 * c is a decimal64_t: 18.2
 18.2 is greater than 5
@@ -1718,9 +1832,13 @@ Sum with downward rounding: 4.999999e+50
 
 // libs/decimal/example/to_from_file.cpp
 namespace ex_to_from_file {
-int example_main()
+int example_main(int argc, char* argv[])
 {
    using boost::decimal::decimal32_t;  // The type decimal32_t
+
+   // The name comes from the executable, because the test harness runs every build of this
+   // example from one directory. The standard allows argc to be 0, so a literal stands in then
+   const std::string file_name {(argc > 0 ? std::string(argv[0]) : std::string("to_from_file")) + "_values.txt"};
 
    // First we need to generate some values that we will use for further usage
    // This constructs a decimal32_t from random significand and exponent within the domain of decimal32_t
@@ -1741,7 +1859,7 @@ int example_main()
    // It is more efficient than writing the string to file with to_chars,
    // and then recovering via the string constructor or from_chars
 
-   std::ofstream file("example_values.txt");
+   std::ofstream file(file_name, std::ios::binary);
    if (!file.is_open())
    {
       ex_out << "Failed to open file for writing" << std::endl;
@@ -1758,10 +1876,15 @@ int example_main()
       file.write(reinterpret_cast<char*>(&bid_value), sizeof(bid_value));
    }
    file.close();
+   if (!file)
+   {
+      ex_out << "Failed to write the file" << std::endl;
+      return 1;
+   }
 
    // Now that we have written all the values to file we will read them in,
    // and then convert them back them to the decimal values using from_bid
-   std::ifstream read_file("example_values.txt", std::ios::binary);
+   std::ifstream read_file(file_name, std::ios::binary);
    if (!read_file.is_open())
    {
       ex_out << "Failed to open file for reading" << std::endl;
@@ -1771,19 +1894,20 @@ int example_main()
    std::array<decimal32_t, 10> recovered_values;
    for (auto& value : recovered_values)
    {
-      std::uint32_t bid_value;
+      std::uint32_t bid_value {};
       read_file.read(reinterpret_cast<char*>(&bid_value), sizeof(bid_value));
       value = boost::decimal::from_bid(bid_value);
    }
 
+   const bool read_ok {static_cast<bool>(read_file)};
    read_file.close();
-   if (std::remove("example_values.txt"))
+   if (std::remove(file_name.c_str()))
    {
       ex_out << "Failed to remove file" << std::endl;
    }
 
-   // Verify that we recovered the same values
-   bool success {true};
+   // Verify that we read every value, and that we recovered the same values
+   bool success {read_ok};
    for (std::size_t i {}; i < values.size(); ++i)
    {
       if (values[i] != recovered_values[i])
@@ -1799,7 +1923,8 @@ int example_main()
    }
    else
    {
-      ex_out << "Warning: Some values did not match after recovery" << std::endl;
+      ex_out << "Error: Some values did not match after recovery" << std::endl;
+      return 1;
    }
 
    return 0;
@@ -1808,7 +1933,13 @@ int example_main()
 
 TEST_CASE("example: to_from_file") {
     ex_out = std::ostringstream();  // fresh state: no flags left by another example
-    int rc = example_main();
+    ex_args = {"example"};
+    ex_argv_store.clear();
+    for (auto& a : ex_args) ex_argv_store.push_back(a.data());
+    ex_argv_store.push_back(nullptr);
+    ex_argv = ex_argv_store.data();
+    ex_argc = int(ex_args.size());
+    int rc = example_main(ex_argc, ex_argv_t{ex_argv});
     CHECK(rc == 0);
 #if !(1)  // this output is not portable there (see the file header)
     CHECK(ex_out.str() == std::string_view(R"ex( Current value: 0.000506

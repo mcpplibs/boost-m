@@ -44,10 +44,12 @@
  * 1) Squire, William, and George Trapp. "Using complex variables to estimate derivatives of real functions." Siam Review 40.1 (1998): 110-112.
  */
 
+#ifndef BOOST_MATH_BUILD_MODULE
 #include <complex>
+#endif
 #include <boost/math/special_functions/next.hpp>
 
-namespace boost{ namespace math{ namespace differentiation {
+BOOST_MATH_NAMESPACE_BEGIN namespace differentiation {
 
 // boost-m vendored edit: avoid MSVC C2872 ambiguity between
 // boost::math::differentiation::detail and inline namespace autodiff_v1::detail
@@ -72,13 +74,13 @@ namespace BOOST_MATH_DIFF_DETAIL_NS {
         // Handle the case x + h == x:
         if (h == 0)
         {
-            h = boost::math::nextafter(x, (numeric_limits<Real>::max)()) - x;
+            h = BOOST_MATH_NAMESPACE::nextafter(x, (numeric_limits<Real>::max)()) - x;
         }
         return h;
     }
 }
 
-template<class F, class Real>
+BOOST_MATH_EXPORT template<class F, class Real>
 Real complex_step_derivative(const F f, Real x)
 {
     // Is it really this easy? Yes.
@@ -267,11 +269,11 @@ namespace BOOST_MATH_DIFF_DETAIL_NS {
 
 }
 
-template<class F, class Real, size_t order=6>
+BOOST_MATH_EXPORT template<class F, class Real, size_t order=6>
 inline Real finite_difference_derivative(const F f, Real x, Real* error = nullptr)
 {
    return BOOST_MATH_DIFF_DETAIL_NS::finite_difference_derivative(f, x, error, BOOST_MATH_DIFF_DETAIL_NS::fd_tag<order>());
 }
 
-}}}  // namespaces
+} BOOST_MATH_NAMESPACE_END
 #endif

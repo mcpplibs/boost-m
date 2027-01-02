@@ -40,7 +40,9 @@ module;
 #include <boost/asio/detail/socket_select_interrupter.hpp>
 #include <boost/cobalt/composition.hpp>
 #include <boost/cobalt/experimental/context.hpp>
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER) || defined(BOOST_ASIO_HAS_ASM_FIBER)
 #include <boost/cobalt/experimental/yield_context.hpp>
+#endif
 #include <boost/cobalt/io.hpp>
 
 export module mcpplibs.mwrap.boost.cobalt;

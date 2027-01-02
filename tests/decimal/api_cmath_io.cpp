@@ -127,9 +127,8 @@ TEST_CASE("doc: cmath#quantexp") {
     CHECK(quantexp(d64(123u, -2)) - quantexp(d64(123u, 0)) == -2);
     CHECK(quantexpd64(d64(5u, 3)) - quantexpd64(d64(5u, 0)) == 3);  // the page says quantexp64
 }
-TEST_CASE("doc: cmath#quantized") {
-    // Round 3.14159 to the quantum of 0.01. The page says quantized; 1.92
-    // spells it quantize.
+TEST_CASE("doc: cmath#quantize") {
+    // Round 3.14159 to the quantum of 0.01.
     d64 r = quantize(d64(314159u, -5), d64(1u, -2));
     CHECK(r == d64(314u, -2));
     CHECK(quantexp(r) == quantexp(d64(1u, -2)));
@@ -161,7 +160,7 @@ TEST_CASE("doc: cmath#normalize") {
 }
 TEST_CASE("doc: cmath#rescale") {
     CHECK(rescale(d64(31415u, -4)) == d64(3));
-    CHECK(rescale(d64(31415u, -4), 2) == d64(31u, -1));  // 2 significant digits
+    CHECK(rescale(d64(31415u, -4), 2) == d64(314u, -2));  // 2 digits after the decimal point
 }
 
 TEST_CASE("doc: charconv#charconv_limits") {
@@ -276,4 +275,13 @@ TEST_CASE("doc: design#floating-point-exception-flags-are-not-supported") {
 TEST_CASE("doc: format#format") {
     CHECK(std::format("{}", d64(314u, -2)) == "3.14");
     CHECK(std::format("{:.1e}", d64(314u, -2)) == "3.1e+00");
+}
+
+TEST_CASE("doc: binary_floating_conversions#bin_float_exact") {
+    // Exact IEEE 754 binary-to-decimal conversion (from_binary).
+    CHECK(from_binary<d64>(2.5) == d64(25u, -1));
+    CHECK(from_binary<d64>(0.07) == d64(7000000000000001ULL, -17));
+    CHECK(from_binary<decimal32_t>(0.5f) == decimal32_t(5u, -1));
+    CHECK(isinf(from_binary<d64>(std::numeric_limits<double>::infinity())));
+    CHECK(isnan(from_binary<d64>(std::numeric_limits<double>::quiet_NaN())));
 }

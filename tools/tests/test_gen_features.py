@@ -306,6 +306,78 @@ class ManifestRenderTest(unittest.TestCase):
                 '  members = ["backend-asio-a"]\n'
                 '  default = "backend-asio-b"\n'
             )
+        with self.assertRaisesRegex(ValueError, "references unknown feature"):
+            gf.validate_rendered_manifest(
+                "[features.asio]\n"
+                "[target.'cfg(os = \"linux\")'.feature-deps.missing-feat]\n"
+                '  compat.liburing = "2.15"\n'
+            )
+
+    def test_validate_rendered_manifest_checks_assignable_defines(self):
+        # Valid integer/string/enum defines with default = false pass.
+        gf.validate_rendered_manifest(
+            "[features.asio]\n"
+            "[defines.BOOST_ASIO_NO_DEPRECATED]\n"
+            '  type = "integer"\n'
+            "  default = false\n"
+            "  min = 1\n"
+            "  max = 1\n"
+            "[defines.BOOST_ASIO_HASH_MAP_BUCKETS]\n"
+            '  type = "string"\n'
+            "  default = false\n"
+            "[defines.MY_ENUM]\n"
+            '  type = "enum"\n'
+            '  values = ["a", "b"]\n'
+            '  default = "a"\n'
+        )
+        # Collision with fixed [build] or [features.*] defines is rejected.
+        with self.assertRaisesRegex(ValueError, "collides with a fixed define"):
+            gf.validate_rendered_manifest(
+                "[build]\n"
+                '  defines = ["WIN32_LEAN_AND_MEAN"]\n'
+                "[features.asio]\n"
+                "[defines.WIN32_LEAN_AND_MEAN]\n"
+                '  type = "integer"\n'
+                "  default = false\n"
+            )
+        with self.assertRaisesRegex(ValueError, "collides with a fixed define"):
+            gf.validate_rendered_manifest(
+                "[features.backend-asio-wolfssl]\n"
+                '  defines = ["BOOST_ASIO_USE_WOLFSSL"]\n'
+                "[defines.BOOST_ASIO_USE_WOLFSSL]\n"
+                '  type = "integer"\n'
+                "  default = false\n"
+            )
+        # Invalid macro identifier, bad bounds, default = true, whitespace.
+        for bad in (
+            '[features]\n[defines."1BAD"]\n  type = "integer"\n  default = false\n',
+            '[features]\n[defines.GOOD]\n  type = "integer"\n  default = true\n',
+            '[features]\n[defines.GOOD]\n  type = "integer"\n  default = false\n  min = 2\n  max = 1\n',
+            '[features]\n[defines.GOOD]\n  type = "string"\n  default = "two words"\n',
+            '[features]\n[defines.GOOD]\n  type = "enum"\n  values = ["a"]\n  default = "b"\n',
+        ):
+            with self.assertRaises(ValueError, msg=bad):
+                gf.validate_rendered_manifest(bad)
+
+    def test_numeric_sublib_feature_and_module_names(self):
+        self.assertEqual(gf.feature_name("numeric_conversion"), "numeric-conversion")
+        self.assertEqual(gf.feature_name("numeric_interval"), "interval")
+        self.assertEqual(gf.feature_name("numeric_odeint"), "odeint")
+        self.assertEqual(gf.feature_name("numeric_ublas"), "ublas")
+        self.assertEqual(gf.feature_name("numeric"), "numeric")
+        self.assertEqual(
+            gf.module_name("numeric_odeint"), "mcpplibs.mwrap.boost.numeric.odeint"
+        )
+        self.assertEqual(
+            gf.bc.lib_from_module("mcpplibs.mwrap.boost.numeric.odeint"),
+            "numeric_odeint",
+        )
+        mlst = gf.render_modules_lst().splitlines()
+        self.assertIn("numeric-conversion\tnumeric.conversion", mlst)
+        self.assertIn("interval\tnumeric.interval", mlst)
+        self.assertIn("odeint\tnumeric.odeint", mlst)
+        self.assertIn("ublas\tnumeric.ublas", mlst)
+        self.assertIn("numeric\tnumeric", mlst)
 
     def test_repo_committed_manifest_and_backend_owned(self):
         owned = gf.load_backend_owned()

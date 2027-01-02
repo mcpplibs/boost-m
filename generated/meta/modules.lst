@@ -51,6 +51,7 @@ heap	heap
 histogram	histogram
 hof	hof
 icl	icl
+int128	int128
 integer	integer
 intrusive	intrusive
 lambda	lambda
@@ -111,8 +112,12 @@ hana	hana
 interprocess	interprocess
 mqtt5	mqtt5
 multiprecision	multiprecision
-numeric	numeric
+numeric-conversion	numeric.conversion
+interval	numeric.interval
+odeint	numeric.odeint
+ublas	numeric.ublas
 polygon	polygon
 qvm	qvm
+numeric	numeric
 version	version
 macros	macros

@@ -27,7 +27,12 @@ namespace boost {
 namespace asio {
 BOOST_ASIO_INLINE_NAMESPACE_BEGIN
 
+#if defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+class executor;
+typedef executor any_io_executor;
+#else // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
 class any_io_executor;
+#endif // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
 
 namespace experimental {
 
@@ -124,6 +129,9 @@ struct use_coro_t
   {
     /// Specify @c use_coro_t as the default completion token type.
     typedef use_coro_t default_completion_token_type;
+
+    /// The adapted executor type, without the default completion token.
+    typedef InnerExecutor executor_without_default;
 
     /// Construct the adapted executor from the inner executor type.
     template <typename InnerExecutor1>

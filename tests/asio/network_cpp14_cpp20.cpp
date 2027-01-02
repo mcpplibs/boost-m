@@ -2219,7 +2219,7 @@ using boost::asio::awaitable;
 using boost::asio::dynamic_buffer;
 using boost::asio::co_spawn;
 using boost::asio::detached;
-using boost::asio::experimental::channel;
+using boost::asio::channel;
 using boost::asio::io_context;
 using boost::asio::ip::tcp;
 using boost::asio::steady_timer;
@@ -2408,7 +2408,7 @@ using boost::asio::awaitable;
 using boost::asio::dynamic_buffer;
 using boost::asio::co_spawn;
 using boost::asio::detached;
-using boost::asio::experimental::channel;
+using boost::asio::channel;
 using boost::asio::io_context;
 using boost::asio::ip::tcp;
 using boost::asio::steady_timer;
@@ -2740,3 +2740,466 @@ TEST_CASE("example: cpp20/channels/throttling_proxy") {
     CHECK(ex_out.str() == std::string_view(R"ex(received: hello)ex"));
 }
 }  // namespace ex_cpp20_channels_throttling_proxy
+
+// libs/asio/example/cpp20/services/sort_server.cpp
+namespace ex_cpp20_services_sort_server {
+#undef SERVICES_ASYNC_SORT_HPP
+//
+// async_sort.hpp
+// ~~~~~~~~~~~~~~
+//
+// Copyright (c) 2003-2026 Christopher M. Kohlhoff (chris at kohlhoff dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+#ifndef SERVICES_ASYNC_SORT_HPP
+#define SERVICES_ASYNC_SORT_HPP
+
+// ---- inlined worker_thread_service.hpp ----
+#undef SERVICES_WORKER_THREAD_SERVICE_HPP
+//
+// worker_thread_service.hpp
+// ~~~~~~~~~~~~~~~~~~~~~~~~~
+//
+// Copyright (c) 2003-2026 Christopher M. Kohlhoff (chris at kohlhoff dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+#ifndef SERVICES_WORKER_THREAD_SERVICE_HPP
+#define SERVICES_WORKER_THREAD_SERVICE_HPP
+
+
+namespace services {
+
+// Service that provides a private pool of worker threads, so that expensive
+// work can be performed without blocking the threads that run the main I/O
+// execution context.
+class worker_thread_service
+  : public boost::asio::execution_context::service
+{
+public:
+  // The type used to identify this service in the execution context.
+  using key_type = worker_thread_service;
+
+  // The type of the executor used to submit work to the worker threads.
+  using executor_type = boost::asio::thread_pool::executor_type;
+
+  // Constructor creates one worker thread per hardware thread.
+  explicit worker_thread_service(boost::asio::execution_context& context)
+    : boost::asio::execution_context::service(context),
+      thread_pool_(std::max(std::thread::hardware_concurrency(), 1u))
+  {
+  }
+
+  worker_thread_service(const worker_thread_service&) = delete;
+  worker_thread_service& operator=(const worker_thread_service&) = delete;
+
+  // Obtain the executor used to submit work to the worker threads.
+  executor_type get_executor() noexcept
+  {
+    return thread_pool_.get_executor();
+  }
+
+private:
+  // Destroy all user-defined handler objects owned by the service.
+  void shutdown() noexcept override
+  {
+    // Prevent any queued work from starting, and wait for any work that is
+    // currently in progress to finish.
+    thread_pool_.stop();
+    thread_pool_.join();
+
+    // The service requirements stipulate that the shutdown function shall
+    // destroy all copies of user-defined function objects that are held by the
+    // service. This includes any abandoned work, and the completion handlers
+    // that it owns, which must be destroyed now rather than when the thread
+    // pool itself is destroyed, as they may refer to other services in the
+    // execution context.
+    thread_pool_.shutdown();
+  }
+
+  // The thread pool's shutdown() function is protected, so we derive from it
+  // to make it accessible to the service.
+  class private_thread_pool
+    : public boost::asio::thread_pool
+  {
+  public:
+    using boost::asio::thread_pool::thread_pool;
+    using boost::asio::thread_pool::shutdown;
+  };
+
+  // Private thread pool used to run the worker threads.
+  private_thread_pool thread_pool_;
+};
+
+} // namespace services
+
+#endif // SERVICES_WORKER_THREAD_SERVICE_HPP
+// ---- end worker_thread_service.hpp ----
+
+namespace services {
+
+// Start an asynchronous sort of the given range, using the worker threads of
+// the executor's execution context. The range must remain valid until the
+// completion handler is invoked or destroyed.
+template <boost::asio::execution::executor Executor,
+    std::random_access_iterator Iterator,
+    boost::asio::completion_token_for<void()> CompletionToken
+      = boost::asio::default_completion_token_t<Executor>>
+  requires std::sortable<Iterator>
+auto async_sort(const Executor& ex, Iterator first, Iterator last,
+    CompletionToken&& token = boost::asio::default_completion_token_t<Executor>())
+{
+  // Obtain the worker thread service from the executor's execution context.
+  boost::asio::execution_context& context = boost::asio::query(ex, boost::asio::execution::context);
+  auto& workers = boost::asio::use_service<worker_thread_service>(context);
+
+  return boost::asio::async_initiate<CompletionToken, void()>(
+      [](auto handler, const Executor& ex,
+        worker_thread_service::executor_type workers_ex,
+        Iterator first, Iterator last)
+      {
+        // Bind the handler's associated executor, defaulting to the supplied
+        // one, so that the completion is delivered on that executor.
+        auto handler_ex = boost::asio::get_associated_executor(handler, ex);
+
+        // Run the sort on a worker thread. The post function maintains
+        // outstanding work on the handler's executor until the completion is
+        // delivered.
+        boost::asio::post([first, last]{ std::sort(first, last); }, workers_ex,
+            boost::asio::bind_executor(handler_ex, std::move(handler)));
+      }, token, ex, workers.get_executor(), first, last);
+}
+
+} // namespace services
+
+#endif // SERVICES_ASYNC_SORT_HPP
+// ---- end async_sort.hpp ----
+
+using boost::asio::ip::tcp;
+using boost::asio::awaitable;
+using boost::asio::co_spawn;
+using boost::asio::detached;
+namespace this_coro = boost::asio::this_coro;
+
+awaitable<void> sort_words(tcp::socket socket)
+{
+  constexpr std::size_t max_line_length = 65536;
+  std::string data;
+  for (;;)
+  {
+    // Read a line containing words separated by spaces.
+    std::size_t n = co_await boost::asio::async_read_until(socket,
+        boost::asio::dynamic_buffer(data, max_line_length), '\n');
+
+    std::istringstream line(data.substr(0, n));
+    data.erase(0, n);
+    std::vector<std::string> words{
+      std::istream_iterator<std::string>(line),
+      std::istream_iterator<std::string>()};
+
+    // Sort the words on the worker pool.
+    co_await services::async_sort(
+        co_await this_coro::executor,
+        words.begin(), words.end());
+
+    std::string reply;
+    for (const std::string& word : words)
+      reply += (reply.empty() ? "" : " ") + word;
+    reply += '\n';
+
+    co_await boost::asio::async_write(socket, boost::asio::buffer(reply));
+  }
+}
+
+awaitable<void> listener()
+{
+  auto executor = co_await this_coro::executor;
+  tcp::acceptor acceptor(executor, {tcp::v4(), 0});
+  ex_listening(acceptor.local_endpoint().port());
+  for (;;)
+  {
+    tcp::socket socket = co_await acceptor.async_accept();
+    co_spawn(executor, sort_words(std::move(socket)), detached);
+  }
+}
+
+int example_main()
+{
+  try
+  {
+    boost::asio::io_context io_context(1);
+
+    // Stopping the io_context abandons all outstanding operations. When the
+    // io_context is destroyed, the worker thread service waits for any sorts
+    // in progress to finish, and destroys those that have not yet started.
+    boost::asio::signal_set signals(io_context, SIGINT, SIGTERM);
+    signals.async_wait([&](auto, auto){ io_context.stop(); });
+
+    co_spawn(io_context, listener(), detached);
+
+    io_context.run();
+  }
+  catch (std::exception& e)
+  {
+    ex_printf("Exception: %s\n", e.what());
+  }
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp20/services/sort_server") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    ex_args = {"example"};
+    ex_port = "0";
+    ex_argv_store.clear();
+    for (auto& a : ex_args) ex_argv_store.push_back(a.data());
+    ex_argv_store.push_back(nullptr);
+    ex_argv = ex_argv_store.data();
+    ex_argc = int(ex_args.size());
+    int rc = (ex_serve_async([a = ex_args] { (void)ex_call_main(&example_main, a); }, ex_port), (ex_tcp_exchange(ex_port, "pear apple banana\n", 18)));
+    CHECK(rc == 0);
+    CHECK(ex_out.str() == std::string_view(R"ex(received: apple banana pear
+)ex"));
+}
+}  // namespace ex_cpp20_services_sort_server
+
+// libs/asio/example/cpp20/tutorial/daytime8/server.cpp
+namespace ex_cpp20_tutorial_daytime8_server {
+using boost::asio::ip::tcp;
+
+std::string make_daytime_string()
+{
+  using namespace std; // For time_t, time and ctime;
+  time_t now = time(0);
+  return ctime(&now);
+}
+
+boost::asio::awaitable<void> serve(tcp::socket socket)
+{
+  std::string message = make_daytime_string();
+
+  co_await boost::asio::async_write(socket, boost::asio::buffer(message));
+}
+
+boost::asio::awaitable<void> listener()
+{
+  auto executor = co_await boost::asio::this_coro::executor;
+  tcp::acceptor acceptor(executor, tcp::endpoint(tcp::v4(), 0));
+  ex_listening(acceptor.local_endpoint().port());
+
+  for (;;)
+  {
+    tcp::socket socket = co_await acceptor.async_accept();
+
+    boost::asio::co_spawn(executor, serve(std::move(socket)), boost::asio::detached);
+  }
+}
+
+int example_main()
+{
+  try
+  {
+    boost::asio::io_context io_context;
+
+    boost::asio::co_spawn(io_context, listener(),
+        [](std::exception_ptr e)
+        {
+          if (e)
+            std::rethrow_exception(e);
+        });
+
+    io_context.run();
+  }
+  catch (std::exception& e)
+  {
+    ex_out << e.what() << std::endl;
+  }
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp20/tutorial/daytime8/server") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    ex_args = {"example"};
+    ex_port = "0";
+    ex_argv_store.clear();
+    for (auto& a : ex_args) ex_argv_store.push_back(a.data());
+    ex_argv_store.push_back(nullptr);
+    ex_argv = ex_argv_store.data();
+    ex_argc = int(ex_args.size());
+    int rc = (ex_serve_async([a = ex_args] { (void)ex_call_main(&example_main, a); }, ex_port), (ex_tcp_exchange(ex_port, "", 0, false)));
+    CHECK(rc == 0);
+    CHECK(ex_out.str() == std::string_view(R"ex(received: a line
+)ex"));
+}
+}  // namespace ex_cpp20_tutorial_daytime8_server
+
+// libs/asio/example/cpp20/tutorial/daytime9/client.cpp
+namespace ex_cpp20_tutorial_daytime9_client {
+using boost::asio::ip::tcp;
+
+boost::asio::awaitable<void> get_daytime(std::string host)
+{
+  auto executor = co_await boost::asio::this_coro::executor;
+
+  tcp::resolver resolver(executor);
+  tcp::resolver::results_type endpoints =
+    co_await resolver.async_resolve(host, ex_port);
+
+  tcp::socket socket(executor);
+  co_await boost::asio::async_connect(socket, endpoints,
+      boost::asio::cancel_after(boost::asio::chrono::seconds(10)));
+
+  try
+  {
+    for (;;)
+    {
+      std::array<char, 128> buf;
+
+      size_t len = co_await socket.async_read_some(boost::asio::buffer(buf),
+          boost::asio::cancel_after(boost::asio::chrono::seconds(10)));
+
+      ex_out.write(buf.data(), len);
+    }
+  }
+  catch (boost::system::system_error& e)
+  {
+    if (e.code() != boost::asio::error::eof)
+      throw; // Some other error.
+  }
+}
+
+int example_main(int argc, char* argv[])
+{
+  try
+  {
+    if (argc != 2)
+    {
+      ex_out << "Usage: client <host>" << std::endl;
+      return 1;
+    }
+
+    boost::asio::io_context io_context;
+
+    boost::asio::co_spawn(io_context, get_daytime(argv[1]),
+        [](std::exception_ptr e)
+        {
+          if (e)
+            std::rethrow_exception(e);
+        });
+
+    io_context.run();
+  }
+  catch (std::exception& e)
+  {
+    ex_out << e.what() << std::endl;
+  }
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp20/tutorial/daytime9/client") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    ex_args = {"example"};
+    ex_port = "0"; ex_serve_async([p = ex_port] { (void)ex_call_main(&ex_cpp20_tutorial_daytime8_server::example_main, std::vector<std::string>{"server"}); }, ex_port);
+    ex_args.push_back("127.0.0.1");
+    ex_argv_store.clear();
+    for (auto& a : ex_args) ex_argv_store.push_back(a.data());
+    ex_argv_store.push_back(nullptr);
+    ex_argv = ex_argv_store.data();
+    ex_argc = int(ex_args.size());
+    int rc = example_main(ex_argc, ex_argv_t{ex_argv});
+    CHECK(rc == 0);
+#if !(1)  // this output is not portable there (see the file header)
+    CHECK(ex_out.str() == std::string_view(R"ex(Sat Jan  2 07:46:39 2027
+)ex"));
+#endif
+}
+}  // namespace ex_cpp20_tutorial_daytime9_client
+
+// libs/asio/example/cpp20/tutorial/daytime10/client.cpp
+namespace ex_cpp20_tutorial_daytime10_client {
+using boost::asio::ip::tcp;
+
+boost::asio::awaitable<void> get_daytime(std::string host)
+{
+  auto executor = co_await boost::asio::this_coro::executor;
+
+  tcp::resolver resolver(executor);
+  tcp::resolver::results_type endpoints =
+    co_await resolver.async_resolve(host, ex_port);
+
+  tcp::socket socket(executor);
+  co_await boost::asio::async_connect(socket, endpoints,
+      boost::asio::cancel_after(boost::asio::chrono::seconds(10)));
+
+  for (;;)
+  {
+    std::array<char, 128> buf;
+
+    auto [error, len] = co_await socket.async_read_some(boost::asio::buffer(buf),
+        boost::asio::as_tuple(boost::asio::cancel_after(boost::asio::chrono::seconds(10))));
+
+    if (error == boost::asio::error::eof)
+      break; // Connection closed cleanly by peer.
+    else if (error)
+      throw boost::system::system_error(error); // Some other error.
+
+    ex_out.write(buf.data(), len);
+  }
+}
+
+int example_main(int argc, char* argv[])
+{
+  try
+  {
+    if (argc != 2)
+    {
+      ex_out << "Usage: client <host>" << std::endl;
+      return 1;
+    }
+
+    boost::asio::io_context io_context;
+
+    boost::asio::co_spawn(io_context, get_daytime(argv[1]),
+        [](std::exception_ptr e)
+        {
+          if (e)
+            std::rethrow_exception(e);
+        });
+
+    io_context.run();
+  }
+  catch (std::exception& e)
+  {
+    ex_out << e.what() << std::endl;
+  }
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp20/tutorial/daytime10/client") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    ex_args = {"example"};
+    ex_port = "0"; ex_serve_async([p = ex_port] { (void)ex_call_main(&ex_cpp20_tutorial_daytime8_server::example_main, std::vector<std::string>{"server"}); }, ex_port);
+    ex_args.push_back("127.0.0.1");
+    ex_argv_store.clear();
+    for (auto& a : ex_args) ex_argv_store.push_back(a.data());
+    ex_argv_store.push_back(nullptr);
+    ex_argv = ex_argv_store.data();
+    ex_argc = int(ex_args.size());
+    int rc = example_main(ex_argc, ex_argv_t{ex_argv});
+    CHECK(rc == 0);
+#if !(1)  // this output is not portable there (see the file header)
+    CHECK(ex_out.str() == std::string_view(R"ex(Sat Jan  2 07:46:41 2027
+)ex"));
+#endif
+}
+}  // namespace ex_cpp20_tutorial_daytime10_client

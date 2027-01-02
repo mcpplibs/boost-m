@@ -88,10 +88,19 @@ COMPILED_INCLUDE_ONLY = list(bc.LIBS_COMPILED_INCLUDE_ONLY)
 MODULE_PREFIX = "mcpplibs.mwrap.boost"
 
 # mwrap feature names are lowercase kebab-case; the module suffix keeps the
-# upstream grouping spelling (underscores). `test` is the one internal key whose
-# feature does not follow the mechanical rule: it is the upstream CMake target
-# name boost_unit_test_framework, and it has no module (compiled include-only).
-FEATURE_NAME_OVERRIDE = {"test": "unit-test-framework"}
+# upstream grouping spelling (underscores or dots for nested sub-libraries).
+# Overrides align features with official Boost library/target names:
+# - `test`: upstream CMake target boost_unit_test_framework (compiled include-only)
+# - `numeric_{interval,odeint,ublas}`: standalone official Boost libraries whose
+#   headers live under boost/numeric/<name>/ (numeric_conversion keeps
+#   `numeric-conversion` to match its official name and avoid colliding with
+#   the top-level `conversion` library).
+FEATURE_NAME_OVERRIDE = {
+    "test": "unit-test-framework",
+    "numeric_interval": "interval",
+    "numeric_odeint": "odeint",
+    "numeric_ublas": "ublas",
+}
 
 
 def feature_name(lib):
@@ -103,7 +112,7 @@ def module_name(lib):
     """Full module name of a module-bearing library, else ''."""
     if lib in COMPILED_INCLUDE_ONLY:
         return ""
-    return MODULE_PREFIX + "." + lib
+    return bc.module_name(lib)
 
 
 # No `default` feature: most consumers name the libraries they import, so a
@@ -164,16 +173,7 @@ COMPILED_TU_GLOBS = {
         "upstream/boost/libs/cobalt/src/io/resolver.cpp",
         "upstream/boost/libs/cobalt/src/io/acceptor.cpp",
     ],
-    # container: alloc_lib.c excluded (C TU) AND dlmalloc.cpp excluded — its
-    # dlmalloc_* wrappers call the boost_cont_* C API defined in alloc_lib.c,
-    # so shipping either alone leaves undefined symbols.
-    "container": [
-        "upstream/boost/libs/container/src/global_resource.cpp",
-        "upstream/boost/libs/container/src/monotonic_buffer_resource.cpp",
-        "upstream/boost/libs/container/src/pool_resource.cpp",
-        "upstream/boost/libs/container/src/synchronized_pool_resource.cpp",
-        "upstream/boost/libs/container/src/unsynchronized_pool_resource.cpp",
-    ],
+    # container: became header-only again in Boost 1.93.0 (CMake INTERFACE).
     "contract": ["upstream/boost/libs/contract/src/contract.cpp"],
     # date_time: upstream CMake compiles only greg_month.cpp — the other
     # b2-era gregorian/posix_time TUs conflict with the 1.92 headers.
@@ -230,6 +230,7 @@ COMPILED_TU_GLOBS = {
 
 # Hand-maintained implies additions (union with the generated .deps edges).
 EXTRA_IMPLIES = {
+    "json": ["charconv"],
     "parser": ["charconv"],
     "version": ["macros"],
     "log": [
@@ -245,7 +246,7 @@ EXTRA_IMPLIES = {
         "iterator",
         "move",
         "mp11",
-        "numeric",
+        "numeric_conversion",
         "optional",
         "property_tree",
         "range",
@@ -552,8 +553,135 @@ def load_backend_owned(
     return owned
 
 
+_C_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_INT_SUFFIX_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*$")
+
+
+def _fixed_define_names(data: dict) -> set[str]:
+    """Collect macro names owned by fixed `[build]`, `[features.*]` or `[target.*.build]` defines."""
+    names: set[str] = set()
+
+    def _add(entries) -> None:
+        if not isinstance(entries, list):
+            return
+        for entry in entries:
+            if not isinstance(entry, str) or not entry:
+                continue
+            token = entry.removeprefix("!")
+            names.add(token.split("=", 1)[0])
+
+    _add(data.get("build", {}).get("defines"))
+    for fcfg in data.get("features", {}).values():
+        if isinstance(fcfg, dict):
+            _add(fcfg.get("defines"))
+    for tcfg in data.get("target", {}).values():
+        if isinstance(tcfg, dict):
+            _add(tcfg.get("build", {}).get("defines"))
+    return names
+
+
+def _validate_assignable_defines(data: dict) -> None:
+    """Validate `[defines.<MACRO>]` tables per mcpp SPEC-004 §8.2."""
+    defines = data.get("defines")
+    if defines is None:
+        return
+    if not isinstance(defines, dict):
+        raise TypeError("[defines] must be a table")
+    fixed_names = _fixed_define_names(data)
+    allowed_keys = {"type", "default", "suffix", "min", "max", "scope", "values"}
+    for name, cfg in defines.items():
+        if not _C_IDENT_RE.match(name):
+            raise ValueError(f"[defines.{name}] is not a C identifier")
+        if name in fixed_names:
+            raise ValueError(
+                f"[defines.{name}] collides with a fixed define in build/features/target"
+            )
+        if not isinstance(cfg, dict):
+            raise TypeError(f"[defines.{name}] must be a table")
+        unknown = set(cfg) - allowed_keys
+        if unknown:
+            raise ValueError(
+                f"[defines.{name}] has unknown key(s): {', '.join(sorted(unknown))}"
+            )
+        dtype = cfg.get("type")
+        if dtype not in ("integer", "string", "enum"):
+            raise ValueError(f"[defines.{name}] type must be integer, string, or enum")
+        scope = cfg.get("scope", "interface")
+        if scope not in ("interface", "private"):
+            raise ValueError(f"[defines.{name}] scope must be interface or private")
+        if "suffix" in cfg:
+            suffix = cfg["suffix"]
+            if (
+                dtype != "integer"
+                or not isinstance(suffix, str)
+                or not _INT_SUFFIX_RE.match(suffix)
+            ):
+                raise ValueError(f"[defines.{name}] invalid integer suffix: {suffix!r}")
+        values = cfg.get("values")
+        if dtype == "enum":
+            if (
+                not isinstance(values, list)
+                or not values
+                or any(
+                    not isinstance(v, str) or not v or any(ch in v for ch in " \t\r\n")
+                    for v in values
+                )
+            ):
+                raise ValueError(
+                    f"[defines.{name}] enum values must be non-empty single-word strings"
+                )
+        elif values is not None:
+            raise ValueError(f"[defines.{name}] values is only valid for enum type")
+        if "default" not in cfg:
+            raise ValueError(f"[defines.{name}] missing required default")
+        default = cfg["default"]
+        is_undef = default is False
+        if not is_undef:
+            if isinstance(default, bool):
+                raise ValueError(f"[defines.{name}] default cannot be true")
+            if dtype == "integer":
+                if not isinstance(default, int):
+                    raise ValueError(
+                        f"[defines.{name}] default must be an integer or false"
+                    )
+            else:
+                if not isinstance(default, str):
+                    raise ValueError(
+                        f"[defines.{name}] default must be a string or false"
+                    )
+                if any(ch in default for ch in " \t\r\n"):
+                    raise ValueError(
+                        f"[defines.{name}] default must not contain whitespace"
+                    )
+                if dtype == "enum" and default not in values:
+                    raise ValueError(
+                        f"[defines.{name}] default {default!r} is not in values"
+                    )
+        has_min = "min" in cfg
+        has_max = "max" in cfg
+        if has_min and (
+            dtype != "integer"
+            or isinstance(cfg["min"], bool)
+            or not isinstance(cfg["min"], int)
+        ):
+            raise ValueError(f"[defines.{name}] min must be an integer")
+        if has_max and (
+            dtype != "integer"
+            or isinstance(cfg["max"], bool)
+            or not isinstance(cfg["max"], int)
+        ):
+            raise ValueError(f"[defines.{name}] max must be an integer")
+        if has_min and has_max and cfg["min"] > cfg["max"]:
+            raise ValueError(f"[defines.{name}] min is greater than max")
+        if dtype == "integer" and not is_undef:
+            if has_min and default < cfg["min"]:
+                raise ValueError(f"[defines.{name}] default is below min")
+            if has_max and default > cfg["max"]:
+                raise ValueError(f"[defines.{name}] default is above max")
+
+
 def validate_rendered_manifest(rendered: str) -> None:
-    """Validate that the rendered manifest is legal TOML with coherent mutex groups."""
+    """Validate that the rendered manifest is legal TOML with coherent mutex groups and defines."""
     data = tomllib.loads(rendered)
     features = data.get("features", {})
     if not isinstance(features, dict):
@@ -561,6 +689,14 @@ def validate_rendered_manifest(rendered: str) -> None:
     for feat in data.get("feature-deps", {}):
         if feat not in features:
             raise ValueError(f"[feature-deps.{feat}] references unknown feature")
+    for selector, tcfg in data.get("target", {}).items():
+        if not isinstance(tcfg, dict):
+            continue
+        for feat in tcfg.get("feature-deps", {}):
+            if feat not in features:
+                raise ValueError(
+                    f"[target.{selector}.feature-deps.{feat}] references unknown feature"
+                )
     for gate, groups in data.get("feature-mutex-groups", {}).items():
         if gate not in features:
             raise ValueError(f"[feature-mutex-groups.{gate}] references unknown gate")
@@ -582,6 +718,7 @@ def validate_rendered_manifest(rendered: str) -> None:
                     f"[feature-mutex-groups.{gate}.{group_name}] default '{default}' "
                     f"is not in members"
                 )
+    _validate_assignable_defines(data)
 
 
 def _expand_globs(globs, drop=(), root: Path = ROOT):
@@ -614,11 +751,13 @@ def deps_of(lib):
     if not p.exists():
         return set()
     prefix = MODULE_PREFIX + "."
-    return {
-        line.strip()[len(prefix) :]
-        for line in p.read_text(encoding="utf-8").splitlines()
-        if line.strip().startswith(prefix)
-    }
+    out = set()
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith(prefix):
+            dep = bc.lib_from_module(line)
+            out.add(dep if dep is not None else line[len(prefix) :])
+    return out
 
 
 def module_imports(lib):
@@ -634,7 +773,8 @@ def module_imports(lib):
             continue
         name = line.split(None, -1)[-1].rstrip(";")
         if name.startswith(prefix):
-            out.add(name[len(prefix) :])
+            dep = bc.lib_from_module(name)
+            out.add(dep if dep is not None else name[len(prefix) :])
     return out
 
 
@@ -739,7 +879,7 @@ def render_modules_lst():
     features (log, unit-test-framework) are absent because they have no CMI."""
     return (
         "\n".join(
-            f"{feature_name(lib)}\t{lib}"
+            f"{feature_name(lib)}\t{bc.module_suffix(lib)}"
             for lib in LIBS
             if lib not in COMPILED_INCLUDE_ONLY
         )

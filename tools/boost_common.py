@@ -148,6 +148,7 @@ LIBS_T1A = [
     "histogram",
     "hof",
     "icl",
+    "int128",
     "integer",
     "intrusive",
     "lambda",
@@ -227,7 +228,10 @@ LIBS_T1B = [
     "interprocess",
     "mqtt5",
     "multiprecision",
-    "numeric",
+    "numeric_conversion",
+    "numeric_interval",
+    "numeric_odeint",
+    "numeric_ublas",
     "polygon",
     "qvm",
 ]
@@ -290,8 +294,45 @@ LIBS_T4 = [
 # globs. The feature still ships through gen_features.py — sources = .cppm +
 # empty TU glob set, implies = empty (deps_of() returns ∅ when the .deps file
 # is absent, which it intentionally is for SPECIAL).
-LIBS_SPECIAL = ["version", "macros"]
+LIBS_SPECIAL = ["numeric", "version", "macros"]
 TARGET_LIBS = LIBS_M3 + LIBS_M4 + LIBS_T1A + LIBS_T2 + LIBS_T1B + LIBS_SPECIAL
+
+# Sub-libraries whose headers live under a parent directory
+# boost/<parent>/<sublib>/ (and optional boost/<parent>/<sublib>.hpp) rather
+# than boost/<lib>/. Used for header discovery, file ownership, include-edge
+# detection, and hierarchical module naming (mcpplibs.mwrap.boost.<parent>.<sublib>).
+# The parent name itself (e.g. `numeric`) is retained in LIBS_SPECIAL as a thin
+# backwards-compatible aggregate facade and does not directly own files under
+# boost/<parent>/.
+SUBLIB_PATHS = {
+    "numeric_conversion": "numeric/conversion",
+    "numeric_interval": "numeric/interval",
+    "numeric_odeint": "numeric/odeint",
+    "numeric_ublas": "numeric/ublas",
+}
+SUBLIB_PARENTS = frozenset(p.split("/", 1)[0] for p in SUBLIB_PATHS.values())
+_SUBLIB_BY_PATH = {path: lib for lib, path in SUBLIB_PATHS.items()}
+
+
+def module_suffix(lib: str) -> str:
+    """Module suffix after MODULE_PREFIX (e.g. 'numeric.odeint' for 'numeric_odeint')."""
+    if lib in SUBLIB_PATHS:
+        return SUBLIB_PATHS[lib].replace("/", ".")
+    return lib
+
+
+def module_name(lib: str) -> str:
+    """Full C++23 module name for a target library."""
+    return f"{MODULE_PREFIX}.{module_suffix(lib)}"
+
+
+_SUFFIX_TO_LIB = {module_suffix(lib): lib for lib in TARGET_LIBS}
+
+
+def lib_from_module(mod: str) -> str | None:
+    """Map a full module name or suffix back to its internal TARGET_LIBS key."""
+    return _SUFFIX_TO_LIB.get(mod.removeprefix(MODULE_PREFIX + "."))
+
 
 # Public headers the prefix rules (boost/<lib>/** minus detail/, boost/<lib>.hpp)
 # do not see. Paths are relative to boost/.
@@ -490,15 +531,18 @@ def resolve_headers_heuristic(lib: str):
     The bundle TU / .cppm GMF includes the include-DAG sources of this set
     (see gfm_headers_of), mirroring what an upstream consumer's #include
     exposes."""
+    if lib in SUBLIB_PARENTS:
+        return []
+    subpath = SUBLIB_PATHS.get(lib, lib)
     headers = set()
-    d = BOOST_ROOT / lib
+    d = BOOST_ROOT / subpath
     if d.is_dir():
         headers.update(
             p
             for p in d.rglob("*.hpp")
             if p.is_file() and "detail" not in p.relative_to(BOOST_ROOT).parts
         )
-    single = BOOST_ROOT / (lib + ".hpp")
+    single = BOOST_ROOT / (subpath + ".hpp")
     if single.is_file():
         headers.add(single)
     headers.update(
@@ -689,11 +733,14 @@ def build_file_to_lib():
     files whose name is not a library's."""
     mapping = {}
     for lib in TARGET_LIBS:
-        d = BOOST_ROOT / lib
+        if lib in SUBLIB_PARENTS:
+            continue
+        subpath = SUBLIB_PATHS.get(lib, lib)
+        d = BOOST_ROOT / subpath
         if d.is_dir():
             for p in d.rglob("*.hpp"):
                 mapping[str(p.resolve()).lower()] = lib
-        single = BOOST_ROOT / (lib + ".hpp")
+        single = BOOST_ROOT / (subpath + ".hpp")
         if single.is_file():
             mapping[str(single.resolve()).lower()] = lib
     for name, lib in TOP_LEVEL_OWNERS.items():
@@ -719,12 +766,19 @@ _INC_RE = re.compile(r'^\s*#\s*include\s*[<"](boost/[A-Za-z0-9_./]+)', re.MULTIL
 def _lib_of_include(rel: str):
     """boost/<x>... -> target lib x ('' when not a target lib root).
 
-    Handles both directory roots (boost/<lib>/...) and single-header
+    Handles directory roots (boost/<lib>/...), nested sublib roots
+    (boost/<parent>/<sublib>/... and boost/<parent>/<sublib>.hpp), single-header
     aggregates (boost/<lib>.hpp, e.g. boost/tokenizer.hpp / boost/crc.hpp),
     and the TOP_LEVEL_OWNERS files (boost/polymorphic_cast.hpp -> conversion)."""
-    top = rel[len("boost/") :].split("/")[0]
+    parts = rel[len("boost/") :].split("/")
+    top = parts[0]
     if top in TOP_LEVEL_OWNERS:
         return TOP_LEVEL_OWNERS[top]
+    if top in SUBLIB_PARENTS:
+        if len(parts) < 2:
+            return ""
+        second = parts[1].rsplit(".", 1)[0] if "." in parts[1] else parts[1]
+        return _SUBLIB_BY_PATH.get(f"{top}/{second}", "")
     if "." in top:
         # single-header aggregate include (boost/<lib>.hpp)
         stem = top.rsplit(".", 1)[0]

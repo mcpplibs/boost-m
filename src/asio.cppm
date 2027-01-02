@@ -4,16 +4,25 @@ module;
 #include <boost/asio.hpp>
 #include <boost/asio/deadline_timer.hpp>
 #include <boost/asio/experimental/as_single.hpp>
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
 #include <boost/asio/experimental/awaitable_operators.hpp>
+#endif
 #include <boost/asio/experimental/channel.hpp>
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
 #include <boost/asio/experimental/co_composed.hpp>
 #include <boost/asio/experimental/co_spawn.hpp>
+#endif
 #include <boost/asio/experimental/concurrent_channel.hpp>
+#include <boost/asio/experimental/parallel_group.hpp>
 #include <boost/asio/experimental/promise.hpp>
+#if defined(BOOST_ASIO_HAS_CO_AWAIT)
 #include <boost/asio/experimental/use_coro.hpp>
+#endif
 #include <boost/asio/experimental/use_promise.hpp>
 #include <boost/asio/fwd.hpp>
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER) || defined(BOOST_ASIO_HAS_ASM_FIBER)
 #include <boost/asio/spawn.hpp>
+#endif
 #include <boost/asio/ssl/stream_base.hpp>
 #if defined(MCPP_FEATURE_BACKEND_ASIO_OPENSSL) || defined(MCPP_FEATURE_BACKEND_ASIO_WOLFSSL)
 #include <boost/asio/ssl.hpp>
@@ -26,6 +35,8 @@ module;
 #include <boost/asio/ts/net.hpp>
 #include <boost/asio/unyield.hpp>
 #include <boost/asio/yield.hpp>
+#include <boost/asio/experimental/basic_channel.hpp>
+#include <boost/asio/experimental/basic_concurrent_channel.hpp>
 
 export module mcpplibs.mwrap.boost.asio;
 

@@ -1,9 +1,9 @@
 # GENERATED FILE -- DO NOT EDIT BY HAND.
 # Source: mcpp/mcpp.toml.in (regenerate via `python3 tools/gen_features.py`).
 
-# boost-m — Boost 1.92.0 as C++23 named modules (mcpplibs.mwrap.boost).
+# boost-m — Boost 1.93.0 as C++23 named modules (mcpplibs.mwrap.boost).
 #
-#   upstream/boost/            pinned official Boost 1.92.0 tree (pruned), read-only
+#   upstream/boost/            pinned official Boost 1.93.0 tree (pruned), read-only
 #   patches/                   Boost / platform adaptations, replayed by tools/
 #   port/                      wrapper-side TUs, include entry and config
 #   src/<lib>.cppm             module interfaces (GMF include -> export module -> export using)
@@ -19,7 +19,7 @@
 # constants and <mwrap/boost/macros.hpp> is the include entry for the rest.
 #
 # tools/gen_features.py assembles ./mcpp.toml from mcpp/mcpp.toml.in,
-# mcpp/generated/*.toml and mcpp/features/*.toml. CI verifies it with --check.
+# mcpp/generated/*.toml, mcpp/features/*.toml and mcpp/defines/*.toml. CI verifies it with --check.
 # `mcpp build` compiles only the sources of the active features;
 # `mcpp test` also compiles the base list.
 #
@@ -29,16 +29,16 @@
 [package]
 namespace   = "mcpplibs.mwrap"
 name        = "boost"
-version     = "1.92.0"
-mcpp        = ">=2026.12.18.1"
-description = "Boost 1.92.0 C++23 named module wrapper — import mcpplibs.mwrap.boost.optional; API spelling unchanged"
+version     = "1.93.0"
+mcpp        = ">=2026.12.20.1"
+description = "Boost 1.93.0 C++23 named module wrapper — import mcpplibs.mwrap.boost.optional; API spelling unchanged"
 license     = "Apache-2.0"
 authors     = ["mcpp-community"]
 repo        = "https://github.com/mcpplibs/boost-m"
 platforms   = ["linux", "macos", "windows"]
 
 [package.metadata.mwrap]
-upstream-version = "1.92.0"
+upstream-version = "1.93.0"
 wrapper-revision = 0
 
 [build]
@@ -113,6 +113,7 @@ sources = [
     "src/histogram.cppm",
     "src/hof.cppm",
     "src/icl.cppm",
+    "src/int128.cppm",
     "src/integer.cppm",
     "src/intrusive.cppm",
     "src/lambda.cppm",
@@ -176,11 +177,6 @@ sources = [
     "upstream/boost/libs/cobalt/src/io/resolver.cpp",
     "upstream/boost/libs/cobalt/src/io/acceptor.cpp",
     "src/container.cppm",
-    "upstream/boost/libs/container/src/global_resource.cpp",
-    "upstream/boost/libs/container/src/monotonic_buffer_resource.cpp",
-    "upstream/boost/libs/container/src/pool_resource.cpp",
-    "upstream/boost/libs/container/src/synchronized_pool_resource.cpp",
-    "upstream/boost/libs/container/src/unsynchronized_pool_resource.cpp",
     "src/contract.cppm",
     "upstream/boost/libs/contract/src/contract.cpp",
     "src/date_time.cppm",
@@ -266,9 +262,13 @@ sources = [
     "src/interprocess.cppm",
     "src/mqtt5.cppm",
     "src/multiprecision.cppm",
-    "src/numeric.cppm",
+    "src/numeric_conversion.cppm",
+    "src/numeric_interval.cppm",
+    "src/numeric_odeint.cppm",
+    "src/numeric_ublas.cppm",
     "src/polygon.cppm",
     "src/qvm.cppm",
+    "src/numeric.cppm",
     "src/version.cppm",
     "src/macros.cppm",
 ]
@@ -314,8 +314,7 @@ cxxflags = ["-Wno-invalid-specialization"]
 # Boost headers that test __cplusplus (e.g. hana/traits.hpp) to take C++98
 # branches and reference traits removed in C++20 (such as std::is_literal_type).
 # Heavy template test TUs (geometry, math) exceed COFF's 65535-section limit
-# without /bigobj. link.exe takes foo.lib rather than -lfoo (it ignores -lfoo
-# from [target.windows.build] with LNK4044).
+# without /bigobj.
 # Without DOCTEST_CONFIG_IMPLEMENT, doctest 2.4.12 forward-declares
 # std::char_traits<char>, std::basic_istream, and std::basic_string in
 # namespace std; native MSVC 14.52 fails to merge those with `import std;`
@@ -325,7 +324,6 @@ cxxflags = ["-Wno-invalid-specialization"]
 [target.'cfg(compiler = "msvc")'.build]
 defines  = ["DOCTEST_CONFIG_USE_STD_HEADERS"]
 cxxflags = ["/Zc:__cplusplus", "/bigobj"]
-ldflags  = ["ws2_32.lib", "ntdll.lib", "shell32.lib", "advapi32.lib", "secur32.lib", "user32.lib", "synchronization.lib"]
 
 # Per-OS TU exclusion: the feature sources glob both platform directories and
 # the target table removes the other one (same symbol names in log's
@@ -336,11 +334,12 @@ sources = [
     "!upstream/boost/libs/thread/src/pthread/**",
     "!upstream/boost/libs/log/src/posix/**",
 ]
-# System libraries the Windows TUs need, mirroring upstream's WIN32 link set
-# (cobalt/process sockets and process info, log's object_name, atomic's
-# WaitOnAddress). clang++ on Windows takes -lfoo; native MSVC also passes
-# *.lib in [target.'cfg(compiler = "msvc")'.build].
-ldflags = ["-lws2_32", "-lntdll", "-lshell32", "-ladvapi32", "-lsecur32", "-luser32", "-lsynchronization"]
+
+# Propagate Windows system libraries to consumers in the linker's own syntax
+# (foo.lib for MSVC, -lfoo for GNU). Process needs ntdll and shell32 even
+# when the consumer only imports the module.
+[target.windows.runtime]
+libraries = ["ws2_32", "ntdll", "shell32", "advapi32", "secur32", "user32", "synchronization"]
 
 [target.unix.build]
 sources = [
@@ -430,7 +429,7 @@ members = [
 # --- from mcpp/generated/features.toml ---
 # Generated by tools/gen_features.py -- do not edit.
 [features]
-all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "container-hash", "mp11", "static-string", "scope", "type-traits", "algorithm", "iterator", "range", "io", "rational", "endian", "tuple", "system", "filesystem", "regex", "thread", "chrono", "program-options", "stacktrace", "json", "url", "align", "array", "assert", "assign", "bimap", "bind", "bloom", "callable-traits", "circular-buffer", "compat", "concept-check", "config", "conversion", "convert", "crc", "decimal", "dll", "dynamic-bitset", "flyweight", "format", "function", "functional", "hash2", "heap", "histogram", "hof", "icl", "integer", "intrusive", "lambda", "lambda2", "leaf", "lexical-cast", "lockfree", "logic", "move", "multi-array", "multi-index", "outcome", "parser", "pfr", "poly-collection", "pool", "property-map", "property-tree", "ptr-container", "ratio", "safe-numerics", "signals2", "smart-ptr", "sort", "statechart", "stl-interfaces", "throw-exception", "tokenizer", "type-index", "units", "unordered", "utility", "uuid", "winapi", "yap", "atomic", "charconv", "cobalt", "container", "contract", "date-time", "graph", "iostreams", "math", "nowide", "process", "random", "serialization", "timer", "type-erasure", "wave", "accumulators", "asio", "beast", "geometry", "gil", "hana", "interprocess", "mqtt5", "multiprecision", "numeric", "polygon", "qvm", "version", "macros"] }
+all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "container-hash", "mp11", "static-string", "scope", "type-traits", "algorithm", "iterator", "range", "io", "rational", "endian", "tuple", "system", "filesystem", "regex", "thread", "chrono", "program-options", "stacktrace", "json", "url", "align", "array", "assert", "assign", "bimap", "bind", "bloom", "callable-traits", "circular-buffer", "compat", "concept-check", "config", "conversion", "convert", "crc", "decimal", "dll", "dynamic-bitset", "flyweight", "format", "function", "functional", "hash2", "heap", "histogram", "hof", "icl", "int128", "integer", "intrusive", "lambda", "lambda2", "leaf", "lexical-cast", "lockfree", "logic", "move", "multi-array", "multi-index", "outcome", "parser", "pfr", "poly-collection", "pool", "property-map", "property-tree", "ptr-container", "ratio", "safe-numerics", "signals2", "smart-ptr", "sort", "statechart", "stl-interfaces", "throw-exception", "tokenizer", "type-index", "units", "unordered", "utility", "uuid", "winapi", "yap", "atomic", "charconv", "cobalt", "container", "contract", "date-time", "graph", "iostreams", "math", "nowide", "process", "random", "serialization", "timer", "type-erasure", "wave", "accumulators", "asio", "beast", "geometry", "gil", "hana", "interprocess", "mqtt5", "multiprecision", "numeric-conversion", "interval", "odeint", "ublas", "polygon", "qvm", "numeric", "version", "macros"] }
 [features.optional]
   sources = ["src/optional.cppm"]
   implies = ["assert", "config", "core", "type-traits"]
@@ -503,7 +502,7 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   implies = ["config", "container-hash"]
 [features.json]
   sources = ["src/json.cppm", "upstream/boost/libs/json/src/*.cpp"]
-  implies = ["assert", "container", "core", "endian", "mp11", "system", "variant2"]
+  implies = ["assert", "charconv", "container", "core", "endian", "mp11", "system", "variant2"]
 [features.url]
   sources = ["src/url.cppm", "upstream/boost/libs/url/src/**/*.cpp"]
   implies = ["assert", "core", "mp11", "optional", "system", "type-traits", "variant2"]
@@ -551,12 +550,13 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   sources = ["src/crc.cppm"]
 [features.decimal]
   sources = ["src/decimal.cppm"]
+  implies = ["int128"]
 [features.dll]
   sources = ["src/dll.cppm"]
   implies = ["assert", "core", "filesystem", "io", "type-index", "winapi"]
 [features.dynamic-bitset]
   sources = ["src/dynamic_bitset.cppm"]
-  implies = ["assert", "container-hash", "core"]
+  implies = ["assert", "container-hash", "core", "throw-exception"]
 [features.flyweight]
   sources = ["src/flyweight.cppm"]
   implies = ["assert", "config", "container-hash", "core", "interprocess", "mp11", "multi-index", "smart-ptr", "throw-exception", "type-traits", "unordered"]
@@ -583,12 +583,15 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
 [features.icl]
   sources = ["src/icl.cppm"]
   implies = ["assert", "config", "date-time", "io", "iterator", "rational", "smart-ptr", "type-traits", "utility"]
+[features.int128]
+  sources = ["src/int128.cppm"]
+  implies = ["assert", "charconv", "core"]
 [features.integer]
   sources = ["src/integer.cppm"]
   implies = ["assert", "config", "core", "throw-exception", "type-traits"]
 [features.intrusive]
   sources = ["src/intrusive.cppm"]
-  implies = ["move"]
+  implies = ["assert", "config", "move"]
 [features.lambda]
   sources = ["src/lambda.cppm"]
   implies = ["config", "tuple", "type-traits", "utility"]
@@ -624,7 +627,7 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   sources = ["src/pfr.cppm"]
 [features.poly-collection]
   sources = ["src/poly_collection.cppm"]
-  implies = ["assert", "config", "core", "iterator", "mp11", "smart-ptr", "type-erasure", "type-traits"]
+  implies = ["assert", "config", "container", "core", "iterator", "mp11", "smart-ptr", "type-erasure", "type-traits"]
 [features.pool]
   sources = ["src/pool.cppm"]
   implies = ["assert", "config", "integer", "throw-exception", "type-traits"]
@@ -694,27 +697,27 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   sources = ["src/cobalt.cppm", "upstream/boost/libs/cobalt/src/*.cpp", "upstream/boost/libs/cobalt/src/detail/*.cpp", "upstream/boost/libs/cobalt/src/io/steady_timer.cpp", "upstream/boost/libs/cobalt/src/io/system_timer.cpp", "upstream/boost/libs/cobalt/src/io/signal_set.cpp", "upstream/boost/libs/cobalt/src/io/sleep.cpp", "upstream/boost/libs/cobalt/src/io/read.cpp", "upstream/boost/libs/cobalt/src/io/write.cpp", "upstream/boost/libs/cobalt/src/io/serial_port.cpp", "upstream/boost/libs/cobalt/src/io/pipe.cpp", "upstream/boost/libs/cobalt/src/io/file.cpp", "upstream/boost/libs/cobalt/src/io/random_access_file.cpp", "upstream/boost/libs/cobalt/src/io/stream_file.cpp", "upstream/boost/libs/cobalt/src/io/endpoint.cpp", "upstream/boost/libs/cobalt/src/io/socket.cpp", "upstream/boost/libs/cobalt/src/io/datagram_socket.cpp", "upstream/boost/libs/cobalt/src/io/seq_packet_socket.cpp", "upstream/boost/libs/cobalt/src/io/stream_socket.cpp", "upstream/boost/libs/cobalt/src/io/resolver.cpp", "upstream/boost/libs/cobalt/src/io/acceptor.cpp"]
   implies = ["asio", "assert", "callable-traits", "circular-buffer", "config", "container", "core", "endian", "intrusive", "mp11", "smart-ptr", "static-string", "system", "throw-exception", "utility", "variant2"]
 [features.container]
-  sources = ["src/container.cppm", "upstream/boost/libs/container/src/global_resource.cpp", "upstream/boost/libs/container/src/monotonic_buffer_resource.cpp", "upstream/boost/libs/container/src/pool_resource.cpp", "upstream/boost/libs/container/src/synchronized_pool_resource.cpp", "upstream/boost/libs/container/src/unsynchronized_pool_resource.cpp"]
+  sources = ["src/container.cppm"]
   implies = ["assert", "config", "intrusive", "move"]
 [features.contract]
   sources = ["src/contract.cppm", "upstream/boost/libs/contract/src/contract.cpp"]
   implies = ["any", "assert", "config", "core", "function", "optional", "smart-ptr", "thread", "type-traits", "utility"]
 [features.date-time]
   sources = ["src/date_time.cppm", "upstream/boost/libs/date_time/src/gregorian/greg_month.cpp"]
-  implies = ["algorithm", "assert", "core", "io", "iterator", "numeric", "smart-ptr", "throw-exception", "tokenizer", "type-traits"]
+  implies = ["algorithm", "assert", "core", "io", "iterator", "lexical-cast", "numeric-conversion", "smart-ptr", "throw-exception", "tokenizer", "type-traits", "winapi"]
 [features.graph]
   sources = ["src/graph.cppm", "upstream/boost/libs/graph/src/*.cpp"]
-  implies = ["algorithm", "any", "array", "assert", "bimap", "concept-check", "config", "container-hash", "conversion", "core", "function", "integer", "iterator", "lexical-cast", "math", "move", "mp11", "multi-index", "multiprecision", "numeric", "optional", "property-map", "property-tree", "random", "range", "serialization", "smart-ptr", "throw-exception", "tuple", "type-traits", "unordered", "utility", "version"]
+  implies = ["any", "array", "assert", "concept-check", "config", "container-hash", "core", "function", "int128", "integer", "iterator", "lexical-cast", "mp11", "multi-index", "optional", "property-map", "random", "range", "smart-ptr", "throw-exception", "tuple", "type-traits", "unordered", "utility"]
 [features.iostreams]
   sources = ["src/iostreams.cppm", "upstream/boost/libs/iostreams/src/file_descriptor.cpp", "upstream/boost/libs/iostreams/src/mapped_file.cpp"]
   implies = ["assert", "concept-check", "config", "core", "iterator", "random", "range", "smart-ptr", "throw-exception", "type-traits", "utility"]
 [features.log]
   sources = ["upstream/boost/libs/log/src/attribute_name.cpp", "upstream/boost/libs/log/src/attribute_set.cpp", "upstream/boost/libs/log/src/attribute_value_set.cpp", "upstream/boost/libs/log/src/code_conversion.cpp", "upstream/boost/libs/log/src/core.cpp", "upstream/boost/libs/log/src/date_time_format_parser.cpp", "upstream/boost/libs/log/src/default_attribute_names.cpp", "upstream/boost/libs/log/src/default_sink.cpp", "upstream/boost/libs/log/src/dump.cpp", "upstream/boost/libs/log/src/event.cpp", "upstream/boost/libs/log/src/exceptions.cpp", "upstream/boost/libs/log/src/format_parser.cpp", "upstream/boost/libs/log/src/global_logger_storage.cpp", "upstream/boost/libs/log/src/named_scope.cpp", "upstream/boost/libs/log/src/named_scope_format_parser.cpp", "upstream/boost/libs/log/src/once_block.cpp", "upstream/boost/libs/log/src/permissions.cpp", "upstream/boost/libs/log/src/process_id.cpp", "upstream/boost/libs/log/src/process_name.cpp", "upstream/boost/libs/log/src/record_ostream.cpp", "upstream/boost/libs/log/src/severity_level.cpp", "upstream/boost/libs/log/src/spirit_encoding.cpp", "upstream/boost/libs/log/src/syslog_backend.cpp", "upstream/boost/libs/log/src/text_file_backend.cpp", "upstream/boost/libs/log/src/text_multifile_backend.cpp", "upstream/boost/libs/log/src/text_ostream_backend.cpp", "upstream/boost/libs/log/src/thread_id.cpp", "upstream/boost/libs/log/src/thread_specific.cpp", "upstream/boost/libs/log/src/threadsafe_queue.cpp", "upstream/boost/libs/log/src/timer.cpp", "upstream/boost/libs/log/src/timestamp.cpp", "upstream/boost/libs/log/src/trivial.cpp", "upstream/boost/libs/log/src/setup/default_filter_factory.cpp", "upstream/boost/libs/log/src/setup/default_formatter_factory.cpp", "upstream/boost/libs/log/src/setup/filter_parser.cpp", "upstream/boost/libs/log/src/setup/formatter_parser.cpp", "upstream/boost/libs/log/src/setup/init_from_settings.cpp", "upstream/boost/libs/log/src/setup/init_from_stream.cpp", "upstream/boost/libs/log/src/setup/matches_relation_factory.cpp", "upstream/boost/libs/log/src/setup/parser_utils.cpp", "upstream/boost/libs/log/src/setup/settings_parser.cpp", "upstream/boost/libs/log/src/windows/debug_output_backend.cpp", "upstream/boost/libs/log/src/windows/event_log_backend.cpp", "upstream/boost/libs/log/src/windows/ipc_reliable_message_queue.cpp", "upstream/boost/libs/log/src/windows/ipc_sync_wrappers.cpp", "upstream/boost/libs/log/src/windows/is_debugger_present.cpp", "upstream/boost/libs/log/src/windows/light_rw_mutex.cpp", "upstream/boost/libs/log/src/windows/mapped_shared_memory.cpp", "upstream/boost/libs/log/src/windows/object_name.cpp", "upstream/boost/libs/log/src/posix/ipc_reliable_message_queue.cpp", "upstream/boost/libs/log/src/posix/object_name.cpp"]
   flags = [{ glob = "upstream/boost/libs/log/src/windows/**", defines = ["SECURITY_WIN32"] }]
-  implies = ["assert", "atomic", "config", "core", "date-time", "filesystem", "integer", "intrusive", "io", "iterator", "move", "mp11", "numeric", "optional", "property-tree", "range", "regex", "smart-ptr", "system", "thread", "throw-exception", "type-index", "type-traits", "utility", "variant", "winapi"]
+  implies = ["assert", "atomic", "config", "core", "date-time", "filesystem", "integer", "intrusive", "io", "iterator", "move", "mp11", "numeric-conversion", "optional", "property-tree", "range", "regex", "smart-ptr", "system", "thread", "throw-exception", "type-index", "type-traits", "utility", "variant", "winapi"]
 [features.math]
   sources = ["src/math.cppm"]
-  implies = ["assert", "concept-check", "config", "core", "lexical-cast", "random"]
+  implies = ["assert", "concept-check", "config", "core", "integer", "lexical-cast", "random"]
 [features.nowide]
   sources = ["src/nowide.cppm", "upstream/boost/libs/nowide/src/*.cpp"]
   implies = ["config", "filesystem", "io"]
@@ -726,7 +729,7 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   implies = ["assert", "config", "core", "dynamic-bitset", "integer", "io", "system", "type-traits"]
 [features.serialization]
   sources = ["src/serialization.cppm", "upstream/boost/libs/serialization/src/*.cpp"]
-  implies = ["array", "assert", "config", "core", "integer", "io", "iterator", "move", "optional", "smart-ptr", "throw-exception", "type-traits", "utility"]
+  implies = ["array", "assert", "config", "core", "integer", "io", "iterator", "move", "optional", "smart-ptr", "throw-exception", "type-traits", "utility", "variant", "variant2"]
 [features.unit-test-framework]
   sources = ["upstream/boost/libs/test/src/compiler_log_formatter.cpp", "upstream/boost/libs/test/src/debug.cpp", "upstream/boost/libs/test/src/decorator.cpp", "upstream/boost/libs/test/src/execution_monitor.cpp", "upstream/boost/libs/test/src/framework.cpp", "upstream/boost/libs/test/src/junit_log_formatter.cpp", "upstream/boost/libs/test/src/plain_report_formatter.cpp", "upstream/boost/libs/test/src/progress_monitor.cpp", "upstream/boost/libs/test/src/results_collector.cpp", "upstream/boost/libs/test/src/results_reporter.cpp", "upstream/boost/libs/test/src/test_framework_init_observer.cpp", "upstream/boost/libs/test/src/test_tools.cpp", "upstream/boost/libs/test/src/test_tree.cpp", "upstream/boost/libs/test/src/unit_test_log.cpp", "upstream/boost/libs/test/src/unit_test_monitor.cpp", "upstream/boost/libs/test/src/unit_test_parameters.cpp", "upstream/boost/libs/test/src/xml_log_formatter.cpp", "upstream/boost/libs/test/src/xml_report_formatter.cpp"]
   implies = ["algorithm", "assert", "config", "core", "function", "iterator", "smart-ptr", "type-traits", "utility"]
@@ -741,7 +744,7 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   implies = ["assert", "concept-check", "config", "core", "filesystem", "format", "io", "iterator", "mp11", "multi-index", "optional", "pool", "smart-ptr", "thread", "throw-exception", "type-traits", "utility", "version"]
 [features.accumulators]
   sources = ["src/accumulators.cppm"]
-  implies = ["array", "assert", "circular-buffer", "concept-check", "config", "core", "iterator", "mp11", "numeric", "type-traits", "utility"]
+  implies = ["array", "assert", "circular-buffer", "concept-check", "config", "core", "iterator", "mp11", "numeric-conversion", "ublas", "range", "serialization", "type-traits", "utility"]
 [features.asio]
   sources = ["src/asio.cppm"]
   implies = ["align", "assert", "date-time", "smart-ptr", "system", "type-traits"]
@@ -750,10 +753,10 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   implies = ["asio", "assert", "config", "container-hash", "core", "endian", "intrusive", "logic", "mp11", "optional", "smart-ptr", "static-string", "system", "throw-exception", "type-index", "utility", "winapi"]
 [features.geometry]
   sources = ["src/geometry.cppm"]
-  implies = ["algorithm", "any", "array", "assert", "concept-check", "config", "container", "core", "graph", "integer", "iterator", "math", "mp11", "polygon", "qvm", "range", "rational", "smart-ptr", "thread", "throw-exception", "tokenizer", "tuple", "type-traits", "unordered", "utility", "variant", "variant2"]
+  implies = ["algorithm", "any", "array", "assert", "concept-check", "config", "container", "core", "graph", "integer", "iterator", "math", "mp11", "multiprecision", "polygon", "qvm", "range", "rational", "smart-ptr", "thread", "throw-exception", "tokenizer", "tuple", "type-traits", "unordered", "utility", "variant", "variant2"]
 [features.gil]
   sources = ["src/gil.cppm"]
-  implies = ["assert", "concept-check", "config", "container-hash", "core", "integer", "iterator", "mp11", "type-traits", "variant2"]
+  implies = ["assert", "concept-check", "config", "container-hash", "core", "integer", "mp11", "stl-interfaces", "type-traits", "variant2"]
 [features.hana]
   sources = ["src/hana.cppm"]
   implies = ["core", "tuple", "type-traits"]
@@ -766,14 +769,26 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
 [features.multiprecision]
   sources = ["src/multiprecision.cppm"]
   implies = ["assert", "io", "math", "random"]
-[features.numeric]
-  sources = ["src/numeric.cppm"]
-  implies = ["assert", "concept-check", "config", "core", "iterator", "lexical-cast", "math", "multi-array", "range", "serialization", "type-traits", "units", "utility"]
+[features.numeric-conversion]
+  sources = ["src/numeric_conversion.cppm"]
+  implies = ["assert", "config", "type-traits"]
+[features.interval]
+  sources = ["src/numeric_interval.cppm"]
+  implies = ["config", "logic", "type-traits"]
+[features.odeint]
+  sources = ["src/numeric_odeint.cppm"]
+  implies = ["assert", "concept-check", "config", "core", "math", "ublas", "range", "type-traits", "utility"]
+[features.ublas]
+  sources = ["src/numeric_ublas.cppm"]
+  implies = ["config", "core", "iterator", "range", "serialization", "type-traits", "utility"]
 [features.polygon]
   sources = ["src/polygon.cppm"]
   implies = ["config"]
 [features.qvm]
   sources = ["src/qvm.cppm"]
+[features.numeric]
+  sources = ["src/numeric.cppm"]
+  implies = ["numeric-conversion", "interval", "odeint", "ublas"]
 [features.version]
   sources = ["src/version.cppm"]
   implies = ["macros"]
@@ -781,8 +796,10 @@ all-modules = { implies = ["optional", "variant", "variant2", "any", "core", "co
   sources = ["src/macros.cppm"]
 
 # --- from mcpp/features/asio.toml ---
-# Gated SSL/TLS backend mutex group for Boost.Asio (mcpp SPEC-004 §8.3).
+# Gated backend and compilation mutex groups for Boost.Asio (mcpp SPEC-004 §8.3).
 # Members never appear in default or implies lists.
+
+# --- SSL/TLS backend ---
 
 [features.backend-asio-none]
 description = "Build Boost.Asio without SSL/TLS support (default)"
@@ -795,6 +812,22 @@ defines     = ["BOOST_MWRAP_ASIO_SSL_OPENSSL"]
 description = "Use wolfSSL (compat.wolfssl) as the Boost.Asio SSL/TLS backend"
 defines     = ["BOOST_MWRAP_ASIO_SSL_WOLFSSL", "BOOST_ASIO_USE_WOLFSSL"]
 
+[features.backend-asio-io-uring]
+description = "Enable Linux io_uring (async file I/O and registered buffers via compat.liburing)"
+defines     = ["BOOST_ASIO_HAS_IO_URING"]
+
+[features.backend-asio-io-uring-default]
+description = "Use Linux io_uring as the default reactor instead of epoll (via compat.liburing)"
+defines     = ["BOOST_ASIO_HAS_IO_URING", "BOOST_ASIO_HAS_IO_URING_AS_DEFAULT"]
+
+[features.backend-asio-header-only]
+description = "Build Boost.Asio in header-only mode (default)"
+
+[features.backend-asio-separate-compilation]
+description = "Build Boost.Asio with separate compilation (compiles port/asio_src.cpp)"
+defines     = ["BOOST_ASIO_SEPARATE_COMPILATION"]
+sources     = ["port/asio_src.cpp"]
+
 [feature-deps.backend-asio-openssl]
 compat.openssl = "3.5.10"
 
@@ -804,6 +837,23 @@ compat.wolfssl = { version = "5.9.4", features = ["asio"] }
 [feature-mutex-groups.asio.backend]
 members = ["backend-asio-none", "backend-asio-openssl", "backend-asio-wolfssl"]
 default = "backend-asio-none"
+
+# --- Linux io_uring backend (optional; zero members active by default) ---
+
+[feature-mutex-groups.asio.io-uring]
+members = ["backend-asio-io-uring", "backend-asio-io-uring-default"]
+
+# --- Compilation mode (header-only vs separate compilation) ---
+
+[feature-mutex-groups.asio.compilation]
+members = ["backend-asio-header-only", "backend-asio-separate-compilation"]
+default = "backend-asio-header-only"
+
+[target.'cfg(os = "linux")'.feature-deps.backend-asio-io-uring]
+compat.liburing = "2.15"
+
+[target.'cfg(os = "linux")'.feature-deps.backend-asio-io-uring-default]
+compat.liburing = "2.15"
 
 # --- from mcpp/features/log.toml ---
 # Gated SIMD dump backend mutex group for Boost.Log (mcpp SPEC-004 §8.3).
@@ -851,3 +901,440 @@ compat.icu = "78.3"
 [feature-mutex-groups.regex.backend]
 members = ["backend-regex-none", "backend-regex-icu"]
 default = "backend-regex-none"
+
+# --- from mcpp/defines/asio.toml ---
+# Assignable configuration macros for Boost.Asio (mcpp SPEC-004 §8.2, mcpp >= 2026.12.20.1).
+#
+# All macros default to `false` (undefined) so default builds emit no extra `-D`
+# flags and keep upstream Boost.Asio defaults unchanged. Boolean/presence switches
+# use `type = "integer", min = 1, max = 1` so consumers pass `1` to enable or
+# `false` to leave undefined (rejecting `0`, which `#ifdef` would treat as enabled).
+#
+# Macros owned by backend/compilation mutex groups (`BOOST_ASIO_USE_WOLFSSL`,
+# `BOOST_ASIO_HAS_IO_URING`, `BOOST_ASIO_HAS_IO_URING_AS_DEFAULT`,
+# `BOOST_ASIO_SEPARATE_COMPILATION`) live in `mcpp/features/asio.toml` instead.
+# Function-like macros (`BOOST_ASIO_ERROR_LOCATION(e)`, `BOOST_ASIO_ASSUME(expr)`)
+# and Boost-incompatible modes (`BOOST_ASIO_STANDALONE`, `BOOST_ASIO_NO_WIN32_LEAN_AND_MEAN`)
+# are intentionally omitted.
+
+# --- Value-configured macros ---
+
+# Global default concurrency hint for zero-arg io_context() (int or
+# BOOST_ASIO_CONCURRENCY_HINT_{UNSAFE,UNSAFE_IO,SAFE}; single word, no spaces).
+[defines.BOOST_ASIO_CONCURRENCY_HINT_DEFAULT]
+type    = "string"
+default = false
+
+# Concurrency hint for io_context(1) (int or BOOST_ASIO_CONCURRENCY_HINT_*).
+[defines.BOOST_ASIO_CONCURRENCY_HINT_1]
+type    = "string"
+default = false
+
+# Comma-separated bucket prime list without spaces (e.g. "3,13,23,53").
+[defines.BOOST_ASIO_HASH_MAP_BUCKETS]
+type    = "string"
+default = false
+
+# Shared strand_impl pool size for io_context::strand (upstream default: 193).
+[defines.BOOST_ASIO_STRAND_IMPLEMENTATIONS]
+type    = "integer"
+default = false
+min     = 1
+
+# Thread-local recycling allocator cache slots per tag (upstream default: 2).
+[defines.BOOST_ASIO_RECYCLING_ALLOCATOR_CACHE_SIZE]
+type    = "integer"
+default = false
+min     = 1
+
+# Custom handler tracking header path (e.g. "\"/abs/path/tracking.hpp\"", no spaces).
+[defines.BOOST_ASIO_CUSTOM_HANDLER_TRACKING]
+type    = "string"
+default = false
+
+# Inline namespace name for boost::asio ABI isolation (C++ identifier).
+[defines.BOOST_ASIO_VERSION_NAMESPACE]
+type    = "string"
+default = false
+
+# Stackless coroutine initial state generator macro (upstream: __COUNTER__ / __LINE__).
+[defines.BOOST_ASIO_CORO_VALUE_INIT]
+type    = "string"
+default = false
+
+# Override thread-local storage keyword (e.g. "thread_local", "__thread").
+[defines.BOOST_ASIO_THREAD_KEYWORD]
+type    = "string"
+default = false
+
+# --- ABI versioning, platform & compiler workarounds ---
+
+[defines.BOOST_ASIO_ENABLE_VERSION_NAMESPACE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_NOMINMAX]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_DEFAULT_LINKED_LIBS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_CANCELIO]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_CLR_WORKAROUND]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_OBJC_WORKAROUND]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_CXX11_MACROS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SECURE_RTL]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- OS reactor & low-level primitive controls ---
+
+[defines.BOOST_ASIO_DISABLE_EPOLL]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_EVENTFD]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_TIMERFD]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_FUTEX]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_KQUEUE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_DEV_POLL]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_IOCP]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_SRWLOCK]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_CONNECTEX]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SIGACTION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_GETADDRINFO]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_FENCED_BLOCK]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_THREAD_KEYWORD_EXTENSION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SSIZE_T]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- I/O facility & feature trimming ---
+
+[defines.BOOST_ASIO_DISABLE_FILE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_PIPE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SERIAL_PORT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_LOCAL_SOCKETS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_POSIX_STREAM_DESCRIPTOR]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_STREAM_HANDLE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_RANDOM_ACCESS_HANDLE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_OBJECT_HANDLE]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_WINDOWS_OVERLAPPED_PTR]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_SIGNAL]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_THREADS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_CO_AWAIT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_BOOST_CONTEXT_FIBER]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_BOOST_SOURCE_LOCATION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- Debugging & diagnostics ---
+
+[defines.BOOST_ASIO_ENABLE_HANDLER_TRACKING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_BUFFER_DEBUGGING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_BUFFER_DEBUGGING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_ERROR_LOCATION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_HANDLER_TYPE_REQUIREMENTS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_HANDLER_TYPE_REQUIREMENTS_ASSERT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_HANDLER_TYPE_REQUIREMENTS_ASSERT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- Performance & allocation ---
+
+[defines.BOOST_ASIO_DISABLE_SMALL_BLOCK_RECYCLING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_AWAITABLE_FRAME_RECYCLING]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_ENABLE_SEQUENTIAL_STRAND_ALLOCATION]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_HANDLER_HOOKS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_VISIBILITY]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_STD_ATOMIC_WAIT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_STD_ALIGNED_ALLOC]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+# --- API compatibility & deprecation ---
+
+[defines.BOOST_ASIO_NO_DEPRECATED]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_DISABLE_DEPRECATED_MSG]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_EXTENSIONS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_TS_EXECUTORS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_DYNAMIC_BUFFER_V1]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_EXCEPTIONS]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_TYPEID]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+
+[defines.BOOST_ASIO_NO_IOSTREAM]
+type    = "integer"
+default = false
+min     = 1
+max     = 1

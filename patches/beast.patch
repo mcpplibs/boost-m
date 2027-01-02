@@ -22,3 +22,19 @@ index f858232..99e72de 100644
  
  } // detail
  } // beast
+diff --git a/upstream/boost/boost/beast/_experimental/test/immediate_executor.hpp b/upstream/boost/boost/beast/_experimental/test/immediate_executor.hpp
+index 513e1d69..e18a3814 100644
+--- a/upstream/boost/boost/beast/_experimental/test/immediate_executor.hpp
++++ b/upstream/boost/boost/beast/_experimental/test/immediate_executor.hpp
+@@ -74,4 +74,5 @@ class immediate_executor
+ namespace asio
+ {
++BOOST_ASIO_INLINE_NAMESPACE_BEGIN
+ namespace traits
+ {
+@@ -114,4 +115,5 @@ struct query_static_constexpr_member<
+ };
+ } // traits
++BOOST_ASIO_INLINE_NAMESPACE_END
+ } // asio
+ #endif

@@ -7,6 +7,12 @@
 import std;
 import mcpplibs.mwrap.boost.accumulators;
 
+// Vector covariance exposes a uBLAS matrix through the accumulators facade.
+namespace nf = boost::numeric::functional;
+using vector_product = nf::outer_product<std::vector<double>, std::vector<double>,
+                                         nf::std_vector_tag, nf::std_vector_tag>;
+static_assert(std::is_same_v<vector_product::result_type, boost::numeric::ublas::matrix<double>>);
+
 int main() {
     namespace ba = boost::accumulators;
     ba::accumulator_set<double, ba::features<ba::tag::count, ba::tag::mean,

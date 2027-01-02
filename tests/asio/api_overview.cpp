@@ -634,3 +634,82 @@ TEST_CASE("doc: std_executors#std_executors") {
     static_assert(asio::execution::is_executor_v<decltype(ex)>);
     CHECK(asio::query(ex, asio::execution::blocking) == asio::execution::blocking.possibly);
 }
+
+TEST_CASE("doc: eager#eager") {
+    asio::io_context ctx;
+    // Start a timer eagerly and await via callback.
+    asio::steady_timer t1(ctx, 1ms);
+    auto op1 = t1.async_wait(asio::eager);
+    bool fired = false;
+    std::move(op1)([&](boost::system::error_code ec) { fired = !ec; });
+    ctx.run();
+    CHECK(fired);
+
+    // Type-erased eager_async_operation with use_future and cancellation.
+    ctx.restart();
+    asio::steady_timer t2(ctx, 1ms);
+    asio::steady_timer t3(ctx, 10s);
+    std::vector<asio::eager_async_operation<void(boost::system::error_code)>> ops;
+    ops.push_back(t2.async_wait(asio::eager));
+    ops.push_back(t3.async_wait(asio::eager));
+    ops[1].cancel();
+    auto f0 = std::move(ops[0])(asio::use_future);
+    boost::system::error_code cancelled_ec;
+    std::move(ops[1])([&](boost::system::error_code ec) { cancelled_ec = ec; });
+    ctx.run();
+    CHECK_NOTHROW(f0.get());
+    CHECK(cancelled_ec == asio::error::operation_aborted);
+
+    // C++20 coroutine co_await on eager handle.
+    ctx.restart();
+    bool coro_done = false;
+    asio::co_spawn(
+        ctx,
+        [&]() -> asio::awaitable<void> {
+            auto ex = co_await asio::this_coro::executor;
+            asio::steady_timer t(ex, 1ms);
+            auto op = t.async_wait(asio::eager);
+            auto [ec] = co_await std::move(op)(asio::as_tuple(asio::use_awaitable));
+            coro_done = !ec;
+        },
+        asio::detached);
+    ctx.run();
+    CHECK(coro_done);
+}
+
+TEST_CASE("doc: trampolines#trampolines") {
+    asio::io_context ctx;
+    auto tr = asio::make_trampoline(ctx.get_executor(), 64);
+
+    // Nested dispatch/post runs sequentially without recursion.
+    int depth = 0, max_depth = 0, ran = 0;
+    std::function<void(int)> step = [&](int remaining) {
+        ++depth;
+        max_depth = std::max(max_depth, depth);
+        ++ran;
+        if (remaining > 0) {
+            asio::dispatch(tr, [&, next = remaining - 1] { step(next); });
+        }
+        --depth;
+    };
+    asio::post(tr, [&] { step(10); });
+    ctx.run();
+    CHECK(ran == 11);
+    CHECK(max_depth == 1);
+
+    // Exercise require/prefer/query on trampoline and staging_executor (including
+    // cross-instantiation friend access under MSVC).
+    ctx.restart();
+    int staged_ran = 0;
+    auto tr_never = asio::require(tr, asio::execution::blocking.never);
+    auto tr_pref = asio::prefer(tr_never, asio::execution::relationship.continuation);
+    asio::post(tr_pref, [&] { ++staged_ran; });
+
+    asio::execution::staging_executor<asio::io_context::executor_type> staged(ctx.get_executor());
+    auto staged_never = asio::require(staged, asio::execution::blocking.never);
+    auto staged_pref = asio::prefer(staged_never, asio::execution::relationship.continuation);
+    CHECK(asio::query(staged_pref, asio::execution::blocking) == asio::execution::blocking.never);
+    staged_pref.execute([&] { ++staged_ran; });
+    ctx.run();
+    CHECK(staged_ran == 2);
+}

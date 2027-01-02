@@ -73,6 +73,7 @@ class immediate_executor
 #if ! BOOST_BEAST_DOXYGEN
 namespace asio
 {
+BOOST_ASIO_INLINE_NAMESPACE_BEGIN
 namespace traits
 {
 template<typename F>
@@ -113,6 +114,7 @@ struct query_static_constexpr_member<
     }
 };
 } // traits
+BOOST_ASIO_INLINE_NAMESPACE_END
 } // asio
 #endif
 

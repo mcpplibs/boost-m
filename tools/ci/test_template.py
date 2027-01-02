@@ -70,34 +70,38 @@ def install_fixture(home, namespace, name, version):
         if source.exists() and not (home / entry).exists():
             link_or_copy(source, home / entry)
 
-    registry = home / "registry"
-    (registry / "data/xpkgs").mkdir(parents=True, exist_ok=True)
-    # Not the ABI tables (`abi`, `abi.gen`, `abi.json`): mcpp regenerates them
-    # in this home from the linked payloads, and through a link it would write
-    # the fixture's paths into the donor's tables and prune the generation the
-    # donor's toolchains name as their interpreter (mcpp 2026.11.20.1).
-    for entry in ("bin", "subos", "config"):
-        source = donor / "registry" / entry
-        if source.exists() and not (registry / entry).exists():
-            link_or_copy(source, registry / entry)
-    donor_xpkgs = donor / "registry/data/xpkgs"
+    xpkgs = home / "xpkgs"
+    xpkgs.mkdir(parents=True, exist_ok=True)
+    package_key = namespace + "-x-" + name
+    donor_xpkgs = donor / "xpkgs"
     if donor_xpkgs.is_dir():
         for entry in donor_xpkgs.iterdir():
-            target = registry / "data/xpkgs" / entry.name
+            if entry.name == package_key:
+                continue
+            target = xpkgs / entry.name
             if not target.exists():
                 link_or_copy(entry, target)
+
+    # Keep the builtin registry pieces linked when the donor uses the builtin
+    # provider (`registry/{bin,subos,config}`). Skip the ABI tables (`abi`,
+    # `abi.gen`, `abi.json`): mcpp regenerates them in this home from the
+    # linked payloads, and through a link it would write the fixture's paths
+    # into the donor's tables and prune the generation the donor's toolchains
+    # name as their interpreter (mcpp 2026.11.20.1).
+    donor_registry = donor / "registry"
+    if donor_registry.is_dir():
+        registry = home / "registry"
+        registry.mkdir(parents=True, exist_ok=True)
+        for entry in ("bin", "subos", "config"):
+            source = donor_registry / entry
+            if source.exists() and not (registry / entry).exists():
+                link_or_copy(source, registry / entry)
 
     donor_indices = donor / "indices"
     if donor_indices.is_dir():
         shutil.copytree(donor_indices, home / "indices", dirs_exist_ok=True)
 
-    package_dir = (
-        registry
-        / "data/xpkgs"
-        / (namespace + "-x-" + name)
-        / version
-        / (name + "-" + version)
-    )
+    package_dir = xpkgs / package_key / version / (name + "-" + version)
     package_dir.parent.mkdir(parents=True, exist_ok=True)
     package_dir.symlink_to(ROOT, target_is_directory=True)
 
@@ -118,7 +122,11 @@ def install_fixture(home, namespace, name, version):
         )
         + "}}\n"
     )
-    (index / (namespace + "." + name + ".lua")).write_text(descriptor)
+    # Overwrite the published descriptor (pkgs/mwrap/<name>.lua) instead of
+    # adding a second file beside it: on NTFS, directory order sees boost.lua
+    # before mcpplibs.mwrap.boost.lua, so the older published version wins.
+    (index / (namespace + "." + name + ".lua")).unlink(missing_ok=True)
+    (index / (name + ".lua")).write_text(descriptor, encoding="utf-8")
     return package_dir
 
 

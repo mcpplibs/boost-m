@@ -1,0 +1,8 @@
+[package]
+name        = "boost-mutex-cobalt-asio-separate"
+version     = "0.1.0"
+description = "Consumer: Cobalt with separately compiled Asio and no Boost.Context fibers"
+license     = "Apache-2.0"
+
+[dependencies]
+mcpplibs.mwrap.boost = { path = "../../..", features = ["cobalt", "backend-asio-separate-compilation"], defines = { BOOST_ASIO_DISABLE_BOOST_CONTEXT_FIBER = 1 } }

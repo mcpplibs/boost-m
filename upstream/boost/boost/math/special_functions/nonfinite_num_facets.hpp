@@ -18,10 +18,12 @@
   for Floating-Point Infinities and NaNs.
 */
 
+#ifndef BOOST_MATH_BUILD_MODULE
 #include <cstring>
 #include <ios>
 #include <limits>
 #include <locale>
+#endif
 #include <boost/config.hpp> // boost-m vendored edit: BOOST_INLINE_CONSTEXPR below
 #include <boost/math/tools/throw_exception.hpp>
 #include <boost/math/special_functions/fpclassify.hpp>
@@ -33,13 +35,12 @@
 #  pragma warning(disable : 4706) // assignment within conditional expression.
 #endif
 
-namespace boost {
-  namespace math {
+BOOST_MATH_NAMESPACE_BEGIN
 
     // flags (enums can be ORed together)       -----------------------------------
+
     // boost-m vendored edit: BOOST_INLINE_CONSTEXPR (were const int: internal
     // linkage, not exportable from a module).
-
     BOOST_INLINE_CONSTEXPR int legacy = 0x1; //!< get facet will recognize most string representations of infinity and NaN.
     BOOST_INLINE_CONSTEXPR int signed_zero = 0x2; //!< put facet will distinguish between positive and negative zero.
     BOOST_INLINE_CONSTEXPR int trap_infinity = 0x4; /*!< put facet will throw an exception of type std::ios_base::failure
@@ -55,7 +56,7 @@ namespace boost {
 
     // class nonfinite_num_put -----------------------------------------------------
 
-    template<
+    BOOST_MATH_EXPORT template<
       class CharType,
       class OutputIterator = std::ostreambuf_iterator<CharType>
             >
@@ -98,7 +99,7 @@ namespace boost {
         static const CharType body_nan[4] = { 'n', 'a', 'n', '\0' };
         static const CharType* null_string = 0;
 
-        switch((boost::math::fpclassify)(val))
+        switch((BOOST_MATH_NAMESPACE::fpclassify)(val))
         {
 
         case FP_INFINITE:
@@ -106,7 +107,7 @@ namespace boost {
           {
             BOOST_MATH_THROW_EXCEPTION(std::ios_base::failure("Infinity"));
           }
-          else if((boost::math::signbit)(val))
+          else if((BOOST_MATH_NAMESPACE::signbit)(val))
           { // negative infinity.
             put_num_and_fill(it, iosb, prefix_minus, body_inf, fill, val);
           }
@@ -125,7 +126,7 @@ namespace boost {
           {
             BOOST_MATH_THROW_EXCEPTION(std::ios_base::failure("NaN"));
           }
-          else if((boost::math::signbit)(val))
+          else if((BOOST_MATH_NAMESPACE::signbit)(val))
           { // negative so "-nan".
             put_num_and_fill(it, iosb, prefix_minus, body_nan, fill, val);
           }
@@ -140,7 +141,7 @@ namespace boost {
           break;
 
         case FP_ZERO:
-          if((flags_ & signed_zero) && ((boost::math::signbit)(val)))
+          if((flags_ & signed_zero) && ((BOOST_MATH_NAMESPACE::signbit)(val)))
           { // Flag set to distinguish between positive and negative zero.
             // But string "0" should have stuff after decimal point if setprecision and/or exp format. 
 
@@ -232,7 +233,7 @@ namespace boost {
 
     // class nonfinite_num_get ------------------------------------------------------
 
-    template<
+    BOOST_MATH_EXPORT template<
       class CharType,
       class InputIterator = std::istreambuf_iterator<CharType>
     >
@@ -274,7 +275,7 @@ namespace boost {
       template<class ValType> static ValType positive_nan()
       {
         // On some platforms quiet_NaN() may be negative.
-        return (boost::math::copysign)(
+        return (BOOST_MATH_NAMESPACE::copysign)(
           std::numeric_limits<ValType>::quiet_NaN(), static_cast<ValType>(1)
           );
         // static_cast<ValType>(1) added Paul A. Bristow 5 Apr 11
@@ -319,7 +320,7 @@ namespace boost {
 
         if(negative)
         {
-          val = (boost::math::changesign)(val);
+          val = (BOOST_MATH_NAMESPACE::changesign)(val);
         }
       } // void get_signed
 
@@ -580,8 +581,7 @@ namespace boost {
 
     //------------------------------------------------------------------------------
 
-  }   // namespace math
-}   // namespace boost
+  BOOST_MATH_NAMESPACE_END
 
 #ifdef _MSC_VER
 #   pragma warning(pop)

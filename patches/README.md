@@ -8,7 +8,7 @@ skipped by the reverse check; `patch -p1` is the fallback without Git).
 The patches are minimal upstream adaptations: TU-local objects promoted to
 `inline constexpr` so a CMI and a consumer GMF cannot emit the same mangled
 symbol twice; internal-linkage/static helpers given external linkage for the
-export surface; platform guards for the vendored 1.92.0 tree; the `system`
+export surface; platform guards for the vendored 1.93.0 tree; the `system`
 split that moves function-local statics out of headers.
 
 Only the vendored tree is patched. The module layer is not: the export lists
@@ -18,14 +18,29 @@ guard, drop or verbatim line it needs is a rule with a written reason in
 `gen_exports.py --check` verifies against the generated data. Nothing is
 replayed over generator output.
 
-`numeric.patch` is the one functional adaptation with a release-mode edge:
-Boost.uBLAS tensor spells `BOOST_UBLAS_INLINE` before the `template<...>` head
-in a few member functions. `BOOST_UBLAS_INLINE` is empty in a checked build but
-`inline` under `NDEBUG`, and `inline template<...>` is ill-formed (gcc rejects
-it, clang misreads it as an explicit instantiation), so a release build of the
-numeric module needs the swap. The exported `same_impl_ex` follows the same
-header condition through the `numeric` guard in `tools/export_policy.toml`, so
-the release module neither exports a name the header hides nor fails on it.
+`container.patch`, `move.patch`, `numeric.patch`, and `openmethod.patch`
+were removed in Boost 1.93.0 because upstream fixed the underlying issues
+(`pmr/devector.hpp` include guard, `AdaptiveSortInsertionSortThreshold` removal,
+ublas tensor refactoring removing `strides.hpp` and `BOOST_UBLAS_INLINE` before
+`template<...>`, and `std::decay_t<decltype(Fn)>` in `override_aux`).
+`decimal.patch` now delegates `boost/decimal/detail/int128.hpp` and
+`boost/decimal/detail/fenv_rounding.hpp` to the standalone `<boost/int128/...>`
+headers added in Boost 1.93.0 so both libraries share a single `boost::int128`
+definition without ODR collisions. `int128.patch` promotes
+`BOOST_INT128_INLINE_CONSTEXPR` to `inline constexpr` under C++17+.
+`serialization.patch` dropped `codecvt_null.{hpp,cpp}` (upstream switched to
+`BOOST_WARCHIVE_DECL`) and fixes `boost/archive/iterators/istream_iterator.hpp`
+initializing `Elem m_current_value` with `NULL` (ill-formed on musl libc where
+`NULL` is `nullptr`, now instantiated by `remove_whitespace`'s new `m_end`
+member in 1.93.0), and `math.patch` dropped `constants.hpp` and
+`lambert_w_lookup_table.ipp` (upstream switched to `BOOST_MATH_INLINE_CONSTEXPR`).
+`safe_numerics.patch` also names the formerly anonymous namespace around
+`legal_overload_impl` in `safe_base_operations.hpp` as `legal_overload_detail`
+(with `using legal_overload_detail::legal_overload;`) so GCC 16 does not reject
+exported operators for exposing a TU-local entity. `test.patch` also ensures
+`execution_monitor.ipp` passes `ss_size >= MINSIGSTKSZ` when restoring a
+disabled alternate signal stack so macOS `sigaltstack(2)` does not fail with
+`ENOMEM`.
 
 `algorithm.patch` fixes an upstream bug rather than adapting to modules:
 `boost/algorithm/cxx17/transform_inclusive_scan.hpp` reuses the include guard
@@ -33,11 +48,6 @@ of `transform_reduce.hpp`, so a translation unit that includes both loses the
 second one. The algorithm module's GMF includes them in that order, and
 `boost::algorithm::transform_reduce` was missing from its export list; plain
 `#include` consumers hit the same bug. The patch gives the header its own guard.
-
-`container.patch` is the same upstream bug as `algorithm.patch`:
-`boost/container/pmr/devector.hpp` reuses the include guard of
-`pmr/vector.hpp`, so `boost::container::pmr::vector` and `vector_of` were
-missing from the container module (and from any TU including devector first).
 
 `convert.patch` is the TU-local-object case: `boost::throw_on_failure` was a
 namespace-scope `const` object (internal linkage), which a module cannot
@@ -71,12 +81,10 @@ internal linkage and cannot be exported, so the url module lacked them. The
 patch spells them `BOOST_INLINE_CONSTEXPR`, as upstream already does for
 `absolute_uri_rule` and `origin_form_rule`.
 
-`math.patch`: the `float_constants` / `double_constants` /
-`long_double_constants` objects of `BOOST_DEFINE_MATH_CONSTANT` and the
-nonfinite facet flags (`legacy`, `signed_zero`, `trap_infinity`, `trap_nan`) had
-internal linkage (`static constexpr`, `const int`) and were not exported; they
-become `inline constexpr` (the facet header spells it `BOOST_INLINE_CONSTEXPR`
-and now includes `boost/config.hpp`, which Boost.Math leaves out under
+`math.patch`: the nonfinite facet flags (`legacy`, `signed_zero`,
+`trap_infinity`, `trap_nan`) had internal linkage (`const int`) and were not
+exported; they become `BOOST_INLINE_CONSTEXPR` (and the facet header now
+includes `boost/config.hpp`, which Boost.Math leaves out under
 `BOOST_MATH_STANDALONE`). `tools/cubic_roots.hpp` called `sin` and the
 optimizers' line search `fabs` unqualified with no `using std::...`, so they
 found `::sin` / `::fabs` of the C library header, which a module's importers do
@@ -87,6 +95,19 @@ that type's `exp` has a narrower range than the type (musl's 113-bit
 the last little node; its weight becomes NaN at a node of 0, which the cosine
 loop (unlike the sine one) accepts, so every estimate is NaN. The loop now
 stops at a non-finite weight; the true weight there has already underflowed.
+Similarly, `tools/roots.hpp` (`bracket_root_towards_max` /
+`bracket_root_towards_min`) passed an uninitialized `int e` to `frexp`, which
+leaves `e` untouched on musl libc when the ratio is `±inf` (such as
+`guess / 0` or `max_value / guess` in `inverse_gaussian` quantile); `e` is now
+zero-initialized. Another upstream compatibility fix adjusts
+`cstdfloat/cstdfloat_cmath.hpp` for Clang + modern libstdc++ (e.g. `clice`
+parsing a GCC 16 + libstdc++ 16 compile database under `-std=c++23`): upstream
+gated its `namespace std { using ...::detail::abs; }` workaround on
+`__GNUC__ >= 7`, which Clang reports as `4` regardless of the libstdc++
+version, conflicting with libstdc++'s own `std::abs(__float128)`. The guard now
+checks `_GLIBCXX_RELEASE >= 7` first (falling back to `__GNUC__ >= 7` when
+`_GLIBCXX_RELEASE` is absent), keeping float128 enabled without requiring
+consumers to pass `-DBOOST_MATH_DISABLE_FLOAT128`.
 
 `variant.patch` works around a gcc 16.1 internal compiler error:
 `boost/variant/detail/has_result_type.hpp` declares its `no` type as a
@@ -99,18 +120,16 @@ from declaring exports on Windows. On the MSVC ABI, mcpp writes a `.def` for
 a shared library only when none of its objects declares an export (a declared
 one decides the whole surface; GNU ld's auto-export follows the same rule), so
 a single `dllexport` left the shared package DLL publishing nothing but itself
-and `tests/dll` failed to link. There were three of them, none tied to a DLL
+and `tests/dll` failed to link. There were two of them, none tied to a DLL
 build of Boost: the LNK4221 placeholder `foo` in thread's `win32/tss_dll.cpp`,
-now a plain extern function; `codecvt_null<wchar_t>`, `BOOST_SYMBOL_EXPORT`
-in every build, now only under `BOOST_SERIALIZATION_DYN_LINK` /
-`BOOST_ALL_DYN_LINK`; and `BOOST_DLLEXPORT` in
+now a plain extern function; and `BOOST_DLLEXPORT` in
 `boost/serialization/force_include.hpp`, which keeps registration code from
 being dropped. On clang for Windows it is now empty and `BOOST_USED` is
 `__attribute__((used))`, which is what ELF builds already use; cl also leaves
 it empty unless `BOOST_SERIALIZATION_DYN_LINK` / `BOOST_ALL_DYN_LINK` is
 defined.
 
-Every patch is reviewed against the 1.92.0 tag it was written for;
+Every patch is reviewed against the 1.93.0 tag it was written for;
 `upstream/boost/SOURCE.md` records the archive and checksum the tree comes
 from. A patch that neither applies nor is already applied fails the replay.
 
@@ -132,28 +151,22 @@ upstream's direct-CRTP fallback without affecting GCC or Clang (`clang-cl`
 does not define `BOOST_MSVC`); the 13 helper symbols declared only under that
 macro are guarded in `tools/export_policy.toml`.
 
-`bloom.patch`, `charconv.patch`, `decimal.patch`, `histogram.patch`,
-`move.patch`, `sort.patch`, `unordered.patch`, `winapi.patch`, and the
-MSVC-module additions to `accumulators.patch`, `interprocess.patch`,
-`json.patch`, `math.patch`, `mqtt5.patch`, `serialization.patch`,
-`system.patch`, and `url.patch` promote internal-linkage `static inline`
-functions (`mm_testc_si128`, `nbits32`, `nbits64`, `get_singleton_module`),
-internal-linkage namespace-scope `constexpr`/`static const` tables and tags
-(`default_bucket_count`, `default_map_options`, `default_location`,
-`INVALID_HANDLE_VALUE_`, `invalid_handle_value`, `hkey_local_machine`,
-`key_query_value`, `AdaptiveSortInsertionSortThreshold`, `tmsb`,
-`literal_strings`/`literal_sizes`, `lambert_w_lookup::*`, `charconv` /
-`decimal` / `int128` lookup tables, `histogram::axis::option::*`, `mqtt5`
-reason codes / encoder defs, and `url` detail charsets / rules), and
-`BOOST_MSVC`-guarded anonymous-namespace references in
-`boost/accumulators/numeric/functional*.hpp` to `inline` /
+`bloom.patch`, `charconv.patch`, `histogram.patch`, `int128.patch`,
+`sort.patch`, `unordered.patch`, `winapi.patch`, and the MSVC-module additions
+to `accumulators.patch`, `interprocess.patch`, `json.patch`, `mqtt5.patch`,
+`serialization.patch`, `system.patch`, and `url.patch` promote internal-linkage
+`static inline` functions (`mm_testc_si128`, `nbits32`, `nbits64`,
+`get_singleton_module`), internal-linkage namespace-scope
+`constexpr`/`static const` tables and tags (`default_bucket_count`,
+`default_map_options`, `default_location`, `INVALID_HANDLE_VALUE_`,
+`invalid_handle_value`, `hkey_local_machine`, `key_query_value`, `tmsb`,
+`literal_strings`/`literal_sizes`, `charconv` / `int128` lookup tables,
+`histogram::axis::option::*`, `mqtt5` reason codes / encoder defs, and `url`
+detail charsets / rules), and `BOOST_MSVC`-guarded anonymous-namespace
+references in `boost/accumulators/numeric/functional*.hpp` to `inline` /
 `BOOST_INLINE_CONSTEXPR` so native MSVC C++20 modules can emit, initialize, and
 link them from imported templates (`C2129` / `C7631` / `C2039` / `C2065` /
 `LNK2001`).
-
-`openmethod.patch` passes `std::decay_t<decltype(Fn)>` to `override_aux` in
-`boost/openmethod/core.hpp` so MSVC 14.52 matches the function-pointer partial
-specialization.
 
 `asio.patch` also selects `<wolfssl/openssl/...>` directly when
 `BOOST_ASIO_USE_WOLFSSL` is defined. The native wolfSSL include root is already
@@ -164,12 +177,36 @@ and the index descriptor uses feature-gated `include_dirs`.
 The SSL verification-mode constants use Asio's inline-variable macro so
 the module can export them on C++23.
 
+`asio.patch` also fixes upstream configuration-macro edge cases so Asio's
+module facade compiles cleanly under optional `[defines.*]` flags:
+`boost/asio/fwd.hpp` guards `typedef basic_streambuf<> streambuf;` with
+`!defined(BOOST_ASIO_NO_IOSTREAM)` (matching `basic_streambuf_fwd.hpp`);
+`boost/asio/experimental/use_coro.hpp` matches `fwd.hpp`'s
+`BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT` branch instead of unconditionally
+forward-declaring `class any_io_executor;` (which conflicts with
+`typedef executor any_io_executor;`). The guard in
+`boost/asio/posix/descriptor_base.hpp` matches the POSIX descriptor operations
+because serial ports and separately compiled services need the base even
+when both stream descriptors and pipes are disabled. The platform defaults
+in `boost/asio/detail/config.hpp` preserve a user-defined
+`BOOST_ASIO_THREAD_KEYWORD`.
+
+`process.patch` uses Asio's own forward declaration for `io_context` and
+puts the remaining Process v1 declarations inside Asio's optional inline
+version namespace on POSIX and Windows.
+
+`beast.patch` places the `immediate_executor` trait specializations inside
+Asio's optional inline version namespace. Otherwise native MSVC opens a
+separate `boost::asio::traits` namespace and cannot find the primary templates
+when Asio versioning is enabled.
+
 `asio.patch` and `url.patch` also work around native MSVC 14.52 C++20 module
 IFC bugs: `friend` declarations on GMF classes are not preserved across IFC
-import (breaking `private:` `query`/`require` on Asio executors and `private:`
-constructors/destructors on `url_view_base`/`url_base`/`static_url_base`, so
-the former stay `public:` under `BOOST_ASIO_MSVC` and the latter become
-`protected:`), Asio's `proxy`/`static_proxy` SFINAE wrappers in `require.hpp`,
+import (breaking `private:` `query`/`require`/`prefer` and `friend`-accessed
+members/constructors on Asio executors including `staging_executor` and
+`trampoline`, as well as `private:` constructors/destructors on
+`url_view_base`/`url_base`/`static_url_base`, so the former stay `public:` under
+`BOOST_ASIO_MSVC` and the latter become `protected:`), Asio's `proxy`/`static_proxy` SFINAE wrappers in `require.hpp`,
 `query.hpp`, `prefer.hpp`, `require_concept.hpp`, and `execution/*.hpp` fail
 expression SFINAE after IFC import (so `BOOST_ASIO_MSVC` takes upstream's
 `typedef T type;` fallback), `url_view_base::shared_impl` inheriting from
