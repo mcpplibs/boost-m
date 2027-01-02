@@ -199,6 +199,37 @@ class UnexplainedTests(unittest.TestCase):
             self.lost(base, now, removed={"a": "reason"}),
             [("b", "boost::x", "came from a, which is gone")],
         )
+        # Declaring the dropped import on the importer explains it.
+        self.assertEqual(
+            self.lost(base, now, "b drop-import a -- split", removed={"a": "reason"}),
+            [],
+        )
+
+    def test_drop_import_explains_only_inherited_names_from_declared_deps(self):
+        base = surface(
+            a=(["boost::x", "boost::shared"], []),
+            b=(["boost::y", "boost::shared"], []),
+            c=(["boost::own"], ["a", "b"]),
+        )
+        now = surface(
+            a=(["boost::x", "boost::shared"], []),
+            b=(["boost::y", "boost::shared"], []),
+            c=([], []),
+        )
+        # Declaring only `a` leaves `c`'s own lost export, `b`'s `boost::y`,
+        # AND `boost::shared` (which `b` also provided) unexplained.
+        lost = self.lost(base, now, "c drop-import a -- decoupled")
+        self.assertEqual(
+            [(m, n) for m, n, _ in lost],
+            [("c", "boost::own"), ("c", "boost::shared"), ("c", "boost::y")],
+        )
+        # Declaring both `a` and `b` still leaves `c`'s own export unexplained.
+        lost_both = self.lost(
+            base,
+            now,
+            "c drop-import a -- decoupled\nc drop-import b -- decoupled",
+        )
+        self.assertEqual(lost_both, [("c", "boost::own", "")])
 
 
 class SkipDirectiveTests(unittest.TestCase):
@@ -262,15 +293,23 @@ class StaleTests(unittest.TestCase):
         self.assertEqual(stale, ["gone: no such module", "range reaches boost::a"])
 
     def test_drop_import_stale_entries(self):
-        now = surface(core=(["boost::a"], []), range=([], ["core"]))
+        now = surface(
+            core=(["boost::a"], []),
+            range=([], ["core"]),
+            algo=([], ["range"]),
+            other=([], []),
+        )
         stale = cr.Explanations(
-            "range drop-import core -- still imported\n"
+            "range drop-import core -- still imported directly\n"
+            "algo drop-import core -- still imported transitively\n"
+            "algo drop-import other -- really dropped\n"
             "range drop-import missing -- no such dep\n"
             "gone drop-import core -- no such lib\n"
         ).stale(now)
         self.assertEqual(
             stale,
             [
+                "algo still imports core",
                 "gone: no such module",
                 "range still imports core",
                 "range drop-import missing: no such module",

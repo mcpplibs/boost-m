@@ -262,7 +262,7 @@ class Explanations:
                     out.append(f"{lib}: no such module")
                 elif dep not in surface.reach:
                     out.append(f"{lib} drop-import {dep}: no such module")
-                elif dep in surface.imports.get(lib, ()):
+                elif dep in surface.transitive_imports.get(lib, ()):
                     out.append(f"{lib} still imports {dep}")
         return out
 
@@ -279,28 +279,31 @@ def unexplained(base, now, explanations, removed=()):
         for name in sorted(base.reach[lib] - now.reach[lib]):
             # A name inherited only from imports that lost it too is reported
             # for (or explained by) those modules.
-            why = None
-            still_has_deps = []
             if name in base.own.get(lib, ()):
-                why = ""
-            else:
-                for dep in sorted(base.imports[lib]):
-                    if name not in base.reach.get(dep, ()):
-                        continue
-                    if dep not in now.reach:
-                        why = f"came from {dep}, which is gone"
-                        still_has_deps = []
-                        break
-                    elif name in now.reach[dep]:
-                        if why is None:
-                            why = f"{dep} still has it but is no longer imported"
-                        still_has_deps.append(dep)
-            if (
-                why is not None
-                and not explanations.explains(lib, name, now)
-                and not explanations.explains_dropped_import(lib, still_has_deps)
-            ):
-                out.append((lib, name, why))
+                if not explanations.explains(lib, name, now):
+                    out.append((lib, name, ""))
+                continue
+            culprits = []
+            for dep in sorted(base.imports[lib]):
+                if name not in base.reach.get(dep, ()):
+                    continue
+                if dep not in now.reach:
+                    culprits.append((dep, f"came from {dep}, which is gone"))
+                elif name in now.reach[dep]:
+                    culprits.append(
+                        (dep, f"{dep} still has it but is no longer imported")
+                    )
+            if not culprits:
+                continue
+            if explanations.explains(lib, name, now):
+                continue
+            if explanations.explains_dropped_import(lib, [d for d, _ in culprits]):
+                continue
+            allowed = explanations.dropped_imports.get(lib, ())
+            for dep, why in culprits:
+                if dep not in allowed:
+                    out.append((lib, name, why))
+                    break
     return out
 
 

@@ -313,12 +313,83 @@ add = [
 add = ["boost::parameter::is_argument_pack"]
 
 [[graph.drop-import]]
+module = "algorithm"
+reason = '''
+Boost.Graph 1.93.0 decoupled Algorithm, Bimap, Conversion, Math, Move,
+Multiprecision, NumericConversion, PropertyTree, Serialization (now via
+<boost/core/serialization.hpp>), and Version from its headers and CMake target;
+src/graph.cppm now matches generated/exports/graph.deps (24 edges). Conversion
+and Move remain transitively reachable via Range and LexicalCast/Container.
+'''
+
+[[graph.drop-import]]
+module = "bimap"
+reason = '''
+Boost.Graph 1.93.0 decoupled Algorithm, Bimap, Conversion, Math, Move,
+Multiprecision, NumericConversion, PropertyTree, Serialization (now via
+<boost/core/serialization.hpp>), and Version from its headers and CMake target;
+src/graph.cppm now matches generated/exports/graph.deps (24 edges). Conversion
+and Move remain transitively reachable via Range and LexicalCast/Container.
+'''
+
+[[graph.drop-import]]
+module = "math"
+reason = '''
+Boost.Graph 1.93.0 decoupled Algorithm, Bimap, Conversion, Math, Move,
+Multiprecision, NumericConversion, PropertyTree, Serialization (now via
+<boost/core/serialization.hpp>), and Version from its headers and CMake target;
+src/graph.cppm now matches generated/exports/graph.deps (24 edges). Conversion
+and Move remain transitively reachable via Range and LexicalCast/Container.
+'''
+
+[[graph.drop-import]]
+module = "multiprecision"
+reason = '''
+Boost.Graph 1.93.0 decoupled Algorithm, Bimap, Conversion, Math, Move,
+Multiprecision, NumericConversion, PropertyTree, Serialization (now via
+<boost/core/serialization.hpp>), and Version from its headers and CMake target;
+src/graph.cppm now matches generated/exports/graph.deps (24 edges). Conversion
+and Move remain transitively reachable via Range and LexicalCast/Container.
+'''
+
+[[graph.drop-import]]
 module = "numeric"
 reason = '''
-numeric was split into numeric.conversion, numeric.interval, numeric.odeint
-and numeric.ublas (with numeric retained as a compatibility aggregate facade).
-graph only uses <boost/numeric/conversion/cast.hpp> and now imports
-mcpplibs.mwrap.boost.numeric.conversion instead of the full numeric aggregate.
+Boost.Graph 1.93.0 decoupled Algorithm, Bimap, Conversion, Math, Move,
+Multiprecision, NumericConversion, PropertyTree, Serialization (now via
+<boost/core/serialization.hpp>), and Version from its headers and CMake target;
+src/graph.cppm now matches generated/exports/graph.deps (24 edges). Conversion
+and Move remain transitively reachable via Range and LexicalCast/Container.
+'''
+
+[[graph.drop-import]]
+module = "property_tree"
+reason = '''
+Boost.Graph 1.93.0 decoupled Algorithm, Bimap, Conversion, Math, Move,
+Multiprecision, NumericConversion, PropertyTree, Serialization (now via
+<boost/core/serialization.hpp>), and Version from its headers and CMake target;
+src/graph.cppm now matches generated/exports/graph.deps (24 edges). Conversion
+and Move remain transitively reachable via Range and LexicalCast/Container.
+'''
+
+[[graph.drop-import]]
+module = "serialization"
+reason = '''
+Boost.Graph 1.93.0 decoupled Algorithm, Bimap, Conversion, Math, Move,
+Multiprecision, NumericConversion, PropertyTree, Serialization (now via
+<boost/core/serialization.hpp>), and Version from its headers and CMake target;
+src/graph.cppm now matches generated/exports/graph.deps (24 edges). Conversion
+and Move remain transitively reachable via Range and LexicalCast/Container.
+'''
+
+[[graph.drop-import]]
+module = "version"
+reason = '''
+Boost.Graph 1.93.0 decoupled Algorithm, Bimap, Conversion, Math, Move,
+Multiprecision, NumericConversion, PropertyTree, Serialization (now via
+<boost/core/serialization.hpp>), and Version from its headers and CMake target;
+src/graph.cppm now matches generated/exports/graph.deps (24 edges). Conversion
+and Move remain transitively reachable via Range and LexicalCast/Container.
 '''
 
 [geometry]
@@ -2172,6 +2243,14 @@ lines     = [
     "using ::std::filesystem::weakly_canonical;",
     "#endif",
 ]
+
+[[gil.drop-import]]
+module = "iterator"
+reason = '''
+Boost.GIL 1.93.0 migrated from Boost.Iterator to Boost.STLInterfaces and
+removed all <boost/iterator/...> includes; src/gil.cppm no longer re-exports
+mcpplibs.mwrap.boost.iterator.
+'''
 
 [[gil.guard]]
 if     = "defined(_WIN32)"

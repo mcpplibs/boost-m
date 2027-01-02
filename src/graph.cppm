@@ -93,40 +93,30 @@ module;
 
 export module mcpplibs.mwrap.boost.graph;
 
-export import mcpplibs.mwrap.boost.algorithm;
 export import mcpplibs.mwrap.boost.any;
 export import mcpplibs.mwrap.boost.array;
 export import mcpplibs.mwrap.boost.assert;
-export import mcpplibs.mwrap.boost.bimap;
 export import mcpplibs.mwrap.boost.concept_check;
 export import mcpplibs.mwrap.boost.config;
 export import mcpplibs.mwrap.boost.container_hash;
-export import mcpplibs.mwrap.boost.conversion;
 export import mcpplibs.mwrap.boost.core;
 export import mcpplibs.mwrap.boost.function;
 export import mcpplibs.mwrap.boost.int128;
 export import mcpplibs.mwrap.boost.integer;
 export import mcpplibs.mwrap.boost.iterator;
 export import mcpplibs.mwrap.boost.lexical_cast;
-export import mcpplibs.mwrap.boost.math;
-export import mcpplibs.mwrap.boost.move;
 export import mcpplibs.mwrap.boost.mp11;
 export import mcpplibs.mwrap.boost.multi_index;
-export import mcpplibs.mwrap.boost.multiprecision;
-export import mcpplibs.mwrap.boost.numeric.conversion;
 export import mcpplibs.mwrap.boost.optional;
 export import mcpplibs.mwrap.boost.property_map;
-export import mcpplibs.mwrap.boost.property_tree;
 export import mcpplibs.mwrap.boost.random;
 export import mcpplibs.mwrap.boost.range;
-export import mcpplibs.mwrap.boost.serialization;
 export import mcpplibs.mwrap.boost.smart_ptr;
 export import mcpplibs.mwrap.boost.throw_exception;
 export import mcpplibs.mwrap.boost.tuple;
 export import mcpplibs.mwrap.boost.type_traits;
 export import mcpplibs.mwrap.boost.unordered;
 export import mcpplibs.mwrap.boost.utility;
-export import mcpplibs.mwrap.boost.version;
 
 #include "../generated/exports/graph.inc"
 

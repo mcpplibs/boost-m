@@ -30,7 +30,6 @@ export import mcpplibs.mwrap.boost.config;
 export import mcpplibs.mwrap.boost.container_hash;
 export import mcpplibs.mwrap.boost.core;
 export import mcpplibs.mwrap.boost.integer;
-export import mcpplibs.mwrap.boost.iterator;
 export import mcpplibs.mwrap.boost.mp11;
 export import mcpplibs.mwrap.boost.stl_interfaces;
 export import mcpplibs.mwrap.boost.type_traits;
