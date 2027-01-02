@@ -1,11 +1,4 @@
-mcpplibs.mwrap.boost.assert
-mcpplibs.mwrap.boost.concept_check
-mcpplibs.mwrap.boost.config
-mcpplibs.mwrap.boost.core
-mcpplibs.mwrap.boost.iterator
-mcpplibs.mwrap.boost.logic
-mcpplibs.mwrap.boost.math
-mcpplibs.mwrap.boost.range
-mcpplibs.mwrap.boost.serialization
-mcpplibs.mwrap.boost.type_traits
-mcpplibs.mwrap.boost.utility
+mcpplibs.mwrap.boost.numeric.conversion
+mcpplibs.mwrap.boost.numeric.interval
+mcpplibs.mwrap.boost.numeric.odeint
+mcpplibs.mwrap.boost.numeric.ublas

@@ -166,11 +166,24 @@ spelling, so feature `type-traits` enables `mcpplibs.mwrap.boost.type_traits`.
 
 | Feature | Effect |
 |---|---|
-| `all-modules` | All 119 module entries (118 library interfaces + `macros`); not `log`, not `unit-test-framework` |
+| `all-modules` | All 123 module entries (122 library interfaces + `macros`); not `log`, not `unit-test-framework` |
 | `macros`, `version` | The mapping module and its thin re-export |
+| `numeric-conversion`, `interval`, `odeint`, `ublas`, `numeric` | Split Boost.Numeric sub-libraries (`mcpplibs.mwrap.boost.numeric.{conversion,interval,odeint,ublas}`) and the backwards-compatible `numeric` aggregate facade |
 | `backend-log-avx2`, `backend-log-ssse3` | Build-time Boost.Log dump implementation, x86_64 only, one per axis |
 | `backend-asio-none`, `backend-asio-openssl`, `backend-asio-wolfssl` | Asio SSL/TLS backend, no SSL/TLS by default |
 | `backend-regex-none`, `backend-regex-icu` | Regex Unicode backend, no ICU by default |
+
+For standalone official Boost libraries whose headers live under a shared parent
+directory (`boost/numeric/<sublib>/...`), the feature follows the official Boost
+library name while the module name follows the header hierarchy:
+
+| Feature | Module | Upstream headers |
+|---|---|---|
+| `numeric-conversion` | `mcpplibs.mwrap.boost.numeric.conversion` | `boost/numeric/conversion/**` |
+| `interval` | `mcpplibs.mwrap.boost.numeric.interval` | `boost/numeric/interval/**`, `boost/numeric/interval.hpp` |
+| `odeint` | `mcpplibs.mwrap.boost.numeric.odeint` | `boost/numeric/odeint/**`, `boost/numeric/odeint.hpp` |
+| `ublas` | `mcpplibs.mwrap.boost.numeric.ublas` | `boost/numeric/ublas/**` |
+| `numeric` | `mcpplibs.mwrap.boost.numeric` | Compatibility aggregate (`export import`s all four) |
 
 Library features are additive across dependency edges. Enabling a feature adds its `implies` closure, so
 selecting one library pulls exactly what its interface imports. Backend mutex groups select one member

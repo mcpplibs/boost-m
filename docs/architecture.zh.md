@@ -9,7 +9,7 @@
 模块让其可被 import，同时保留上游 API。包装层不重新实现 Boost，不把它的实体
 搬进新的命名空间，也不链接第二份 Boost 实现。
 
-- 118 个库模块接口 + 根模块 + 宏映射模块。
+- 122 个库模块接口 + 根模块 + 宏映射模块。
 - 22 个纯 include-only 库，以及 2 个需要编译的 include-only feature（`log`、
   `unit-test-framework`）：按头文件方式消费，列于 [usage.zh.md](usage.zh.md)。
 - 11 个库需要外部工具链/SDK，未做声明。
@@ -177,6 +177,7 @@ clang++ -std=c++23 --target=x86_64-w64-mingw32 --sysroot=<pinned MinGW> \
 | `gmf`、`defines`、`facade-includes` | bundle 的 include 集合与宏；仅门面使用的 include |
 | `inline-namespaces` | 经由父命名空间导出由宏选择的 inline 命名空间 |
 | `[[<lib>.skip-directive]]` | 该命名空间中的 `using namespace X;` 只是实现上的便利，不是公开写法（`namespace ublas { namespace detail { using namespace boost::numeric::ublas; } }`）：不跟随，并记录原因 |
+| `[[<lib>.drop-import]]` | `<lib>` 有意不再 `export import` 的模块（例如聚合模块拆分后收窄到单个子模块），附原因；见 §5.4 的 `check_reachable.py` |
 | `[<lib>.deps]` | 模块边修正；手写特殊模块的边 |
 
 `generated/meta/skipped.txt` 列出每条规则守卫、丢弃、添加或声明不可达的名字，以及每个
@@ -192,7 +193,7 @@ clang++ -std=c++23 --target=x86_64-w64-mingw32 --sysroot=<pinned MinGW> \
 - `tools/ci/check_reachable.py` 逐模块比较导入者可达的名字（模块自己的列表加上它
   `export import` 的一切）与一个固定的基线版本，在 CI 中还与本次改动的基准比较。
   少掉的名字必须由丢掉它的那个模块在 `skipped.txt` 中说明：`drop`、
-  `unreachable`，或目标命名空间中仍有该名字的 `skip-directive`。模块实际可达的
+  `unreachable`、被移除模块仍可达该名字的 `drop-import`，或目标命名空间中仍有该名字的 `skip-directive`。模块实际可达的
   名字若有 `unreachable` 条目则报错。逐字节一致（`--check`）不能说明这一点：
   生成器能精确复现的改动同样可能丢掉名字。
 - `import_boost.py` 是唯一的上游导入入口：URL、压缩包 SHA-256、保留的条目、
@@ -210,7 +211,7 @@ clang++ -std=c++23 --target=x86_64-w64-mingw32 --sysroot=<pinned MinGW> \
   mtime 上都是幂等的，并通过 `tomllib` 校验最终清单合法性。feature 名使用
   kebab-case；`implies` 列出的是 feature 名（绝不是内部键），由各接口的
   `export import` 行加上生成的函数体边推导而来。`modules.lst` 是 `build.mcpp`
-  读取的 feature → 模块映射；`all-modules` 展开为 119 个模块条目。
+  读取的 feature → 模块映射；`all-modules` 展开为 123 个模块条目。
 - `gen_audit.py` 从同一份 AST 报告每个库的内部链接函数、匿名命名空间实体和显式
   特化；其报告要结合已提交的代码树审阅，不能当成“不属于公共 API”。
 
@@ -249,7 +250,7 @@ feature（两种 Boost.Test 形态绝不能链接在一起）。
 
 - profile 的 `NDEBUG` 状态会到达头文件，因此仅 release 生效的声明差异跟随上游条件：
   Boost.uBLAS 中仅在检查构建下存在的 `same_impl_ex` 导出由
-  `tools/export_policy.toml` 的 `numeric` 规则加上同样的条件。
+  `tools/export_policy.toml` 的 `numeric_ublas` 规则加上同样的条件。
 
 ## 8. 许可
 

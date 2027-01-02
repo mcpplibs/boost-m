@@ -120,34 +120,48 @@ asio / beast / thread / log / process / cobalt / mqtt5
               └─▶ math (3,077 导出) + units (1,243 导出) + serialization + multi-array + random + lexical-cast
 ```
 
-**目标结构**：
-- 按 Boost 上游子库边界拆分为 4 个独立模块与特性：
-  - `mcpplibs.mwrap.boost.numeric_conversion`（feature: `numeric-conversion`）
-  - `mcpplibs.mwrap.boost.numeric_interval`（feature: `numeric-interval`）
-  - `mcpplibs.mwrap.boost.numeric_odeint`（feature: `numeric-odeint`）
-  - `mcpplibs.mwrap.boost.numeric_ublas`（feature: `numeric-ublas`）
-- 保留 `mcpplibs.mwrap.boost.numeric`（feature: `numeric`）作为向后兼容的薄聚合门面（`export import` 上述四个子模块），确保既有消费者的 `import mcpplibs.mwrap.boost.numeric;` 与可达符号集不发生破坏性变更。
-- 让 `date_time`（以及仅依赖 `numeric/conversion` 的 `log`、`accumulators` 等模块）改为仅依赖 `numeric_conversion`。
+**目标结构（已落地）**：
+- 按 Boost 上游独立子库边界拆分为 4 个独立模块与特性（特性名遵循 Boost 官方文档库名，模块名遵循头文件层级，源码文件沿用扁平 `src/numeric_*.cppm`）：
+  - `mcpplibs.mwrap.boost.numeric.conversion`（feature: `numeric-conversion`，保留 `numeric-` 前缀以对应官方名 *Numeric Conversion* 并避免与顶层库 `conversion` 冲突）
+  - `mcpplibs.mwrap.boost.numeric.interval`（feature: `interval`）
+  - `mcpplibs.mwrap.boost.numeric.odeint`（feature: `odeint`）
+  - `mcpplibs.mwrap.boost.numeric.ublas`（feature: `ublas`）
+- 保留 `mcpplibs.mwrap.boost.numeric`（feature: `numeric`，移入 `LIBS_SPECIAL`）作为向后兼容的薄聚合门面（`export import` 上述四个子模块），确保既有消费者的 `import mcpplibs.mwrap.boost.numeric;` 与公开符号集不发生破坏性变更。
+- `date_time`、`graph` 与 `log` 仅依赖 Numeric 的 `numeric.conversion` 子模块。`date_time` 去掉 `numeric` 后，pass-2 检出其函数体直接用到的 `lexical_cast` 与 `winapi`。
+- `accumulators` 重导出 `numeric.conversion` 与 `numeric.ublas`，使调用方仍能显式写出协方差计算中向量 `outer_product` 特化的结果类型 `boost::numeric::ublas::matrix`。
 
-**预期闭包缩减（基于当前 `mcpp.toml` 静态图测算）**：
+**实测闭包缩减与 BMI 体积（基于拆分后 `mcpp.toml` 与 Linux x86_64 GCC 16.2.0 / Clang 23.1.3 实测）**：
 
 | 常用特性 | 拆分前传递模块数 | 拆分后传递模块数 | 甩掉的主要重型模块 |
 |---|---:|---:|---|
-| `date-time` | 41 | **25**（-16） | `math`, `units`, `serialization`, `multi-array`, `random`, `lexical-cast`, `container`, `intrusive`, `lambda` 等 |
-| `asio` | 43 | **31**（-12） | `math`, `units`, `serialization`, `multi-array`, `random`, `lexical-cast`, `container`, `intrusive`, `lambda` 等 |
-| `beast` | 48 | **38**（-10） | `math`, `units`, `serialization`, `multi-array`, `random`, `lexical-cast`, `container`, `lambda` 等 |
-| `thread` | 45 | **35**（-10） | `math`, `units`, `serialization`, `multi-array`, `random`, `lexical-cast`, `container`, `intrusive`, `lambda` 等 |
-| `process` | 45 | **33**（-12） | `math`, `units`, `serialization`, `multi-array`, `random`, `lexical-cast`, `container`, `intrusive`, `lambda` 等 |
-| `cobalt` | 48 | **39**（-9） | `math`, `units`, `serialization`, `multi-array`, `random`, `lexical-cast`, `lambda` 等 |
-| `log` | 52 | **44**（-8） | `math`, `units`, `multi-array`, `random`, `lexical-cast`, `container`, `lambda` 等 |
-| `mqtt5` | 49 | **43**（-6） | `math`, `units`, `serialization`, `multi-array`, `lexical-cast`, `lambda` 等 |
+| `date-time` | 41 | **30**（-11） | `math`, `units`, `serialization`, `multi-array`, `random`, `dynamic-bitset`, `lambda`, `numeric`（显式补入 `numeric-conversion`） |
+| `asio` | 43 | **35**（-8） | `math`, `units`, `serialization`, `multi-array`, `random`, `dynamic-bitset`, `lambda`, `integer`, `numeric` |
+| `beast` | 48 | **40**（-8） | `math`, `units`, `serialization`, `multi-array`, `random`, `dynamic-bitset`, `lambda`, `integer`, `numeric` |
+| `thread` | 45 | **38**（-7） | `math`, `units`, `serialization`, `multi-array`, `random`, `dynamic-bitset`, `lambda`, `numeric` |
+| `process` | 45 | **37**（-8） | `math`, `units`, `serialization`, `multi-array`, `random`, `dynamic-bitset`, `lambda`, `integer`, `numeric` |
+| `cobalt` | 48 | **40**（-8） | `math`, `units`, `serialization`, `multi-array`, `random`, `dynamic-bitset`, `lambda`, `integer`, `numeric` |
+| `log` | 52 | **46**（-6） | `math`, `units`, `multi-array`, `random`, `dynamic-bitset`, `lambda`, `numeric` |
+| `mqtt5` | 49 | **44**（-5） | `math`, `units`, `serialization`, `multi-array`, `lambda`, `numeric` |
+| `accumulators` | 40 | **28**（-12） | `math`, `units`, `multi-array`, `random`, `container`, `intrusive`, `lexical-cast`, `lambda`, `dynamic-bitset`, `numeric` 等 |
+| `graph` | 50 | **48**（-2） | `multi-array`, `units`, `numeric` |
+
+单模块实测 BMI 体积对比：
+
+| 模块 | GCC 16.2.0 (`.gcm`) | Clang 23.1.3 (`.pcm`) | 备注 |
+|---|---:|---:|---|
+| `numeric.conversion` | 7.78 MiB | 11.75 MiB | 仅 4 个传递模块（`date-time`/`asio` 实际所需） |
+| `numeric.interval` | 5.19 MiB | 13.91 MiB | 仅 6 个传递模块 |
+| `numeric.ublas` | 22.28 MiB | 43.19 MiB | 25 个传递模块，不含 `math`/`units` |
+| `numeric.odeint` | 85.45 MiB | 85.37 MiB | 36 个传递模块，不含 `units`/`multi-array` |
+| `numeric`（聚合门面） | < 0.01 MiB | 0.02 MiB | 薄聚合，仅 re-export 四个子模块 |
+| 被甩掉的 `math` + `serialization` + `units` + `random` + `dynamic_bitset` + `multi_array` + `lambda` | ~152 MiB | > 170 MiB | 加上不再编译 `odeint`/`ublas`/`interval`（~113 MiB GCC / ~142 MiB Clang），每个 `date-time`/`asio` 消费者净省 **~265 MiB (GCC) / ~310+ MiB (Clang)** BMI |
 
 **改造涉及的仓库组件**：
-1. `tools/gen_exports.py` 与 `tools/export_policy.toml`：支持将二级目录 `boost/numeric/<sublib>/**` 映射为独立导出归属单元（并拆分原 `[numeric.*]` 的 `guard`/`drop`/`skip-directive` 策略条目）。
-2. `src/numeric_{conversion,interval,odeint,ublas}.cppm` + 薄聚合 `src/numeric.cppm`。
-3. `tools/gen_features.py`：`mcpp/generated/features.toml`、`mcpp/generated/sources.toml`、`generated/meta/modules.lst`、`mcpp.toml` 全量重生成。
-4. `tools/ci/check_reachable.py`：验证对既有 `mcpplibs.mwrap.boost.numeric` 及 `date_time`/`asio` 等消费方，可达公开符号集合无意外丢失（因 `date_time` 不再 re-export 无关的 `odeint`/`ublas`/`math` 符号，需要在策略中审查并记录预期边界变化）。
-5. `tests/numeric/` 及相关子测试特征列表更新。
+1. `tools/boost_common.py`、`tools/gen_exports.py`、`tools/export_policy.toml`：引入 `SUBLIB_PATHS` 支持将二级目录 `boost/numeric/<sublib>/**` 映射为独立导出归属单元与点分模块名 `mcpplibs.mwrap.boost.numeric.<sublib>`；拆分原 `[numeric.*]` 策略到 `numeric_ublas`，新增 `[numeric.deps]` 与 `[[<lib>.drop-import]]` 规则。
+2. `src/numeric_{conversion,interval,odeint,ublas}.cppm` + 薄聚合 `src/numeric.cppm`，更新 `src/date_time.cppm`、`src/graph.cppm`、`src/accumulators.cppm`。
+3. `tools/gen_features.py`：在 `FEATURE_NAME_OVERRIDE` 中将 `numeric_{interval,odeint,ublas}` 映射为 `interval`/`odeint`/`ublas`，全量重生成 `mcpp/generated/features.toml`、`mcpp/generated/sources.toml`、`generated/meta/{features,modules}.lst`、`mcpp.toml`。
+4. `tools/ci/check_reachable.py`：支持解析点分 `export module` 声明、聚合模块继承子模块 `skip-directive` 及 `drop-import` 校验；验证 0 unexplained lost names。
+5. 新增 `tests/numeric_{conversion,interval,ublas,odeint}.cpp`（保留 `tests/numeric.cpp` 覆盖兼容聚合门面）并补充 `tools/tests/` 单元测试与 `docs/usage*.md` / `docs/architecture*.md` / `README*.md`。
 
 ### 4.2 P1：超大单模块子域拆分与 `asio` 历史耦合评估
 
@@ -180,5 +194,6 @@ P1 阶段在完成 P0 并实测各模块 `.gcm`/`.pcm`/`.ifc` 体积分布后推
 
 ## 5. 下一步行动
 
-1. 本次提交落地阶段一（`cstdfloat_cmath.hpp` 补丁 + 本设计文档）并同步至 `upgrade/boost-1.93.0` 分支。
-2. 下一个迭代单独开分支实现阶段二 P0（`numeric` 拆分），在 GCC / Clang / MSVC 三端实测 `asio` / `date-time` / `thread` / `log` 的 BMI 总体积与构建耗时变化，再决定是否启动 P1（`math` / `geometry` / `graph` 子域拆分）。
+1. 阶段一（`cstdfloat_cmath.hpp` 补丁 + 本设计文档）已落地 `boost-1.92.0` 与 `upgrade/boost-1.93.0`。
+2. 阶段二 P0（`numeric` 拆分，含 `numeric-conversion`/`interval`/`odeint`/`ublas` 特性与 `mcpplibs.mwrap.boost.numeric.*` 层级模块名）已在 `boost-1.92.0` 与 `upgrade/boost-1.93.0` 上实现并通过实测验证。
+3. 后续结合 CI 三端实测数据评估是否启动 P1（`math` / `geometry` / `graph` 子域拆分）。

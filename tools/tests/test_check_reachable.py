@@ -253,6 +253,88 @@ class StaleTests(unittest.TestCase):
         ).stale(now)
         self.assertEqual(stale, ["gone: no such module", "range reaches boost::a"])
 
+    def test_drop_import_stale_entries(self):
+        now = surface(core=(["boost::a"], []), range=([], ["core"]))
+        stale = cr.Explanations(
+            "range drop-import core -- still imported\n"
+            "range drop-import missing -- no such dep\n"
+            "gone drop-import core -- no such lib\n"
+        ).stale(now)
+        self.assertEqual(
+            stale,
+            [
+                "gone: no such module",
+                "range still imports core",
+                "range drop-import missing: no such module",
+            ],
+        )
+
+
+class SplitSublibTests(unittest.TestCase):
+    def test_dotted_module_names_and_aggregate_skip_directive(self):
+        base = surface(
+            numeric=(
+                [
+                    "boost::numeric::ublas::matrix",
+                    "boost::numeric::ublas::detail::matrix",
+                    "boost::numeric::cast",
+                ],
+                [],
+            ),
+            date_time=(["boost::dt"], ["numeric"]),
+        )
+        now = cr.Surface(
+            {
+                "generated/exports/numeric_conversion.inc": inc("boost::numeric::cast"),
+                "src/numeric_conversion.cppm": (
+                    "module;\nexport module mcpplibs.mwrap.boost.numeric.conversion;\n"
+                ),
+                "generated/exports/numeric_ublas.inc": inc(
+                    "boost::numeric::ublas::matrix"
+                ),
+                "src/numeric_ublas.cppm": (
+                    "module;\nexport module mcpplibs.mwrap.boost.numeric.ublas;\n"
+                ),
+                "src/numeric.cppm": (
+                    "export module mcpplibs.mwrap.boost.numeric;\n"
+                    "export import mcpplibs.mwrap.boost.numeric.conversion;\n"
+                    "export import mcpplibs.mwrap.boost.numeric.ublas;\n"
+                ),
+                "generated/exports/date_time.inc": inc("boost::dt"),
+                "src/date_time.cppm": (
+                    "module;\n"
+                    "export module mcpplibs.mwrap.boost.date_time;\n"
+                    "export import mcpplibs.mwrap.boost.numeric.conversion;\n"
+                ),
+            }
+        )
+        self.assertEqual(
+            now.reach["numeric"],
+            {"boost::numeric::cast", "boost::numeric::ublas::matrix"},
+        )
+        self.assertEqual(
+            now.reach["date_time"],
+            {"boost::dt", "boost::numeric::cast"},
+        )
+        # Without explanations, date_time reports lost ublas names and numeric
+        # reports lost detail::matrix.
+        skipped = (
+            "numeric_ublas skip-directive boost::numeric::ublas::detail using "
+            "boost::numeric::ublas -- helpers\n"
+            "date_time drop-import numeric -- narrowed to numeric.conversion\n"
+        )
+        self.assertEqual(cr.unexplained(base, now, cr.Explanations(skipped)), [])
+        self.assertEqual(cr.Explanations(skipped).stale(now), [])
+
+    def test_drop_import_never_explains_own_export_loss(self):
+        base = surface(
+            a=(["boost::a"], []),
+            b=(["boost::own"], ["a"]),
+        )
+        now = surface(a=(["boost::a"], []), b=([], []))
+        lost = cr.unexplained(base, now, cr.Explanations("b drop-import a -- narrowed"))
+        self.assertEqual(lost, [("b", "boost::own", "")])
+
 
 if __name__ == "__main__":
     unittest.main()
