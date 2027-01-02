@@ -38,9 +38,8 @@ path = "libs/decimal/doc/modules/ROOT/examples/charconv_cohort_preservation.cpp"
 case = "decimal/examples:example: charconv_cohort_preservation"
 
 [[example]]
-path   = "libs/decimal/doc/modules/ROOT/examples/charconv_cohort_preservation_fixed.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/decimal/doc/modules/ROOT/examples/charconv_cohort_preservation_fixed.cpp"
+case = "decimal/examples:example: charconv_cohort_preservation_fixed"
 
 [[example]]
 path = "libs/decimal/doc/modules/ROOT/examples/debugger.cpp"
@@ -133,9 +132,8 @@ path = "libs/decimal/example/charconv_cohort_preservation.cpp"
 case = "decimal/examples:example: charconv_cohort_preservation"
 
 [[example]]
-path   = "libs/decimal/example/charconv_cohort_preservation_fixed.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/decimal/example/charconv_cohort_preservation_fixed.cpp"
+case = "decimal/examples:example: charconv_cohort_preservation_fixed"
 
 [[example]]
 path = "libs/decimal/example/debugger.cpp"
@@ -223,13 +221,13 @@ reason = "implementation notes on the library's internal representation and sqrt
 doc    = "libs/decimal/doc/decimal_float_and_sqrt.md#5-1-core-algorithm"
 title  = "5.1 Core Algorithm"
 status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+reason = "implementation notes on the library's internal representation and sqrt algorithm, not API usage"
 
 [[snippet]]
 doc    = "libs/decimal/doc/decimal_float_and_sqrt.md#6-file-structure"
 title  = "6. File Structure"
 status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+reason = "implementation notes on the library's internal representation and sqrt algorithm, not API usage"
 
 [[snippet]]
 doc    = "libs/decimal/doc/decimal_float_and_sqrt.md#binary32-float-32-bits"
@@ -265,10 +263,9 @@ case   = "decimal/examples:example: first_example"
 reason = "the section includes example/first_example.cpp"
 
 [[snippet]]
-doc    = "libs/decimal/doc/modules/ROOT/pages/binary_floating_conversions.adoc#bin_float_exact"
-title  = "Exact Conversion"
-status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/decimal/doc/modules/ROOT/pages/binary_floating_conversions.adoc#bin_float_exact"
+title = "Exact Conversion"
+case  = "decimal/api_cmath_io:doc: binary_floating_conversions#bin_float_exact"
 
 [[snippet]]
 doc   = "libs/decimal/doc/modules/ROOT/pages/cfenv.adoc#cfenv"
@@ -386,10 +383,9 @@ title = "`quantexp`"
 case  = "decimal/api_cmath_io:doc: cmath#quantexp"
 
 [[snippet]]
-doc    = "libs/decimal/doc/modules/ROOT/pages/cmath.adoc#quantize"
-title  = "`quantize`"
-status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/decimal/doc/modules/ROOT/pages/cmath.adoc#quantize"
+title = "`quantize`"
+case  = "decimal/api_cmath_io:doc: cmath#quantize"
 
 [[snippet]]
 doc   = "libs/decimal/doc/modules/ROOT/pages/cmath.adoc#read-payload"
@@ -409,8 +405,8 @@ case  = "decimal/api_cmath_io:doc: cmath#samequantum"
 [[snippet]]
 doc    = "libs/decimal/doc/modules/ROOT/pages/cohorts.adoc#cohort-preserving-fixed-charconv-example"
 title  = "Cohort Preserving Fixed `<charconv>` Example"
-status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+case   = "decimal/examples:example: charconv_cohort_preservation_fixed"
+reason = "the section includes example/charconv_cohort_preservation_fixed.cpp"
 
 [[snippet]]
 doc    = "libs/decimal/doc/modules/ROOT/pages/cohorts.adoc#cohorts"
@@ -434,13 +430,13 @@ reason = "the section includes example/bit_conversions.cpp"
 doc    = "libs/decimal/doc/modules/ROOT/pages/debugger.adoc#debug_gdb"
 title  = "GDB"
 status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+reason = "debugger (GDB/LLDB/Visual Studio NATVIS) pretty-printer setup"
 
 [[snippet]]
 doc    = "libs/decimal/doc/modules/ROOT/pages/debugger.adoc#debug_lldb"
 title  = "LLDB"
 status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+reason = "debugger (GDB/LLDB/Visual Studio NATVIS) pretty-printer setup"
 
 [[snippet]]
 doc    = "libs/decimal/doc/modules/ROOT/pages/debugger.adoc#example"
@@ -452,7 +448,7 @@ reason = "debugger (GDB/LLDB) pretty-printer setup"
 doc    = "libs/decimal/doc/modules/ROOT/pages/debugger.adoc#registering-the-visualizer"
 title  = "Registering the visualizer"
 status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+reason = "debugger (GDB/LLDB/Visual Studio NATVIS) pretty-printer setup"
 
 [[snippet]]
 doc   = "libs/decimal/doc/modules/ROOT/pages/decimal128_t.adoc#compound-operators"
@@ -878,25 +874,25 @@ case  = "decimal/api_types:doc: generic_decimal#unary-plus"
 doc    = "libs/decimal/doc/modules/ROOT/pages/getting_started.adoc#cmake"
 title  = "CMake"
 status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+reason = "build-system and compiler invocation instructions (B2/CMake/CLI), not C++ API usage"
 
 [[snippet]]
 doc    = "libs/decimal/doc/modules/ROOT/pages/getting_started.adoc#compiling-a-program"
 title  = "Compiling a Program"
 status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+reason = "build-system and compiler invocation instructions (B2/CMake/CLI), not C++ API usage"
 
 [[snippet]]
 doc    = "libs/decimal/doc/modules/ROOT/pages/getting_started.adoc#getting_started"
 title  = "B2"
 status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+reason = "build-system and compiler invocation instructions (B2/CMake/CLI), not C++ API usage"
 
 [[snippet]]
 doc    = "libs/decimal/doc/modules/ROOT/pages/getting_started.adoc#pass-c-20-module"
 title  = "pass:[C++20] Module"
 status = "excluded"
-reason = "new Boost 1.93.0 decimal example/doc entry; not yet ported in the 1.93.0 migration pass"
+reason = "upstream boost.decimal module build instructions (b2/CMake); this package consumes Boost.Decimal as mcpplibs.mwrap.boost.decimal"
 
 [[snippet]]
 doc    = "libs/decimal/doc/modules/ROOT/pages/strings.adoc#conversions-from-std-string"

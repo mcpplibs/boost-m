@@ -9,7 +9,7 @@ import mcpplibs.mwrap.boost.container;
 
 namespace bc = boost::container;
 
-TEST_CASE("doc: container_const_reference_parameters") {
+TEST_CASE("doc: container_self_reference_parameters") {
     // Boost.Container 1.93.0 asserts against self-referencing vector::insert
     // that moves elements; copy the element first before inserting.
     bc::vector<int> v{0, 1, 2, 3};
@@ -17,9 +17,55 @@ TEST_CASE("doc: container_const_reference_parameters") {
     v.insert(v.begin(), val);
     CHECK(v == bc::vector<int>{2, 0, 1, 2, 3});
     bc::list<int> l{5, 5, 6};
-    l.remove(*l.begin());
+    const int first = *l.begin();
+    l.remove(first);
     CHECK(l.size() == 1);
     CHECK(l.front() == 6);
+}
+
+TEST_CASE("doc: default_initialialization") {
+    bc::vector<int> v(8, bc::default_init);
+    CHECK(v.size() == 8);
+    std::iota(v.begin(), v.end(), 1);
+    v.resize(12, bc::default_init);
+    CHECK(v.size() == 12);
+    CHECK(v[0] == 1);
+    CHECK(v[7] == 8);
+    bc::small_vector<float, 16> sv(10, bc::default_init);
+    CHECK(sv.size() == 10);
+    bc::static_vector<int, 16> stv(6, bc::default_init);
+    CHECK(stv.size() == 6);
+    bc::stable_vector<int> stab(4, bc::default_init);
+    CHECK(stab.size() == 4);
+}
+
+TEST_CASE("doc: void_value_type_allocator") {
+    bc::vector<int, void> v_explicit;
+    bc::vector<int> v_default;
+    static_assert(std::is_same_v<decltype(v_explicit), decltype(v_default)>);
+    v_explicit.push_back(42);
+    CHECK(v_explicit.front() == 42);
+
+    using pmr_void = bc::pmr::polymorphic_allocator<void>;
+    using vec_t = bc::vector<int, pmr_void>;
+    using map_t = bc::map<int, double, std::less<int>, pmr_void>;
+    using fmap_t = bc::flat_map<int, double, std::less<int>, pmr_void>;
+    static_assert(std::is_same_v<vec_t::allocator_type, bc::pmr::polymorphic_allocator<int>>);
+    static_assert(std::is_same_v<map_t::allocator_type, bc::pmr::polymorphic_allocator<std::pair<const int, double>>>);
+    static_assert(std::is_same_v<fmap_t::allocator_type, bc::pmr::polymorphic_allocator<std::pair<int, double>>>);
+
+    char buf[1024];
+    bc::pmr::monotonic_buffer_resource mr(buf, sizeof buf);
+    pmr_void alloc(&mr);
+    vec_t v(alloc);
+    v.push_back(7);
+    map_t m(std::less<int>(), alloc);
+    m.emplace(1, 2.5);
+    fmap_t fm(std::less<int>(), alloc);
+    fm.emplace(2, 3.5);
+    CHECK(v.get_allocator().resource() == &mr);
+    CHECK(m.at(1) == 2.5);
+    CHECK(fm.at(2) == 3.5);
 }
 
 TEST_CASE("doc: devector") {

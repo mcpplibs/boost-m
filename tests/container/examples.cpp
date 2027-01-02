@@ -1344,3 +1344,66 @@ TEST_CASE("example: doc_type_erasure") {
     CHECK(ex_out.str() == std::string_view(R"ex()ex"));
 }
 }  // namespace ex_doc_type_erasure
+
+// libs/container/example/doc_void_allocator.cpp
+namespace ex_doc_void_allocator {
+int example_main()
+{
+   using namespace boost::container;
+
+//
+// void as Allocator template argument
+//
+   //Allocator argument is void: the library selects its default allocator.
+   vector<int>       v_default;          // Allocator defaults to void
+   vector<int, void> v_explicit_void;    // Explicit void
+   map<int, double>  m_default;          // Allocator defaults to void
+   map<int, double, std::less<int>, void> m_explicit_void;
+
+   //Same types
+   v_default.push_back(1);
+   v_explicit_void = v_default;
+
+   m_default[3] = 3.0;
+   m_explicit_void = m_default;
+
+//
+// Automatic rebinding with allocator::value_type == void, 
+//
+   typedef pmr::polymorphic_allocator<void>              pmr_void_t;
+   typedef vector<int, pmr_void_t >                      vector_alloc_of_void_t;
+   typedef map<int, double, std::less<int>, pmr_void_t > map_alloc_of_void_t;
+   typedef std::pair<const int, double>                  map_value_t;
+
+   
+   BOOST_CONTAINER_STATIC_ASSERT
+      ((dtl::is_same< vector_alloc_of_void_t::allocator_type
+      , pmr::polymorphic_allocator<int> >::value));
+   BOOST_CONTAINER_STATIC_ASSERT
+      ((dtl::is_same< map_alloc_of_void_t::allocator_type
+      , pmr::polymorphic_allocator<map_value_t> >::value));
+   
+   //Container::allocator_type is the expected type
+   //=static_assert
+   //=   (std::is_same< vector_alloc_of_void_t >::allocator_type, pmr::polymorphic_allocator<int> >::value);
+   //=static_assert
+   //=   (std::is_same< map_alloc_of_void_t >::allocator_type, pmr::polymorphic_allocator<map_value_t> >::value);
+
+   //Usually the Allocator<void> type is convertible to the rebound allocator, no need
+   //to explicitly rebind it.
+   pmr_void_t alloc;
+   vector_alloc_of_void_t v(alloc);
+   map_alloc_of_void_t m(std::less<int>(), alloc);
+
+   return 0;
+    return 0;  // main's implicit return
+}
+//]
+
+TEST_CASE("example: doc_void_allocator") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    int rc = example_main();
+    CHECK(rc == 0);
+    CHECK(ex_out.str() == std::string_view(R"ex()ex"));
+}
+}  // namespace ex_doc_void_allocator

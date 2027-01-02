@@ -283,6 +283,110 @@ inline int ex_stdin_fd(const std::string& text) {
 #endif
 #endif
 
+// libs/asio/example/cpp20/eager/pipeline.cpp
+namespace ex_cpp20_eager_pipeline {
+using namespace boost::asio;
+using namespace std::literals::chrono_literals;
+
+// The time taken for a fetch to complete.
+constexpr auto fetch_time = 100ms;
+
+// The number of fetches that are kept in flight at any one time.
+constexpr int depth = 4;
+
+// The total number of records to process.
+constexpr int total = 8;
+
+awaitable<void> pipeline()
+{
+  auto ex = co_await this_coro::executor;
+
+  std::vector<steady_timer> timers;
+  timers.reserve(depth);
+  for (int i = 0; i < depth; ++i)
+    timers.emplace_back(ex);
+
+  auto async_fetch =
+    [&](int slot, int index)
+    {
+      timers[slot].expires_after(fetch_time);
+      return timers[slot].async_wait(append(eager, index));
+    };
+
+  // Start the initial fetches. All of them run concurrently.
+  using fetch_op = decltype(async_fetch(0, 0));
+  std::vector<fetch_op> in_flight;
+  in_flight.reserve(depth);
+  for (int i = 0; i < depth; ++i)
+    in_flight.push_back(async_fetch(i, i));
+
+  for (int i = 0; i < total; ++i)
+  {
+    const int slot = i % depth;
+
+    auto [ec, index] = co_await std::move(in_flight[slot])(
+        as_tuple(use_awaitable));
+
+    if (ec)
+      break;
+
+    // Launch a replacement before processing the result, so that the
+    // pipeline stays full.
+    if (i + depth < total)
+      in_flight[slot] = async_fetch(slot, i + depth);
+
+    ex_out << "processed record " << index << "\n";
+  }
+}
+
+int example_main()
+{
+  io_context ctx;
+
+  auto start = std::chrono::steady_clock::now();
+
+  co_spawn(ctx, pipeline(), detached);
+
+  ctx.run();
+
+  auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::steady_clock::now() - start);
+
+  ex_out << "processed " << total << " records in "
+    << elapsed.count() << "ms\n";
+
+  ex_out << "sequentially this would have taken "
+    << std::chrono::duration_cast<std::chrono::milliseconds>(
+        total * fetch_time).count() << "ms\n";
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp20/eager/pipeline") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    ex_in.clear();
+    ex_in.str(R"ex(the quick brown fox
+jumps over the lazy dog
+)ex");  // the program's stdin
+    int rc = example_main();
+    CHECK(rc == 0);
+#if !(1)  // this output is not portable there (see the file header)
+    CHECK(ex_out.str() == std::string_view(R"ex(processed record 0
+processed record 1
+processed record 2
+processed record 3
+processed record 4
+processed record 5
+processed record 6
+processed record 7
+processed 8 records in 200ms
+sequentially this would have taken 800ms
+)ex"));
+#endif
+}
+}  // namespace ex_cpp20_eager_pipeline
+
 // libs/asio/example/cpp20/invocation/completion_executor.cpp
 namespace ex_cpp20_invocation_completion_executor {
 using boost::asio::ip::tcp;
@@ -2723,6 +2827,111 @@ Messages sent
 )ex"));
 }
 }  // namespace ex_cpp20_operations_composed_8
+
+// libs/asio/example/cpp20/tutorial/timer7/timer.cpp
+namespace ex_cpp20_tutorial_timer7_timer {
+boost::asio::awaitable<void> print()
+{
+  boost::asio::steady_timer t(co_await boost::asio::this_coro::executor,
+      boost::asio::chrono::seconds(1));
+
+  int count = 0;
+  co_await t.async_wait();
+  while (count < 5)
+  {
+    ex_out << count << std::endl;
+    ++count;
+
+    t.expires_at(t.expiry() + boost::asio::chrono::seconds(1));
+    co_await t.async_wait();
+  }
+
+  ex_out << "Final count is " << count << std::endl;
+}
+
+int example_main()
+{
+  boost::asio::io_context io;
+
+  boost::asio::co_spawn(io, print(), boost::asio::detached);
+
+  io.run();
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp20/tutorial/timer7/timer") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    int rc = example_main();
+    CHECK(rc == 0);
+    CHECK(ex_out.str() == std::string_view(R"ex(0
+1
+2
+3
+4
+Final count is 5
+)ex"));
+}
+}  // namespace ex_cpp20_tutorial_timer7_timer
+
+// libs/asio/example/cpp20/tutorial/timer8/timer.cpp
+namespace ex_cpp20_tutorial_timer8_timer {
+boost::asio::awaitable<void> print(int id, int* count)
+{
+  boost::asio::steady_timer t(co_await boost::asio::this_coro::executor,
+      boost::asio::chrono::seconds(1));
+
+  co_await t.async_wait();
+  while (*count < 10)
+  {
+    ex_out << "Timer " << id << ": " << *count << std::endl;
+    ++(*count);
+
+    t.expires_at(t.expiry() + boost::asio::chrono::seconds(1));
+    co_await t.async_wait();
+  }
+}
+
+int example_main()
+{
+  boost::asio::io_context io;
+
+  int count = 0;
+  boost::asio::strand<boost::asio::io_context::executor_type> s = boost::asio::make_strand(io);
+  boost::asio::co_spawn(s, print(1, &count), boost::asio::detached);
+  boost::asio::co_spawn(s, print(2, &count), boost::asio::detached);
+
+  std::thread t([&]{ io.run(); });
+  io.run();
+  t.join();
+
+  ex_out << "Final count is " << count << std::endl;
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp20/tutorial/timer8/timer") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    int rc = example_main();
+    CHECK(rc == 0);
+#if !(1)  // this output is not portable there (see the file header)
+    CHECK(ex_out.str() == std::string_view(R"ex(Timer 2: 0
+Timer 1: 1
+Timer 1: 2
+Timer 2: 3
+Timer 1: 4
+Timer 2: 5
+Timer 1: 6
+Timer 2: 7
+Timer 1: 8
+Timer 2: 9
+Final count is 10
+)ex"));
+#endif
+}
+}  // namespace ex_cpp20_tutorial_timer8_timer
 
 #if defined(BOOST_ASIO_HAS_POSIX_STREAM_DESCRIPTOR)  // the program uses what only exists there (see the file header)
 // libs/asio/example/cpp20/type_erasure/main.cpp

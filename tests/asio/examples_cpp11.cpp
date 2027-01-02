@@ -365,6 +365,237 @@ second timer wait finished: Success
 }
 }  // namespace ex_cpp11_deferred_deferred_2
 
+// libs/asio/example/cpp11/eager/eager_1.cpp
+namespace ex_cpp11_eager_eager_1 {
+using boost::asio::eager;
+
+int example_main()
+{
+  boost::asio::io_context ctx;
+
+  boost::asio::steady_timer timer(ctx);
+  timer.expires_after(std::chrono::seconds(1));
+
+  auto eager_op = timer.async_wait(eager);
+
+  ex_out << "timer wait started\n";
+
+  std::move(eager_op)(
+      [](boost::system::error_code ec)
+      {
+        ex_out << "timer wait finished: " << ex_message(ec) << "\n";
+      }
+    );
+
+  ctx.run();
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp11/eager/eager_1") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    int rc = example_main();
+    CHECK(rc == 0);
+    CHECK(ex_out.str() == std::string_view(R"ex(timer wait started
+timer wait finished: Success
+)ex"));
+}
+}  // namespace ex_cpp11_eager_eager_1
+
+// libs/asio/example/cpp11/eager/eager_2.cpp
+namespace ex_cpp11_eager_eager_2 {
+using boost::asio::eager;
+using boost::asio::ip::tcp;
+
+// An eager operation's type records only the executor and the completion
+// signature, so operations of different kinds share a single type and may be
+// stored together.
+typedef boost::asio::eager_async_operation<
+    void(boost::system::error_code, std::size_t)> read_operation;
+
+// An adapted executor is not recorded in the operation's type, so this
+// socket's reads have the same type as the others below.
+typedef boost::asio::eager_t<>::as_default_on_t<tcp::socket> eager_socket;
+
+int example_main()
+{
+  boost::asio::io_context ctx;
+
+  tcp::endpoint local(boost::asio::ip::make_address("127.0.0.1"), 0);
+  tcp::acceptor acceptor(ctx, local);
+  std::vector<tcp::socket> readers;
+  std::vector<tcp::socket> writers;
+  for (int i = 0; i < 3; ++i)
+  {
+    tcp::socket writer(ctx);
+    writer.connect(acceptor.local_endpoint());
+    readers.push_back(acceptor.accept());
+    writers.push_back(std::move(writer));
+  }
+
+  char buffer1[16];
+  char buffer2[16];
+  char buffer3[16];
+
+  eager_socket reader3(std::move(readers[2]));
+
+  std::vector<read_operation> operations;
+  operations.push_back(
+      readers[0].async_read_some(boost::asio::buffer(buffer1), eager));
+  operations.push_back(boost::asio::async_read(readers[1],
+        boost::asio::buffer(buffer2, 4), eager));
+  operations.push_back(reader3.async_read_some(boost::asio::buffer(buffer3)));
+
+  ex_out << "started " << operations.size()
+    << " operations of different kinds, all held as "
+    << sizeof(read_operation) << " bytes each\n";
+
+  for (std::size_t i = 0; i < writers.size(); ++i)
+    boost::asio::write(writers[i], boost::asio::buffer("data", 4));
+
+  for (std::size_t i = 0; i < operations.size(); ++i)
+  {
+    std::size_t index = i;
+    std::move(operations[i])(
+        [index](boost::system::error_code ec, std::size_t n)
+        {
+          ex_out << "operation " << index << " read " << n
+            << " bytes: " << ex_message(ec) << "\n";
+        }
+      );
+  }
+
+  ctx.run();
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp11/eager/eager_2") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    int rc = example_main();
+    CHECK(rc == 0);
+#if !(1)  // this output is not portable there (see the file header)
+    CHECK(ex_out.str() == std::string_view(R"ex(started 3 operations of different kinds, all held as 72 bytes each
+operation 0 read 4 bytes: Success
+operation 1 read 4 bytes: Success
+operation 2 read 4 bytes: Success
+)ex"));
+#endif
+}
+}  // namespace ex_cpp11_eager_eager_2
+
+// libs/asio/example/cpp11/eager/eager_3.cpp
+namespace ex_cpp11_eager_eager_3 {
+using boost::asio::eager;
+
+int example_main()
+{
+  boost::asio::io_context ctx;
+
+  boost::asio::steady_timer timer1(ctx);
+  boost::asio::steady_timer timer2(ctx);
+
+  timer1.expires_after(std::chrono::milliseconds(100));
+  timer2.expires_after(std::chrono::seconds(5));
+
+  auto eager_op1 = timer1.async_wait(eager);
+  auto eager_op2 = timer2.async_wait(eager);
+
+  // The first result is awaited before deciding what to do with the second.
+  std::move(eager_op1)(
+      [&](boost::system::error_code ec)
+      {
+        ex_out << "first timer wait finished: " << ex_message(ec) << "\n";
+
+        // Discarding the handle would detach, so cancel it instead.
+        eager_op2.cancel();
+
+        std::move(eager_op2)(
+            [](boost::system::error_code ec)
+            {
+              ex_out << "second timer wait finished: "
+                << ex_message(ec) << "\n";
+            }
+          );
+      }
+    );
+
+  ctx.run();
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp11/eager/eager_3") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    int rc = example_main();
+    CHECK(rc == 0);
+#if !(defined(BOOST_ASIO_WINDOWS))  // this output is not portable there (see the file header)
+    CHECK(ex_out.str() == std::string_view(R"ex(first timer wait finished: Success
+second timer wait finished: Operation canceled
+)ex"));
+#endif
+}
+}  // namespace ex_cpp11_eager_eager_3
+
+// libs/asio/example/cpp11/eager/eager_4.cpp
+namespace ex_cpp11_eager_eager_4 {
+using boost::asio::eager;
+
+int example_main()
+{
+  boost::asio::io_context ctx;
+
+  boost::asio::steady_timer timer(ctx);
+  timer.expires_after(std::chrono::seconds(5));
+
+  auto eager_op = timer.async_wait(eager);
+
+  // A cancellation slot may be bound to the handler that awaits the result,
+  // as for any other asynchronous operation.
+  boost::asio::cancellation_signal sig;
+
+  std::move(eager_op)(
+      boost::asio::bind_cancellation_slot(sig.slot(),
+        [](boost::system::error_code ec)
+        {
+          ex_out << "timer wait finished: " << ex_message(ec) << "\n";
+        }
+      )
+    );
+
+  // The signal is emitted from within the io_context, where the wait was
+  // launched.
+  boost::asio::steady_timer trigger(ctx);
+  trigger.expires_after(std::chrono::milliseconds(100));
+  trigger.async_wait(
+      [&](boost::system::error_code)
+      {
+        ex_out << "requesting cancellation\n";
+        sig.emit(boost::asio::cancellation_type::all);
+      }
+    );
+
+  ctx.run();
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp11/eager/eager_4") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    int rc = example_main();
+    CHECK(rc == 0);
+#if !(defined(BOOST_ASIO_WINDOWS))  // this output is not portable there (see the file header)
+    CHECK(ex_out.str() == std::string_view(R"ex(requesting cancellation
+timer wait finished: Operation canceled
+)ex"));
+#endif
+}
+}  // namespace ex_cpp11_eager_eager_4
+
 // libs/asio/example/cpp11/executors/actor.cpp
 namespace ex_cpp11_executors_actor {
 using boost::asio::any_io_executor;
@@ -1069,7 +1300,7 @@ TEST_CASE("example: cpp11/executors/fork_join") {
     int rc = example_main(ex_argc, ex_argv_t{ex_argv});
     CHECK(rc == 0);
 #if !(1)  // this output is not portable there (see the file header)
-    CHECK(ex_out.str() == std::string_view(R"ex(sort took 372 microseconds
+    CHECK(ex_out.str() == std::string_view(R"ex(sort took 26 microseconds
 )ex"));
 #endif
 }
@@ -4715,6 +4946,37 @@ Final count is 10
 #endif
 }
 }  // namespace ex_cpp11_tutorial_timer5_timer
+
+// libs/asio/example/cpp11/tutorial/timer6/timer.cpp
+namespace ex_cpp11_tutorial_timer6_timer {
+void print(const boost::system::error_code& /*e*/)
+{
+  ex_out << "Hello, world!" << std::endl;
+}
+
+int example_main()
+{
+  boost::asio::io_context io;
+
+  boost::asio::steady_timer t(io, boost::asio::chrono::seconds(5));
+  auto op = t.async_wait(boost::asio::eager);
+
+  std::move(op)(&print);
+
+  io.run();
+
+  return 0;
+    return 0;  // main's implicit return
+}
+
+TEST_CASE("example: cpp11/tutorial/timer6/timer") {
+    ex_out = std::ostringstream();  // fresh state: no flags left by another example
+    int rc = example_main();
+    CHECK(rc == 0);
+    CHECK(ex_out.str() == std::string_view(R"ex(Hello, world!
+)ex"));
+}
+}  // namespace ex_cpp11_tutorial_timer6_timer
 
 #if defined(BOOST_ASIO_HAS_POSIX_STREAM_DESCRIPTOR)  // the program uses what only exists there (see the file header)
 // libs/asio/example/cpp11/type_erasure/main.cpp

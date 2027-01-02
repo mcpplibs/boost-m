@@ -47,6 +47,7 @@ INPUTS = {
     "executors/pipeline",
     "executors/async_1",
     "executors/async_2",
+    "eager/eager_2",
     "local/connect_pair",
     "files/async_file_copy",
     "files/blocking_file_copy",
@@ -137,10 +138,19 @@ def examples(v):
         "prioritised_handlers=1",
         "--output-unless",
         "cpp11/tutorial/timer5/timer=1",
-        # composed_4 prints the system's text for EINVAL (Windows: WSA's
-        # "An invalid argument was supplied", code 10022)
+        "--output-unless",
+        "cpp20/tutorial/timer8/timer=1",
+        "--output-unless",
+        "eager_2=1",
+        "--output-unless",
+        "cpp20/eager/pipeline=1",
+        # composed_4 / eager_3 / eager_4 print the OS text for EINVAL / ECANCELED
         "--output-unless",
         "composed_4=defined(BOOST_ASIO_WINDOWS)",
+        "--output-unless",
+        "eager_3=defined(BOOST_ASIO_WINDOWS)",
+        "--output-unless",
+        "eager_4=defined(BOOST_ASIO_WINDOWS)",
         "--post-re",
         r"parallel_sort:BOOST_ASIO_COMPLETION_TOKEN_FOR\((void\([^)]*\))\)=>boost::asio::completion_token_for<\1>",
         "--merge",
@@ -214,7 +224,9 @@ def examples(v):
     ]
     for f in files:
         stem = Path(f).stem
-        if "/deferred/" in f:  # the text of "no error" is the C library's
+        if (
+            "/deferred/" in f or "/eager/" in f
+        ):  # the text of "no error" is the C library's
             cmd += ["--post-re", stem + r":\bec\.message\(\)=>ex_message(ec)"]
         if "/operations/" in f and "composed" in stem:
             cmd += [
@@ -722,6 +734,32 @@ def net_cpp14_cpp20():
         serve=ECHO,
         sub=ready_after("tcp::acceptor acceptor(ctx, listen_endpoint);"),
     )
+    g.add(
+        "cpp20/services/sort_server",
+        setup=EPHEMERAL,
+        serve='ex_tcp_exchange(ex_port, "pear apple banana\\n", 18)',
+        re=[(r"\b55599\b", "0")],
+        sub=ready_after("tcp::acceptor acceptor(executor, {tcp::v4(), 0});", indent=2),
+    )
+    g.add(
+        "cpp20/tutorial/daytime8/server",
+        setup=EPHEMERAL,
+        serve=TCP_TIME,
+        re=[(r"tcp::v4\(\), 13\)", "tcp::v4(), 0)")],
+        sub=ready_after(
+            "tcp::acceptor acceptor(executor, tcp::endpoint(tcp::v4(), 0));", indent=2
+        ),
+    )
+    srv = "cpp20/tutorial/daytime8/server"
+    for cli in ["cpp20/tutorial/daytime9/client", "cpp20/tutorial/daytime10/client"]:
+        g.add(
+            cli,
+            with_=[srv],
+            setup=EPHEMERAL + " " + serve_main(ns(srv), []),
+            argv=['"127.0.0.1"'],
+            re=[(r'"daytime"', "ex_port")],
+            nocheck="1",
+        )
     return g.run()
 
 

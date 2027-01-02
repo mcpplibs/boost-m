@@ -4,8 +4,10 @@
 // (find_first/find_next), resizing, block conversion, comparison, hashing and
 // string conversion.
 #include <doctest/doctest.h>
+#include <version>
 import std;
 import mcpplibs.mwrap.boost.dynamic_bitset;
+import mcpplibs.mwrap.boost.serialization;
 
 using bits = boost::dynamic_bitset<>;
 
@@ -144,4 +146,35 @@ TEST_CASE("comparison, swap, hash") {
     CHECK(std::hash<bits>()(a) == std::hash<bits>()(bits(std::string("0110"))));
     std::unordered_set<bits> set{a, b};
     CHECK(set.size() == 2);
+}
+
+namespace {
+constexpr bool constexpr_dynamic_bitset_check() {
+    boost::dynamic_bitset<> b(70);
+    b.set(3).set(69);
+    return b.count() == 2 && b.find_next(3) == 69;
+}
+}  // namespace
+
+TEST_CASE("doc: constant-evaluation") {
+#if defined(__cpp_lib_constexpr_vector) && !defined(_GLIBCXX_DEBUG)
+    static_assert(constexpr_dynamic_bitset_check());
+#endif
+    CHECK(constexpr_dynamic_bitset_check());
+}
+
+TEST_CASE("doc: serialization") {
+    boost::dynamic_bitset<std::uint32_t> original(std::string("101100101001"));
+    std::ostringstream oss;
+    {
+        boost::archive::text_oarchive oa(oss);
+        oa << original;
+    }
+    boost::dynamic_bitset<std::uint32_t> restored;
+    {
+        std::istringstream iss(oss.str());
+        boost::archive::text_iarchive ia(iss);
+        ia >> restored;
+    }
+    CHECK(restored == original);
 }

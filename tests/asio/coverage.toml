@@ -35,24 +35,20 @@ path = "libs/asio/example/cpp11/deferred/deferred_2.cpp"
 case = "asio/examples_cpp11:example: cpp11/deferred/deferred_2"
 
 [[example]]
-path   = "libs/asio/example/cpp11/eager/eager_1.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp11/eager/eager_1.cpp"
+case = "asio/examples_cpp11:example: cpp11/eager/eager_1"
 
 [[example]]
-path   = "libs/asio/example/cpp11/eager/eager_2.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp11/eager/eager_2.cpp"
+case = "asio/examples_cpp11:example: cpp11/eager/eager_2"
 
 [[example]]
-path   = "libs/asio/example/cpp11/eager/eager_3.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp11/eager/eager_3.cpp"
+case = "asio/examples_cpp11:example: cpp11/eager/eager_3"
 
 [[example]]
-path   = "libs/asio/example/cpp11/eager/eager_4.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp11/eager/eager_4.cpp"
+case = "asio/examples_cpp11:example: cpp11/eager/eager_4"
 
 [[example]]
 path = "libs/asio/example/cpp11/echo/async_tcp_echo_server.cpp"
@@ -521,9 +517,8 @@ path = "libs/asio/example/cpp11/tutorial/timer5/timer.cpp"
 case = "asio/examples_cpp11:example: cpp11/tutorial/timer5/timer"
 
 [[example]]
-path   = "libs/asio/example/cpp11/tutorial/timer6/timer.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp11/tutorial/timer6/timer.cpp"
+case = "asio/examples_cpp11:example: cpp11/tutorial/timer6/timer"
 
 [[example]]
 path = "libs/asio/example/cpp11/type_erasure/main.cpp"
@@ -778,9 +773,8 @@ path = "libs/asio/example/cpp20/coroutines/timeout_watchdog.cpp"
 case = "asio/network_cpp14_cpp20:example: cpp20/coroutines/timeout_watchdog"
 
 [[example]]
-path   = "libs/asio/example/cpp20/eager/pipeline.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp20/eager/pipeline.cpp"
+case = "asio/examples_cpp20:example: cpp20/eager/pipeline"
 
 [[example]]
 path = "libs/asio/example/cpp20/invocation/completion_executor.cpp"
@@ -827,34 +821,28 @@ path = "libs/asio/example/cpp20/operations/composed_8.cpp"
 case = "asio/examples_cpp20:example: cpp20/operations/composed_8"
 
 [[example]]
-path   = "libs/asio/example/cpp20/services/sort_server.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp20/services/sort_server.cpp"
+case = "asio/network_cpp14_cpp20:example: cpp20/services/sort_server"
 
 [[example]]
-path   = "libs/asio/example/cpp20/tutorial/daytime10/client.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp20/tutorial/daytime10/client.cpp"
+case = "asio/network_cpp14_cpp20:example: cpp20/tutorial/daytime10/client"
 
 [[example]]
-path   = "libs/asio/example/cpp20/tutorial/daytime8/server.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp20/tutorial/daytime8/server.cpp"
+case = "asio/network_cpp14_cpp20:example: cpp20/tutorial/daytime8/server"
 
 [[example]]
-path   = "libs/asio/example/cpp20/tutorial/daytime9/client.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp20/tutorial/daytime9/client.cpp"
+case = "asio/network_cpp14_cpp20:example: cpp20/tutorial/daytime9/client"
 
 [[example]]
-path   = "libs/asio/example/cpp20/tutorial/timer7/timer.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp20/tutorial/timer7/timer.cpp"
+case = "asio/examples_cpp20:example: cpp20/tutorial/timer7/timer"
 
 [[example]]
-path   = "libs/asio/example/cpp20/tutorial/timer8/timer.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/asio/example/cpp20/tutorial/timer8/timer.cpp"
+case = "asio/examples_cpp20:example: cpp20/tutorial/timer8/timer"
 
 [[example]]
 path = "libs/asio/example/cpp20/type_erasure/main.cpp"
@@ -936,10 +924,9 @@ title = "Deferred Operations"
 case  = "asio/api_overview:doc: deferred#deferred"
 
 [[snippet]]
-doc    = "libs/asio/doc/overview/eager.qbk#eager"
-title  = "Eager Operations"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/asio/doc/overview/eager.qbk#eager"
+title = "Eager Operations"
+case  = "asio/api_overview:doc: eager#eager"
 
 [[snippet]]
 doc   = "libs/asio/doc/overview/files.qbk#files"
@@ -1059,10 +1046,9 @@ title = "Completion Token Adapters"
 case  = "asio/api_overview:doc: token_adapters#token_adapters"
 
 [[snippet]]
-doc    = "libs/asio/doc/overview/trampolines.qbk#trampolines"
-title  = "Trampolines: Run Nested Work Without Recursion"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/asio/doc/overview/trampolines.qbk#trampolines"
+title = "Trampolines: Run Nested Work Without Recursion"
+case  = "asio/api_overview:doc: trampolines#trampolines"
 
 [[snippet]]
 doc   = "libs/asio/doc/overview/type_erasure.qbk#type_erasure"
@@ -1161,10 +1147,9 @@ case   = "asio/custom_types:token kinds over a loopback connection"
 reason = "one loopback case completes a handler of each token kind (accept, move-accept, resolve, range/iterator connect, read, write, nullary; shutdown is synchronous)"
 
 [[snippet]]
-doc    = "libs/asio/doc/requirements/ReadMultiToken.qbk#ReadMultiToken"
-title  = "Multiple-datagram read token requirements"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/asio/doc/requirements/ReadMultiToken.qbk#ReadMultiToken"
+title = "Multiple-datagram read token requirements"
+case  = "asio/custom_types:doc: ReadMultiToken#ReadMultiToken"
 
 [[snippet]]
 doc    = "libs/asio/doc/requirements/ReadToken.qbk#ReadToken"
@@ -1210,10 +1195,9 @@ title = "Wait token requirements"
 case  = "asio/custom_types:doc: WaitToken#WaitToken"
 
 [[snippet]]
-doc    = "libs/asio/doc/requirements/WriteMultiToken.qbk#WriteMultiToken"
-title  = "Multiple-datagram write token requirements"
-status = "excluded"
-reason = "new Boost 1.93.0 asio example/doc entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/asio/doc/requirements/WriteMultiToken.qbk#WriteMultiToken"
+title = "Multiple-datagram write token requirements"
+case  = "asio/custom_types:doc: WriteMultiToken#WriteMultiToken"
 
 [[snippet]]
 doc    = "libs/asio/doc/requirements/WriteToken.qbk#WriteToken"

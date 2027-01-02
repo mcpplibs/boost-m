@@ -933,10 +933,9 @@ title = "Gamma (and Erlang) Distribution"
 case  = "math/doc_distributions:doc: gamma_dist"
 
 [[snippet]]
-doc    = "libs/math/doc/distributions/generalized_extreme_value.qbk#gev_dist"
-title  = "Generalized Extreme Value Distribution"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/distributions/generalized_extreme_value.qbk#gev_dist"
+title = "Generalized Extreme Value Distribution"
+case  = "math/doc_distributions:doc: gev_dist"
 
 [[snippet]]
 doc   = "libs/math/doc/distributions/geometric.qbk#geometric_dist"
@@ -1089,10 +1088,9 @@ title = "Uniform Distribution"
 case  = "math/doc_distributions:doc: uniform_dist"
 
 [[snippet]]
-doc    = "libs/math/doc/distributions/von_mises.qbk#von_mises_dist"
-title  = "Von Mises Distribution"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/distributions/von_mises.qbk#von_mises_dist"
+title = "Von Mises Distribution"
+case  = "math/doc_distributions:doc: von_mises_dist"
 
 [[snippet]]
 doc   = "libs/math/doc/distributions/weibull.qbk#weibull_dist"
@@ -1100,10 +1098,9 @@ title = "Weibull Distribution"
 case  = "math/doc_distributions:doc: weibull_dist"
 
 [[snippet]]
-doc    = "libs/math/doc/fft/fft.qbk#fft"
-title  = "Fast Fourier Transform"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/fft/fft.qbk#fft"
+title = "Fast Fourier Transform"
+case  = "math/doc_numerics:doc: fft"
 
 [[snippet]]
 doc   = "libs/math/doc/filters/daubechies.qbk#daubechies_filters"
@@ -1458,13 +1455,13 @@ case  = "math/doc_policies:doc: gpu"
 doc    = "libs/math/doc/overview/modules.qbk#cxx20_modules"
 title  = "Support for C++20 Modules"
 status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+reason = "upstream boost.math module build instructions (CMake -DBOOST_MATH_BUILD_MODULE=ON); this package consumes Boost.Math as mcpplibs.mwrap.boost.math"
 
 [[snippet]]
 doc    = "libs/math/doc/overview/namespace.qbk#configurable_namespace"
 title  = "Configurable Namespace"
 status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+reason = "requires defining BOOST_MATH_NAMESPACE_COMPONENTS before the first header; the named module is built once with the default boost::math namespace"
 
 [[snippet]]
 doc   = "libs/math/doc/overview/result_type_calc.qbk#result_type"
@@ -1567,10 +1564,9 @@ title = "Setting the Maximum Interval Halvings and Memory Requirements"
 case  = "math/doc_numerics:doc: de_levels"
 
 [[snippet]]
-doc    = "libs/math/doc/quadrature/double_exponential.qbk#de_matrix"
-title  = "Vector- and matrix-valued integrands"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/quadrature/double_exponential.qbk#de_matrix"
+title = "Vector- and matrix-valued integrands"
+case  = "math/doc_numerics:doc: de_matrix"
 
 [[snippet]]
 doc   = "libs/math/doc/quadrature/double_exponential.qbk#de_overview"
@@ -1603,10 +1599,9 @@ title = "Gauss-Legendre quadrature"
 case  = "math/doc_numerics:doc: gauss"
 
 [[snippet]]
-doc    = "libs/math/doc/quadrature/gauss_hermite.qbk#gauss_hermite"
-title  = "Gauss-Hermite quadrature"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/quadrature/gauss_hermite.qbk#gauss_hermite"
+title = "Gauss-Hermite quadrature"
+case  = "math/doc_numerics:doc: gauss_hermite"
 
 [[snippet]]
 doc   = "libs/math/doc/quadrature/gauss_kronrod.qbk#gauss_kronrod"
@@ -1624,10 +1619,9 @@ title = "Fourier Integrals"
 case  = "math/doc_numerics:doc: fourier_integrals"
 
 [[snippet]]
-doc    = "libs/math/doc/quadrature/symplectic.qbk#symplectic"
-title  = "Symplectic Integration"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/quadrature/symplectic.qbk#symplectic"
+title = "Symplectic Integration"
+case  = "math/doc_numerics:doc: symplectic"
 
 [[snippet]]
 doc   = "libs/math/doc/quadrature/trapezoidal.qbk#trapezoidal"
@@ -1635,10 +1629,9 @@ title = "Trapezoidal Quadrature"
 case  = "math/doc_numerics:doc: trapezoidal"
 
 [[snippet]]
-doc    = "libs/math/doc/quadrature/van_den_bos_unit_square.qbk#van_den_bos_unit_square"
-title  = "Van den Bos Unit-Square Quadrature"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/quadrature/van_den_bos_unit_square.qbk#van_den_bos_unit_square"
+title = "Van den Bos Unit-Square Quadrature"
+case  = "math/doc_numerics:doc: van_den_bos_unit_square"
 
 [[snippet]]
 doc   = "libs/math/doc/quadrature/wavelet_transforms.qbk#wavelet_transforms"
@@ -1696,10 +1689,9 @@ title = "Locating Function Minima using Brent's algorithm"
 case  = "math/doc_numerics:doc: brent_minima"
 
 [[snippet]]
-doc    = "libs/math/doc/roots/polynomial_roots.qbk#polynomial_roots"
-title  = "Complex Roots of a Polynomial"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/roots/polynomial_roots.qbk#polynomial_roots"
+title = "Complex Roots of a Polynomial"
+case  = "math/doc_numerics:doc: polynomial_roots"
 
 [[snippet]]
 doc   = "libs/math/doc/roots/quartic_roots.qbk#quartic_roots"
@@ -2147,10 +2139,9 @@ title = "Fibonacci Numbers"
 case  = "math/doc_sf:doc: fibonacci_numbers"
 
 [[snippet]]
-doc    = "libs/math/doc/sf/number_series.qbk#prime_sieve"
-title  = "Prime Sieve"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/sf/number_series.qbk#prime_sieve"
+title = "Prime Sieve"
+case  = "math/doc_sf:doc: prime_sieve"
 
 [[snippet]]
 doc   = "libs/math/doc/sf/number_series.qbk#primes"
@@ -2178,10 +2169,9 @@ title = "Compile Time Power of a Runtime Base"
 case  = "math/doc_sf:doc: ct_pow"
 
 [[snippet]]
-doc    = "libs/math/doc/sf/pow1p.qbk#pow1p"
-title  = "pow1p"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/sf/pow1p.qbk#pow1p"
+title = "pow1p"
+case  = "math/doc_sf:doc: pow1p"
 
 [[snippet]]
 doc   = "libs/math/doc/sf/powers.qbk#cbrt"
@@ -2269,10 +2259,9 @@ title = "Chatterjee Correlation"
 case  = "math/doc_numerics:doc: chatterjee_correlation"
 
 [[snippet]]
-doc    = "libs/math/doc/statistics/chatterjee_correlation.qbk#chatterjee_correlation_mnn"
-title  = "Chatterjee Correlation (M nearest neighbours)"
-status = "excluded"
-reason = "new Boost 1.93.0 math feature section; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/math/doc/statistics/chatterjee_correlation.qbk#chatterjee_correlation_mnn"
+title = "Chatterjee Correlation (M nearest neighbours)"
+case  = "math/doc_numerics:doc: chatterjee_correlation_mnn"
 
 [[snippet]]
 doc   = "libs/math/doc/statistics/linear_regression.qbk#linear_regression"

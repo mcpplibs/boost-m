@@ -312,3 +312,83 @@ TEST_CASE("doc: SyncRandomAccessReadDevice#SyncRandomAccessReadDevice") {
     CHECK(asio::read_at(dev, 2, asio::buffer(buf)) == 3);
     CHECK(std::string(buf, 3) == "cde");
 }
+
+TEST_CASE("doc: WriteMultiToken#WriteMultiToken") {
+    using asio::ip::udp;
+    asio::io_context ctx;
+    udp::socket rx(ctx, {asio::ip::make_address("127.0.0.1"), 0});
+    udp::socket tx(ctx, {asio::ip::make_address("127.0.0.1"), 0});
+    rx.connect(tx.local_endpoint());
+    tx.connect(rx.local_endpoint());
+
+    std::string m1 = "one", m2 = "two";
+    std::array<asio::const_buffer, 2> bufs{asio::buffer(m1), asio::buffer(m2)};
+    std::size_t sent_cb = 0;
+    tx.async_send_multiple(bufs, [&](error_code ec, std::size_t n) {
+        CHECK(!ec);
+        sent_cb = n;
+    });
+    auto fut = tx.async_send_multiple(bufs, asio::use_future);
+    std::size_t sent_co = 0;
+    asio::co_spawn(
+        ctx,
+        [&]() -> asio::awaitable<void> {
+            sent_co = co_await tx.async_send_multiple(bufs, asio::use_awaitable);
+        },
+        asio::detached);
+    ctx.run();
+    CHECK(sent_cb >= 1);
+    CHECK(fut.get() >= 1);
+    CHECK(sent_co >= 1);
+}
+
+TEST_CASE("doc: ReadMultiToken#ReadMultiToken") {
+    using asio::ip::udp;
+    asio::io_context ctx;
+    udp::socket rx(ctx, {asio::ip::make_address("127.0.0.1"), 0});
+    udp::socket tx(ctx, {asio::ip::make_address("127.0.0.1"), 0});
+    rx.connect(tx.local_endpoint());
+    tx.connect(rx.local_endpoint());
+
+    auto send_pair = [&] {
+        std::string a = "aa", b = "bbb";
+        tx.send(asio::buffer(a));
+        tx.send(asio::buffer(b));
+    };
+
+    // Lambda token
+    send_pair();
+    std::array<char, 8> r1{}, r2{};
+    std::array<asio::mutable_buffer, 2> rbufs{asio::buffer(r1), asio::buffer(r2)};
+    std::array<std::size_t, 2> sizes{};
+    std::size_t got_cb = 0;
+    rx.async_receive_multiple(rbufs, std::ref(sizes), [&](error_code ec, std::size_t n) {
+        CHECK(!ec);
+        got_cb = n;
+    });
+    ctx.run();
+    CHECK(got_cb >= 1);
+    CHECK(sizes[0] >= 2);
+
+    // use_future token
+    ctx.restart();
+    send_pair();
+    sizes = {};
+    auto fut = rx.async_receive_multiple(rbufs, std::ref(sizes), asio::use_future);
+    ctx.run();
+    CHECK(fut.get() >= 1);
+
+    // use_awaitable token
+    ctx.restart();
+    send_pair();
+    sizes = {};
+    std::size_t got_co = 0;
+    asio::co_spawn(
+        ctx,
+        [&]() -> asio::awaitable<void> {
+            got_co = co_await rx.async_receive_multiple(rbufs, std::ref(sizes), asio::use_awaitable);
+        },
+        asio::detached);
+    ctx.run();
+    CHECK(got_co >= 1);
+}

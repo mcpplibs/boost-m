@@ -18,18 +18,15 @@ path = "libs/dynamic_bitset/example/example3.cpp"
 case = "dynamic_bitset/examples:example: example3"
 
 [[example]]
-path   = "libs/dynamic_bitset/example/example4.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 dynamic_bitset doc/example entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/dynamic_bitset/example/example4.cpp"
+case = "dynamic_bitset/examples:example: example4"
 
 [[snippet]]
-doc    = "libs/dynamic_bitset/doc/modules/ROOT/pages/index.adoc#constant-evaluation"
-title  = "Constant evaluation"
-status = "excluded"
-reason = "new Boost 1.93.0 dynamic_bitset doc/example entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/dynamic_bitset/doc/modules/ROOT/pages/index.adoc#constant-evaluation"
+title = "Constant evaluation"
+case  = "dynamic_bitset/api:doc: constant-evaluation"
 
 [[snippet]]
-doc    = "libs/dynamic_bitset/doc/modules/ROOT/pages/index.adoc#serialization"
-title  = "Serialization"
-status = "excluded"
-reason = "new Boost 1.93.0 dynamic_bitset doc/example entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/dynamic_bitset/doc/modules/ROOT/pages/index.adoc#serialization"
+title = "Serialization"
+case  = "dynamic_bitset/api:doc: serialization"

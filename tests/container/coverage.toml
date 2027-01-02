@@ -87,21 +87,18 @@ path = "libs/container/example/doc_type_erasure.cpp"
 case = "container/examples:example: doc_type_erasure"
 
 [[example]]
-path   = "libs/container/example/doc_void_allocator.cpp"
-status = "excluded"
-reason = "new Boost 1.93.0 container doc/example entry; not yet ported in the 1.93.0 migration pass"
+path = "libs/container/example/doc_void_allocator.cpp"
+case = "container/examples:example: doc_void_allocator"
 
 [[snippet]]
-doc    = "libs/container/doc/container.qbk#container_self_reference_parameters"
-title  = "Arguments that refer to elements of the same container"
-status = "excluded"
-reason = "new Boost 1.93.0 container doc/example entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/container/doc/container.qbk#container_self_reference_parameters"
+title = "Arguments that refer to elements of the same container"
+case  = "container/api:doc: container_self_reference_parameters"
 
 [[snippet]]
-doc    = "libs/container/doc/container.qbk#default_initialialization"
-title  = "Default initialization for vector-like containers"
-status = "excluded"
-reason = "new Boost 1.93.0 container doc/example entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/container/doc/container.qbk#default_initialialization"
+title = "Default initialization for vector-like containers"
+case  = "container/api:doc: default_initialialization"
 
 [[snippet]]
 doc   = "libs/container/doc/container.qbk#hub_capacity"
@@ -139,7 +136,6 @@ title = "['stable_vector]"
 case  = "container/api:doc: stable_vector"
 
 [[snippet]]
-doc    = "libs/container/doc/container.qbk#void_value_type_allocator"
-title  = "Allocator with ['void] value type"
-status = "excluded"
-reason = "new Boost 1.93.0 container doc/example entry; not yet ported in the 1.93.0 migration pass"
+doc   = "libs/container/doc/container.qbk#void_value_type_allocator"
+title = "Allocator with ['void] value type"
+case  = "container/api:doc: void_value_type_allocator"

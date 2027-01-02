@@ -143,14 +143,14 @@ reason = "the page's code is included from test/snippets.cpp"
 [[snippet]]
 doc    = "libs/json/doc/pages/conversion/custom.adoc#tag-invoke-pitfalls"
 title  = "`tag_invoke` Pitfalls"
-status = "excluded"
-reason = "new Boost 1.93.0 json conversion documentation section; not yet ported in the 1.93.0 migration pass"
+case   = "json/doc_snippets:doc: boost.json.snippets"
+reason = "the page's code is included from test/snippets.cpp"
 
 [[snippet]]
 doc    = "libs/json/doc/pages/conversion/custom.adoc#use-category"
 title  = "`use_category`"
-status = "excluded"
-reason = "new Boost 1.93.0 json conversion documentation section; not yet ported in the 1.93.0 migration pass"
+case   = "json/doc_snippets:doc: boost.json.snippets"
+reason = "the page's code is included from test/snippets.cpp"
 
 [[snippet]]
 doc    = "libs/json/doc/pages/dom/string.adoc#accessing-storage-beyond-size"

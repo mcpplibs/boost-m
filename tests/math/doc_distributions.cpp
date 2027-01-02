@@ -362,6 +362,34 @@ TEST_CASE("doc: weibull_dist") {
     CHECK(close(bm::cdf(d, 2), 1 - std::exp(-1.0)));
     consistent(d, 1.0);
 }
+TEST_CASE("doc: gev_dist") {
+    // shape == 0 is Gumbel; shape > 0 is Frechet; shape < 0 is reversed Weibull.
+    bm::generalized_extreme_value gumbel(0.0, 1.0, 0.0);
+    CHECK(gumbel.location() == 0.0);
+    CHECK(gumbel.scale() == 1.0);
+    CHECK(gumbel.shape() == 0.0);
+    CHECK(close(bm::cdf(gumbel, 0.0), std::exp(-1.0)));
+    CHECK(close(bm::pdf(gumbel, 0.0), std::exp(-1.0)));
+    consistent(gumbel, 0.5);
+
+    bm::generalized_extreme_value frechet(0.0, 1.0, 0.25);
+    consistent(frechet, 1.0);
+
+    bm::generalized_extreme_value rev_weibull(0.0, 1.0, -0.25);
+    consistent(rev_weibull, -0.5);
+}
+TEST_CASE("doc: von_mises_dist") {
+    bm::von_mises uniform_circle(0.0, 0.0);  // kappa == 0: uniform on [-pi, pi]
+    CHECK(uniform_circle.mean() == 0.0);
+    CHECK(uniform_circle.concentration() == 0.0);
+    CHECK(close(bm::pdf(uniform_circle, 0.0), 1.0 / (2.0 * pi)));
+    CHECK(close(bm::cdf(uniform_circle, 0.0), 0.5));
+
+    bm::von_mises d(0.5, 2.0);
+    CHECK(close(bm::cdf(d, 0.5), 0.5));
+    CHECK(close(bm::pdf(d, 0.5), std::exp(2.0) / (2.0 * pi * bm::cyl_bessel_i(0, 2.0)), 1e-12));
+    consistent(d, 1.0);
+}
 TEST_CASE("doc: variates") {
     // a distribution's quantile turns uniform variates into its own
     std::mt19937 gen(42);

@@ -70,6 +70,15 @@ TEST_CASE("doc: primes") {
     CHECK(bm::prime(4) == 11);
     CHECK(bm::prime(9999) == 104729);  // the 10000th prime, the last of the table
 }
+TEST_CASE("doc: prime_sieve") {
+    std::vector<unsigned> ps;
+    bm::prime_sieve(30u, ps);
+    CHECK(ps == std::vector<unsigned>{2, 3, 5, 7, 11, 13, 17, 19, 23, 29});
+    std::vector<unsigned> range_ps;
+    bm::prime_range(10u, 30u, std::back_inserter(range_ps));
+    CHECK(range_ps == std::vector<unsigned>{11, 13, 17, 19, 23, 29});
+    CHECK(bm::prime_count(30u) == 10);
+}
 
 // ---- Bessel ----
 TEST_CASE("doc: bessel_first") {
@@ -340,6 +349,12 @@ TEST_CASE("doc: zeta") {
 TEST_CASE("doc: ct_pow") {
     CHECK(bm::pow<3>(2.0) == 8);
     static_assert(bm::pow<2>(3) == 9);
+}
+TEST_CASE("doc: pow1p") {
+    CHECK(close(bm::pow1p(1.0, 3.0), 8.0));
+    // (1 + 1e-12)^(1e12) ~= e without catastrophic cancellation
+    CHECK(close(bm::pow1p(1e-12, 1e12), std::exp(1.0), 1e-10));
+    CHECK(close(bm::pow1p(0.5, 2.0, bm::policies::policy<>()), 2.25));
 }
 TEST_CASE("doc: cbrt") { CHECK(close(bm::cbrt(27.0), 3.0)); }
 TEST_CASE("doc: cos_pi") { CHECK(bm::cos_pi(0.5) == 0); }

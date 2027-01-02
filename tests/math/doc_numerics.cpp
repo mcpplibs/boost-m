@@ -432,6 +432,113 @@ TEST_CASE("doc: chatterjee_correlation") {
     std::vector<double> x{1, 2, 3, 4, 5}, y{1, 4, 9, 16, 25};
     CHECK(bm::statistics::chatterjee_correlation(x, y) > 0.3);
 }
+TEST_CASE("doc: chatterjee_correlation_mnn") {
+    std::vector<double> x{1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    std::vector<double> y{1, 4, 9, 16, 25, 36, 49, 64, 81, 100};
+    double xi = bm::statistics::chatterjee_correlation_mnn(x, y, 2);
+    CHECK(xi > 0.4);
+    CHECK(xi <= 1.0);
+}
+
+// ---- Boost 1.93.0 numerics (FFT, vector/matrix DE, Gauss-Hermite, symplectic, cubature, polynomial roots) ----
+namespace {
+struct vec2_val {
+    double a, b;
+    vec2_val& operator+=(const vec2_val& r) {
+        a += r.a;
+        b += r.b;
+        return *this;
+    }
+    vec2_val& operator*=(double s) {
+        a *= s;
+        b *= s;
+        return *this;
+    }
+    vec2_val operator-() const { return {-a, -b}; }
+    friend vec2_val operator+(vec2_val l, const vec2_val& r) { return l += r; }
+    friend vec2_val operator-(vec2_val l, const vec2_val& r) { return {l.a - r.a, l.b - r.b}; }
+    friend vec2_val operator*(vec2_val v, double s) { return v *= s; }
+    friend vec2_val operator*(double s, vec2_val v) { return v *= s; }
+};
+}  // namespace
+
+TEST_CASE("doc: fft") {
+    using cd = std::complex<double>;
+    std::vector<cd> data{{1.0, 0.0}, {2.0, -1.0}, {0.0, 3.0}, {-1.0, 0.5}};
+    const auto orig = data;
+    bm::tools::fft<cd> plan(data.size());
+    CHECK(plan.size() == 4);
+    std::vector<cd> freq(data.size());
+    plan.transform(data, freq);
+    // DC bin equals sum of inputs: (1+2+0-1) + (0-1+3+0.5)i = 2 + 2.5i
+    CHECK(close(freq[0].real(), 2.0, 1e-12));
+    CHECK(close(freq[0].imag(), 2.5, 1e-12));
+    plan.inverse_transform(freq);
+    for (std::size_t i = 0; i < orig.size(); ++i) {
+        CHECK(close(freq[i].real(), orig[i].real(), 1e-12));
+        CHECK(close(freq[i].imag(), orig[i].imag(), 1e-12));
+    }
+}
+TEST_CASE("doc: de_matrix") {
+    vec2_val zero{0.0, 0.0};
+    auto norm = [](const vec2_val& v) { return std::hypot(v.a, v.b); };
+    bm::quadrature::exp_sinh<double> es;
+    auto f = [](double x) { return vec2_val{std::exp(-x), std::exp(-2.0 * x)}; };
+    vec2_val res = es.integrate(f, zero, norm);
+    CHECK(close(res.a, 1.0, 1e-10));
+    CHECK(close(res.b, 0.5, 1e-10));
+
+    bm::quadrature::tanh_sinh<double> ts;
+    auto g = [](double x) { return vec2_val{x, x * x}; };
+    vec2_val bounded = ts.integrate(g, 0.0, 1.0, zero, norm);
+    CHECK(close(bounded.a, 0.5, 1e-10));
+    CHECK(close(bounded.b, 1.0 / 3.0, 1e-10));
+}
+TEST_CASE("doc: gauss_hermite") {
+    using bm::quadrature::gauss_hermite;
+    double mu = 0.5, sigma = 2.0;
+    auto g = [&](double x) { return std::cos(mu + bm::constants::root_two<double>() * sigma * x); };
+    double expectation = gauss_hermite<double, 30>::integrate(g) / bm::constants::root_pi<double>();
+    CHECK(close(expectation, std::exp(-sigma * sigma / 2.0) * std::cos(mu), 1e-10));
+    // Exact for polynomial f(x) = x^2: integral x^2 e^(-x^2) dx = sqrt(pi)/2
+    CHECK(close(gauss_hermite<double, 7>::integrate([](double x) { return x * x; }),
+                bm::constants::root_pi<double>() / 2.0, 1e-12));
+}
+TEST_CASE("doc: symplectic") {
+    double (*dHdp)(double) = [](double p) { return p; };
+    double (*dHdq)(double) = [](double q) { return q; };
+    auto [p, q] = bm::quadrature::integrate_hamiltonian(0.0, 1.0, 0.05, 201u, dHdp, dHdq,
+                                                        bm::quadrature::available_methods::Y6);
+    REQUIRE(p.size() == 201);
+    REQUIRE(q.size() == 201);
+    // Harmonic oscillator preserves energy H = 0.5 * (p^2 + q^2) = 0.5.
+    double H_end = 0.5 * (p.back() * p.back() + q.back() * q.back());
+    CHECK(close(H_end, 0.5, 1e-10));
+    CHECK(close(q.back(), std::cos(10.0), 1e-7));
+}
+TEST_CASE("doc: van_den_bos_unit_square") {
+    double err = 0.0, L1 = 0.0;
+    std::size_t evals = 0;
+    double I = bm::quadrature::van_den_bos_unit_square(
+        [](double x, double y) { return std::exp(x + y); }, 1e-10, &err, &L1, &evals);
+    double expected = (std::exp(1.0) - 1.0) * (std::exp(1.0) - 1.0);
+    CHECK(close(I, expected, 1e-9));
+    CHECK(evals > 0);
+    CHECK(L1 > 0.0);
+}
+TEST_CASE("doc: polynomial_roots") {
+    // (z - 1)(z^2 + 1) = -1 + z - z^2 + z^3; roots are 1, +i, -i.
+    std::array<double, 4> coeffs{-1.0, 1.0, -1.0, 1.0};
+    auto check_roots = [](auto const& roots) {
+        REQUIRE(roots.size() == 3);
+        for (auto const& r : roots) {
+            auto val = -1.0 + r - r * r + r * r * r;
+            CHECK(std::abs(val) < 1e-10);
+        }
+    };
+    check_roots(bm::tools::polynomial_roots(coeffs));
+    check_roots(bm::tools::polynomial_roots_companion_matrix(coeffs));
+}
 
 // ---- filters, internals ----
 TEST_CASE("doc: daubechies_filters") {
