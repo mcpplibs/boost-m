@@ -27,7 +27,12 @@ namespace boost {
 namespace asio {
 BOOST_ASIO_INLINE_NAMESPACE_BEGIN
 
+#if defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+class executor;
+typedef executor any_io_executor;
+#else // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
 class any_io_executor;
+#endif // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
 
 namespace experimental {
 

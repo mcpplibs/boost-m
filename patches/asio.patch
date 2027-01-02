@@ -587,3 +587,105 @@ index f9136da9..090e1a49 100644
  
    // Tag type used to for constructor disambiguation.
    struct carry_id
+diff --git a/upstream/boost/boost/asio/detail/config.hpp b/upstream/boost/boost/asio/detail/config.hpp
+index fd2f7fec..b2cd6e6c 100644
+--- a/upstream/boost/boost/asio/detail/config.hpp
++++ b/upstream/boost/boost/asio/detail/config.hpp
+@@ -1568,7 +1568,9 @@
+ #    if !defined(__INTEL_COMPILER) && !defined(__ICL) \
+        && !(defined(__clang__) && defined(__ANDROID__))
+ #     define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+-#     define BOOST_ASIO_THREAD_KEYWORD __thread
++#     if !defined(BOOST_ASIO_THREAD_KEYWORD)
++#      define BOOST_ASIO_THREAD_KEYWORD __thread
++#     endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
+ #    elif defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1100)
+ #     define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+ #    endif // defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1100)
+@@ -1579,14 +1581,18 @@
+ # if defined(BOOST_ASIO_MSVC) && defined(BOOST_ASIO_WINDOWS_RUNTIME)
+ #  if (_MSC_VER >= 1700)
+ #   define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+-#   define BOOST_ASIO_THREAD_KEYWORD __declspec(thread)
++#   if !defined(BOOST_ASIO_THREAD_KEYWORD)
++#    define BOOST_ASIO_THREAD_KEYWORD __declspec(thread)
++#   endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
+ #  endif // (_MSC_VER >= 1700)
+ # endif // defined(BOOST_ASIO_MSVC) && defined(BOOST_ASIO_WINDOWS_RUNTIME)
+ # if defined(__APPLE__)
+ #  if defined(__clang__)
+ #   if defined(__apple_build_version__)
+ #    define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+-#    define BOOST_ASIO_THREAD_KEYWORD __thread
++#    if !defined(BOOST_ASIO_THREAD_KEYWORD)
++#     define BOOST_ASIO_THREAD_KEYWORD __thread
++#    endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
+ #   endif // defined(__apple_build_version__)
+ #  endif // defined(__clang__)
+ # endif // defined(__APPLE__)
+@@ -1594,7 +1600,9 @@
+ #  if defined(BOOST_ASIO_HAS_BOOST_CONFIG)
+ #   if !defined(BOOST_NO_CXX11_THREAD_LOCAL)
+ #    define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
+-#    define BOOST_ASIO_THREAD_KEYWORD thread_local
++#    if !defined(BOOST_ASIO_THREAD_KEYWORD)
++#     define BOOST_ASIO_THREAD_KEYWORD thread_local
++#    endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
+ #   endif // !defined(BOOST_NO_CXX11_THREAD_LOCAL)
+ #  endif // defined(BOOST_ASIO_HAS_BOOST_CONFIG)
+ # endif // !defined(BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION)
+diff --git a/upstream/boost/boost/asio/experimental/use_coro.hpp b/upstream/boost/boost/asio/experimental/use_coro.hpp
+index 785b3d4c..6cd93cfa 100644
+--- a/upstream/boost/boost/asio/experimental/use_coro.hpp
++++ b/upstream/boost/boost/asio/experimental/use_coro.hpp
+@@ -27,7 +27,12 @@ namespace boost {
+ namespace asio {
+ BOOST_ASIO_INLINE_NAMESPACE_BEGIN
+ 
++#if defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
++class executor;
++typedef executor any_io_executor;
++#else // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+ class any_io_executor;
++#endif // defined(BOOST_ASIO_USE_TS_EXECUTOR_AS_DEFAULT)
+ 
+ namespace experimental {
+ 
+diff --git a/upstream/boost/boost/asio/fwd.hpp b/upstream/boost/boost/asio/fwd.hpp
+index ff0b74bd..6110f304 100644
+--- a/upstream/boost/boost/asio/fwd.hpp
++++ b/upstream/boost/boost/asio/fwd.hpp
+@@ -270,7 +270,9 @@ typedef basic_waitable_timer<chrono::steady_clock> steady_timer;
+ typedef basic_waitable_timer<chrono::high_resolution_clock>
+   high_resolution_timer;
+ 
++#if !defined(BOOST_ASIO_NO_IOSTREAM)
+ typedef basic_streambuf<> streambuf;
++#endif // !defined(BOOST_ASIO_NO_IOSTREAM)
+ 
+ class mutable_buffer;
+ 
+diff --git a/upstream/boost/boost/asio/posix/descriptor_base.hpp b/upstream/boost/boost/asio/posix/descriptor_base.hpp
+index beee465d..51a5f902 100644
+--- a/upstream/boost/boost/asio/posix/descriptor_base.hpp
++++ b/upstream/boost/boost/asio/posix/descriptor_base.hpp
+@@ -17,7 +17,9 @@
+ 
+ #include <boost/asio/detail/config.hpp>
+ 
+-#if defined(BOOST_ASIO_HAS_POSIX_STREAM_DESCRIPTOR) \
++#if (!defined(BOOST_ASIO_WINDOWS) \
++  && !defined(BOOST_ASIO_WINDOWS_RUNTIME) \
++  && !defined(BOOST_ASIO_CYGWIN_W32_SOCKETS)) \
+   || defined(GENERATING_DOCUMENTATION)
+ 
+ #include <boost/asio/detail/io_control.hpp>
+@@ -120,7 +122,6 @@ BOOST_ASIO_INLINE_NAMESPACE_END
+ 
+ #include <boost/asio/detail/pop_options.hpp>
+ 
+-#endif // defined(BOOST_ASIO_HAS_POSIX_STREAM_DESCRIPTOR)
+-       //   || defined(GENERATING_DOCUMENTATION)
++#endif // POSIX descriptor services or GENERATING_DOCUMENTATION
+ 
+ #endif // BOOST_ASIO_POSIX_DESCRIPTOR_BASE_HPP

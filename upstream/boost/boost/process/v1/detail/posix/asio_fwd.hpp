@@ -10,6 +10,7 @@
 #include <boost/asio/ts/netfwd.hpp>
 
 namespace boost { namespace asio {
+BOOST_ASIO_INLINE_NAMESPACE_BEGIN
 
 class mutable_buffer;
 class mutable_buffers_1;
@@ -36,6 +37,7 @@ class basic_stream_descriptor;
 typedef basic_stream_descriptor<any_io_executor> stream_descriptor;
 
 } //posix
+BOOST_ASIO_INLINE_NAMESPACE_END
 } //asio
 
 namespace process { BOOST_PROCESS_V1_INLINE namespace v1 { namespace detail { namespace posix {

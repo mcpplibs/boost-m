@@ -1,5 +1,7 @@
-# Gated SSL/TLS backend mutex group for Boost.Asio (mcpp SPEC-004 §8.3).
+# Gated backend and compilation mutex groups for Boost.Asio (mcpp SPEC-004 §8.3).
 # Members never appear in default or implies lists.
+
+# --- SSL/TLS backend ---
 
 [features.backend-asio-none]
 description = "Build Boost.Asio without SSL/TLS support (default)"
@@ -12,6 +14,22 @@ defines     = ["BOOST_MWRAP_ASIO_SSL_OPENSSL"]
 description = "Use wolfSSL (compat.wolfssl) as the Boost.Asio SSL/TLS backend"
 defines     = ["BOOST_MWRAP_ASIO_SSL_WOLFSSL", "BOOST_ASIO_USE_WOLFSSL"]
 
+[features.backend-asio-io-uring]
+description = "Enable Linux io_uring (async file I/O and registered buffers via compat.liburing)"
+defines     = ["BOOST_ASIO_HAS_IO_URING"]
+
+[features.backend-asio-io-uring-default]
+description = "Use Linux io_uring as the default reactor instead of epoll (via compat.liburing)"
+defines     = ["BOOST_ASIO_HAS_IO_URING", "BOOST_ASIO_HAS_IO_URING_AS_DEFAULT"]
+
+[features.backend-asio-header-only]
+description = "Build Boost.Asio in header-only mode (default)"
+
+[features.backend-asio-separate-compilation]
+description = "Build Boost.Asio with separate compilation (compiles port/asio_src.cpp)"
+defines     = ["BOOST_ASIO_SEPARATE_COMPILATION"]
+sources     = ["port/asio_src.cpp"]
+
 [feature-deps.backend-asio-openssl]
 compat.openssl = "3.5.10"
 
@@ -21,3 +39,20 @@ compat.wolfssl = { version = "5.9.4", features = ["asio"] }
 [feature-mutex-groups.asio.backend]
 members = ["backend-asio-none", "backend-asio-openssl", "backend-asio-wolfssl"]
 default = "backend-asio-none"
+
+# --- Linux io_uring backend (optional; zero members active by default) ---
+
+[feature-mutex-groups.asio.io-uring]
+members = ["backend-asio-io-uring", "backend-asio-io-uring-default"]
+
+# --- Compilation mode (header-only vs separate compilation) ---
+
+[feature-mutex-groups.asio.compilation]
+members = ["backend-asio-header-only", "backend-asio-separate-compilation"]
+default = "backend-asio-header-only"
+
+[target.'cfg(os = "linux")'.feature-deps.backend-asio-io-uring]
+compat.liburing = "2.15"
+
+[target.'cfg(os = "linux")'.feature-deps.backend-asio-io-uring-default]
+compat.liburing = "2.15"

@@ -270,7 +270,9 @@ typedef basic_waitable_timer<chrono::steady_clock> steady_timer;
 typedef basic_waitable_timer<chrono::high_resolution_clock>
   high_resolution_timer;
 
+#if !defined(BOOST_ASIO_NO_IOSTREAM)
 typedef basic_streambuf<> streambuf;
+#endif // !defined(BOOST_ASIO_NO_IOSTREAM)
 
 class mutable_buffer;
 

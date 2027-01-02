@@ -43,7 +43,8 @@ runs:
         LLVM_VERSION: ${{ steps.versions.outputs.llvm }}
       run: |
         set -euo pipefail
-        echo "MCPP_VENDORED_XLINGS=$XLINGS_EXECUTABLE" >> "$GITHUB_ENV"
+        echo "MCPP_XLINGS_PROVIDER=xlings" >> "$GITHUB_ENV"
+        echo "MCPP_XLINGS_HOME=$(dirname "$(dirname "$XLINGS_EXECUTABLE")")" >> "$GITHUB_ENV"
         echo "CLANG_NO_DEFAULT_CONFIG=1" >> "$GITHUB_ENV"
         echo "LLVM_VERSION=$LLVM_VERSION" >> "$GITHUB_ENV"
         mcpp --version | grep -F "$MCPP_VERSION"

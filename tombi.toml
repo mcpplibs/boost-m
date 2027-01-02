@@ -4,6 +4,7 @@ include = [
     "xlings.toml",
     "mcpp/mcpp.toml.in",
     "mcpp/features/*.toml",
+    "mcpp/defines/*.toml",
     "tools/*.toml",
     "examples/**/*.toml",
     "templates/*/template.toml",

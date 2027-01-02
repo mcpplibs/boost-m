@@ -11,6 +11,7 @@
 #include <memory>
 
 namespace boost { namespace asio {
+BOOST_ASIO_INLINE_NAMESPACE_BEGIN
 
 class mutable_buffer;
 class mutable_buffers_1;
@@ -36,6 +37,7 @@ class basic_object_handle;
 typedef basic_object_handle<any_io_executor> object_handle;
 
 } //windows
+BOOST_ASIO_INLINE_NAMESPACE_END
 } //asio
 
 namespace process { BOOST_PROCESS_V1_INLINE namespace v1 { namespace detail { namespace windows {

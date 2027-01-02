@@ -1568,7 +1568,9 @@
 #    if !defined(__INTEL_COMPILER) && !defined(__ICL) \
        && !(defined(__clang__) && defined(__ANDROID__))
 #     define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
-#     define BOOST_ASIO_THREAD_KEYWORD __thread
+#     if !defined(BOOST_ASIO_THREAD_KEYWORD)
+#      define BOOST_ASIO_THREAD_KEYWORD __thread
+#     endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
 #    elif defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1100)
 #     define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
 #    endif // defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 1100)
@@ -1579,14 +1581,18 @@
 # if defined(BOOST_ASIO_MSVC) && defined(BOOST_ASIO_WINDOWS_RUNTIME)
 #  if (_MSC_VER >= 1700)
 #   define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
-#   define BOOST_ASIO_THREAD_KEYWORD __declspec(thread)
+#   if !defined(BOOST_ASIO_THREAD_KEYWORD)
+#    define BOOST_ASIO_THREAD_KEYWORD __declspec(thread)
+#   endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
 #  endif // (_MSC_VER >= 1700)
 # endif // defined(BOOST_ASIO_MSVC) && defined(BOOST_ASIO_WINDOWS_RUNTIME)
 # if defined(__APPLE__)
 #  if defined(__clang__)
 #   if defined(__apple_build_version__)
 #    define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
-#    define BOOST_ASIO_THREAD_KEYWORD __thread
+#    if !defined(BOOST_ASIO_THREAD_KEYWORD)
+#     define BOOST_ASIO_THREAD_KEYWORD __thread
+#    endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
 #   endif // defined(__apple_build_version__)
 #  endif // defined(__clang__)
 # endif // defined(__APPLE__)
@@ -1594,7 +1600,9 @@
 #  if defined(BOOST_ASIO_HAS_BOOST_CONFIG)
 #   if !defined(BOOST_NO_CXX11_THREAD_LOCAL)
 #    define BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION 1
-#    define BOOST_ASIO_THREAD_KEYWORD thread_local
+#    if !defined(BOOST_ASIO_THREAD_KEYWORD)
+#     define BOOST_ASIO_THREAD_KEYWORD thread_local
+#    endif // !defined(BOOST_ASIO_THREAD_KEYWORD)
 #   endif // !defined(BOOST_NO_CXX11_THREAD_LOCAL)
 #  endif // defined(BOOST_ASIO_HAS_BOOST_CONFIG)
 # endif // !defined(BOOST_ASIO_HAS_THREAD_KEYWORD_EXTENSION)

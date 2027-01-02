@@ -144,7 +144,10 @@ export namespace boost { namespace cobalt { namespace detail { namespace io {
 }}}}
 
 export namespace boost { namespace cobalt { namespace experimental {
+#if defined(BOOST_ASIO_HAS_BOOST_CONTEXT_FIBER) || defined(BOOST_ASIO_HAS_ASM_FIBER)
+  // The free await overloads in experimental/yield_context.hpp require Asio spawn support.
   using boost::cobalt::experimental::await;
+#endif
   using boost::cobalt::experimental::context;
   using boost::cobalt::experimental::frame;
   using boost::cobalt::experimental::make_context;
